@@ -40,6 +40,8 @@ let sesiTersimpan = null; // sesi yang belum jadi strip, bisa dilanjutkan dari B
 
 function tampil(nama) {
   layar = nama;
+  // isian yang masih fokus di layar lama membuat keyboard HP tetap terbuka di layar baru (misalnya kamera)
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
   $$('[data-layar]').forEach(el => { el.hidden = el.dataset.layar !== nama; });
   catatRiwayat(nama);
   window.scrollTo(0, 0);
