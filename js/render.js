@@ -693,8 +693,18 @@ function susunBaris(ctx, teks, maks, maksBaris, seimbang) {
 
 /** Tulis teks di dalam daerah. x: 'kiri'|'tengah'|'kanan'|angka, y: 'tengah'|angka (atas blok). */
 function tulis(ctx, l, teks, daerah, s) {
+  const t = susunTulis(ctx, l, teks, daerah, s);
+  if (!t) return;
+  ctx.fillStyle = l.warna;
+  ctx.textAlign = t.rata;
+  ctx.textBaseline = 'middle';
+  t.baris.forEach((b, i) => isiTeks(ctx, b, t.x, t.atas + t.lh * (i + 0.5)));
+}
+
+/** Letak teks tulis(): baris, ukuran huruf (sudah diatur di ctx), tinggi baris, atas blok, x, dan rata; null kalau kosong. */
+function susunTulis(ctx, l, teks, daerah, s) {
   teks = (teks || '').trim();
-  if (!teks) return;
+  if (!teks) return null;
   if (l.besar) teks = teks.toLocaleUpperCase('id-ID');
   const maks = l.maksLebar ? l.maksLebar * s : daerah.w;
   let uk = l.ukuran * s, baris = null;
@@ -715,10 +725,7 @@ function tulis(ctx, l, teks, daerah, s) {
   if (l.x === 'kiri') { x = daerah.x; rata = 'left'; }
   else if (l.x === 'kanan') { x = daerah.x + daerah.w; rata = 'right'; }
   else if (typeof l.x === 'number') { x = daerah.x + l.x * s; rata = 'left'; }
-  ctx.fillStyle = l.warna;
-  ctx.textAlign = rata;
-  ctx.textBaseline = 'middle';
-  baris.forEach((b, i) => isiTeks(ctx, b, x, atas + lh * (i + 0.5)));
+  return { baris, uk, lh, atas, x, rata };
 }
 
 /**
@@ -800,7 +807,20 @@ function titik(l, d, s) {
 /* ---------- lapisan ---------- */
 
 /** Dua nama, kiri rata kanan dan kanan rata kiri, diikat satu simpul tepat di garis tengah. */
-function duaNama(ctx, l, { daerah, data, s, tata }) {
+function duaNama(ctx, l, isiLapisan) {
+  const { n1, n2, y, cx, ikatW, sela, bawah } = susunDuaNama(ctx, l, isiLapisan), { s } = isiLapisan;
+  ctx.fillStyle = l.warna;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  ctx.fillText(n1, cx - ikatW / 2 - sela, y);
+  ctx.textAlign = 'left';
+  ctx.fillText(n2, cx + ikatW / 2 + sela, y);
+  gambarIkat(ctx, cx, y, ikatW, SKALA_SVG * s);
+  if (bawah) tulis(ctx, bawah.l, bawah.teks, bawah.daerah, s);
+}
+
+/** Letak duaNama(): dua nama (huruf sudah diatur di ctx), garis tengahnya, simpul, dan baris bawah kalau muat. */
+function susunDuaNama(ctx, l, { daerah, data, s, tata }) {
   const cx = tata.W / 2, ikatW = l.ikat * s;
   let uk = l.ukuran * s;
   aturHuruf(ctx, l, uk);
@@ -815,17 +835,9 @@ function duaNama(ctx, l, { daerah, data, s, tata }) {
   const muat = sub && daerah.h >= (uk + jarak + ukSub) * 1.3;
   const total = muat ? uk + jarak + ukSub : uk;
   const y = daerah.y + (daerah.h - total) / 2 + uk / 2;
-  ctx.fillStyle = l.warna;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'right';
-  ctx.fillText(n1, cx - ikatW / 2 - sela, y);
-  ctx.textAlign = 'left';
-  ctx.fillText(n2, cx + ikatW / 2 + sela, y);
-  gambarIkat(ctx, cx, y, ikatW, SKALA_SVG * s);
-  if (muat) {
-    tulis(ctx, { ...l, besar: false, ...l.bawah, ukuran: ukSub / s, x: 'tengah', y: 'tengah' }, sub,
-      { x: daerah.x, y: y + uk / 2 + jarak, w: daerah.w, h: ukSub }, s);
-  }
+  const bawah = muat ? { teks: sub, l: { ...l, besar: false, ...l.bawah, ukuran: ukSub / s, x: 'tengah', y: 'tengah' },
+    daerah: { x: daerah.x, y: y + uk / 2 + jarak, w: daerah.w, h: ukSub } } : null;
+  return { n1, n2, uk, y, cx, ikatW, sela, bawah };
 }
 
 /** Judul di atas tiap kolom foto (Koran: dua kota), diikat simpul di garis tengah. */
@@ -882,12 +894,18 @@ function namaKolom(ctx, l, { tata, data, s, t, mode }) {
 }
 
 /** Tumpukan teks di daerah: di tengah, mulai dari y, atau menempel bawah (dariBawah). */
-function tumpuk(ctx, l, { daerah, data, s, mode }) {
+function tumpuk(ctx, l, isiLapisan) {
+  const { info, cx, atas } = susunTumpuk(ctx, l, isiLapisan);
+  gambarTumpuk(ctx, info, cx, atas, isiLapisan.s);
+}
+
+/** Ukuran dan letak lapisan tumpuk: { info (ukurTumpuk), cx, atas }. */
+function susunTumpuk(ctx, l, { daerah, data, s, mode }) {
   const maks = l.maksLebar ? Math.min(l.maksLebar * s, daerah.w) : daerah.w;
   const info = ukurTumpuk(ctx, l.baris, data, s, maks, mode);
   const atas = l.dariBawah != null ? daerah.y + daerah.h - l.dariBawah * s - info.h
     : l.y != null ? daerah.y + l.y * s : daerah.y + (daerah.h - info.h) / 2;
-  gambarTumpuk(ctx, info, daerah.x + daerah.w / 2, atas, s);
+  return { info, cx: daerah.x + daerah.w / 2, atas };
 }
 
 /** Label bulat (Renda): kertas lonjong selebar isinya, di tengah daerah. */
@@ -960,21 +978,6 @@ function segel(ctx, l, { daerah, s }) {
   ctx.fill(new Path2D('M25 32 C 16 25, 18 17, 25 21 C 32 17, 34 25, 25 32 Z'));
 }
 
-// Pita kamera (Kamera instan), satuan SVG tema.html: viewBox -30 -18 60 45, titik (0,0) = simpul pita.
-const PITA = ['M-3 4 L-14 24 L-8 22 L-5 27 Z', 'M3 4 L14 24 L8 22 L5 27 Z',
-  'M0 0 C-10 -14 -27 -13 -25 0 C-27 13 -10 14 0 0 Z', 'M0 0 C10 -14 27 -13 25 0 C27 13 10 14 0 0 Z'];
-function gambarPita(ctx, warna, garis) {
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = warna;
-  ctx.strokeStyle = garis;
-  ctx.lineWidth = 1.4;
-  const tengah = new Path2D();
-  tengah.ellipse(0, 0, 5.5, 6.5, 0, 0, Math.PI * 2);
-  for (const p of [...PITA.map(d => new Path2D(d)), tengah]) { ctx.fill(p); ctx.stroke(p); }
-  ctx.lineWidth = 1;
-  ctx.stroke(new Path2D('M-19 -5 C-14 -6 -8 -4 -4 -1 M19 -5 C14 -6 8 -4 4 -1'));
-}
-
 /** Renda putih di pinggir kiri dan kanan kanvas (Renda dan pita). */
 function renda(ctx, l, { daerah: d, s }) {
   const k = (l.lebar * s) / 30; // ubin 30×22 satuan SVG
@@ -995,103 +998,6 @@ function renda(ctx, l, { daerah: d, s }) {
     ctx.fill(kain);
     ctx.fillStyle = l.lubang;
     ctx.fill(lubang);
-    ctx.restore();
-  }
-}
-
-/**
- * Kamera instan di atas kartu-kartu strip; stripnya seolah keluar dari celah kamera.
- * Ukuran ikut lebar deretan kartu (tema.html: kamera 236, deretan strip 246, menumpuk 17).
- */
-function kamera(ctx, l, { tata }) {
-  const a = tata.panel[0].kartu, b = tata.panel[tata.panel.length - 1].kartu;
-  const kiri = a.x, kanan = b.x + b.w, lebar = (kanan - kiri) * (236 / 246);
-  const k = lebar / 236;
-  ctx.translate((kiri + kanan) / 2 - lebar / 2, a.y - (106 - 17) * k);
-  ctx.scale(k, k);
-  const tinta = '#2A2422';
-  ctx.save();
-  jalurBulat(ctx, 2, 10, 232, 86, 18);
-  ctx.clip();
-  ctx.fillStyle = '#F1ECE2';
-  ctx.fillRect(0, 0, 236, 106);
-  ctx.fillStyle = '#E0D6C4';
-  ctx.fillRect(0, 74, 236, 40);
-  ctx.restore();
-  ctx.strokeStyle = tinta;
-  ctx.lineWidth = 2.2;
-  jalurBulat(ctx, 2, 10, 232, 86, 18);
-  ctx.stroke();
-  ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(3, 74); ctx.lineTo(233, 74); ctx.stroke();
-  ctx.fillStyle = '#CFC6B6';
-  jalurBulat(ctx, 168, 22, 42, 22, 5);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#F8F4EB';
-  jalurBulat(ctx, 174, 27, 30, 12, 3);
-  ctx.fill();
-  for (const [r, w] of [[32, tinta], [24, '#4D4542'], [15, '#191413']]) { ctx.fillStyle = w; lingkaran(ctx, 118, 44, r); }
-  ctx.fillStyle = 'rgba(255,255,255,.5)';
-  lingkaran(ctx, 111, 37, 4);
-  ctx.fillStyle = '#D6334A';
-  lingkaran(ctx, 36, 38, 8);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = tinta;
-  jalurBulat(ctx, 24, 84, 188, 6, 3);
-  ctx.fill();
-  if (l.pita) { // pita di pojok kanan atas kamera, miring 18°
-    ctx.translate(184, 15);
-    ctx.rotate(18 * Math.PI / 180);
-    ctx.translate(0, -4.2);
-    ctx.scale(56 / 60, 56 / 60);
-    gambarPita(ctx, l.pita.warna, l.pita.garis);
-  }
-}
-
-// Stiker dan doodle kecil (Kamera instan, Awan), satuan SVG tema.html. kotak = ukuran viewBox.
-const JALUR_HATI = 'M10 17 C 2 11, 2 4, 7 4 C 9 4, 10 6, 10 6 C 10 6, 11 4, 13 4 C 18 4, 18 11, 10 17 Z';
-const STIKER = {
-  hati: { kotak: 20, gambar(ctx, w) { isiGaris(ctx, JALUR_HATI, w, '#2A2422', 1.2); } },
-  bintang: { kotak: 20, gambar(ctx, w) { isiGaris(ctx, 'M10 1.5 L12.6 7 L18.5 7.6 L14 11.6 L15.4 17.6 L10 14.5 L4.6 17.6 L6 11.6 L1.5 7.6 L7.4 7 Z', w, '#2A2422', 1.2); } },
-  kilau: { kotak: 20, gambar(ctx, w) { isiGaris(ctx, 'M10 1 C 11 7, 13 9, 19 10 C 13 11, 11 13, 10 19 C 9 13, 7 11, 1 10 C 7 9, 9 7, 10 1 Z', null, w, 1.6); } },
-  'hati-garis': { kotak: 20, gambar(ctx, w) { isiGaris(ctx, JALUR_HATI, null, w, 1.6); } },
-  ceri: { kotak: 30, gambar(ctx) {
-    isiGaris(ctx, 'M9 20 C 10 12, 14 7, 20 4 M21 18 C 20 12, 20 8, 20 4', null, '#3E6B3A', 1.6);
-    isiGaris(ctx, 'M20 4 C 24 2, 27 4, 27 7 C 24 8, 21 7, 20 4 Z', '#5E9A4E', '#2A2422', 1);
-    for (const [x, y] of [[9, 22], [21, 21]]) {
-      const p = new Path2D();
-      p.arc(x, y, 5.5, 0, Math.PI * 2);
-      isiGaris(ctx, p, '#D6334A', '#2A2422', 1.2);
-    }
-  } },
-  kelinci: { kotak: 44, gambar(ctx) {
-    const elips = (x, y, rx, ry) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); return p; };
-    for (const p of [elips(15, 12, 4.5, 10), elips(28, 12, 4.5, 10), elips(22, 28, 14, 11)]) isiGaris(ctx, p, '#fff', '#2D3A6B', 1.8);
-    for (const p of [elips(17, 27, 1.4, 1.4), elips(27, 27, 1.4, 1.4)]) isiGaris(ctx, p, '#2D3A6B');
-    for (const p of [elips(13.5, 31, 2.5, 1.5), elips(30.5, 31, 2.5, 1.5)]) isiGaris(ctx, p, '#F5B5C4');
-    isiGaris(ctx, 'M20 30 q2 2 4 0', null, '#2D3A6B', 1.8);
-  } },
-};
-
-function isiGaris(ctx, jalur, isiWarna, garisWarna, tebal) {
-  const p = typeof jalur === 'string' ? new Path2D(jalur) : jalur;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  if (isiWarna) { ctx.fillStyle = isiWarna; ctx.fill(p); }
-  if (garisWarna) { ctx.strokeStyle = garisWarna; ctx.lineWidth = tebal; ctx.stroke(p); }
-}
-
-/** Daftar stiker kecil; posisi tiap stiker = pusatnya, lihat titik(). */
-function hiasan(ctx, l, { daerah, s }) {
-  for (const h of l.isi) {
-    const st = STIKER[h.bentuk];
-    if (!st) continue;
-    const [x, y] = titik(h, daerah, s), k = (h.ukuran * s) / st.kotak;
-    ctx.save();
-    ctx.translate(x - (h.ukuran * s) / 2, y - (h.ukuran * s) / 2);
-    ctx.scale(k, k);
-    st.gambar(ctx, h.warna);
     ctx.restore();
   }
 }
@@ -1184,7 +1090,10 @@ function lantai(ctx, l, { daerah: d, s }) {
   ctx.fill();
 }
 
-/** Satu mesin arcade per kartu: papan nama, badan, layar di sekeliling foto, panel tombol, kaki. */
+/**
+ * Satu mesin arcade per kartu: papan nama, badan, layar di sekeliling foto, panel tombol, kaki. kendali: false: tuas dan
+ * tombol di panel tidak digambar (diganti gambar elemen).
+ */
 function mesinArcade(ctx, l, { panel: p, ke, s }) {
   const u = SKALA_SVG * s, [c, c2] = l.warna[ke % l.warna.length];
   const k = p.kartu, g = p.grid, mq = 36 * u;
@@ -1209,6 +1118,7 @@ function mesinArcade(ctx, l, { panel: p, ke, s }) {
   ctx.closePath();
   ctx.fill();
   ctx.fillRect(k.x + 6 * u, py + ph, k.w - 12 * u, 14 * u); // kaki
+  if (l.kendali === false) return;
   // tuas
   const jx = px + 30 * u, jy = py + 2 * u;
   ctx.fillStyle = '#141414';
@@ -1415,8 +1325,6 @@ const LAPISAN = {
   piringan,
   segel,
   renda,
-  kamera,
-  hiasan,
   jendela,
   dialog,
   lantai,
@@ -1431,11 +1339,13 @@ const LAPISAN = {
 };
 
 /* ---------- zona tulisan ---------- */
-// Kotak tulisan dan hiasan lapisan yang tidak boleh ditutup elemen 'atas' (elemen.js). Tulisan diukur dari ukuran
-// hurufnya yang penuh dan selebar daerahnya, bukan dari isinya, supaya elemen tidak berpindah waktu nama diketik di
-// Hias. Baru jenis lapisan yang dipakai template berelemen (Coretan, Scrapbook marun, Klasik, Klise 35 mm, Kraft, Renda
-// dan pita) yang punya zona; lapisan lain boleh ditimpa, jadi template berelemen yang memakai lapisan lain perlu menambah
-// zonanya di sini.
+// Kotak tulisan dan hiasan lapisan yang tidak boleh ditutup elemen 'atas' (elemen.js). Bawaannya tulisan diukur dari
+// ukuran hurufnya yang penuh dan selebar daerahnya, bukan dari isinya, supaya elemen tidak berpindah waktu nama diketik
+// di Hias. zona: 'huruf' (teks, dua-nama, tumpuk): kotak huruf yang benar-benar ditulis, untuk tulisan yang boleh
+// dikelilingi elemen; elemen di dekatnya bisa bergeser kalau tulisannya diganti. Baru jenis lapisan yang dipakai template
+// berelemen (Coretan, Scrapbook marun, Klasik, Klise 35 mm, Kraft, Renda dan pita, Tiket teater, Koran, Kamera instan,
+// Awan, Karcis, Jendela Y2K, Arcade, Gim jadul) yang punya zona; lapisan lain boleh ditimpa, jadi template berelemen
+// yang memakai lapisan lain perlu menambah zonanya di sini.
 
 const kotak = (x, y, w, h) => ({ x, y, w, h });
 
@@ -1448,14 +1358,67 @@ function tinggiTumpuk(daftar, s, mode) {
 /** Pita tulisan selebar daerah, setinggi h mulai dari y, ditambah ruang untuk huruf yang menjulur. */
 const pitaTeks = (d, y, h, uk) => kotak(d.x, y - 0.25 * uk, d.w, h + 0.5 * uk);
 
+let ctxUkur = null; // kanvas kecil untuk mengukur huruf (zona 'huruf')
+const kanvasUkur = () => (ctxUkur ||= document.createElement('canvas').getContext('2d'));
+
+/** Kotak huruf satu baris teks yang ditulis rata `rata` di x, garis tengahnya di y (huruf sudah diatur di ctx). */
+function kotakHuruf(ctx, teks, x, y, rata, uk) {
+  ctx.textBaseline = 'middle';
+  const w = lebarTeks(ctx, teks), m = ctx.measureText(teks), p = 0.06 * uk;
+  const kiri = rata === 'center' ? x - w / 2 : rata === 'right' ? x - w : x;
+  return kotak(kiri - p, y - m.actualBoundingBoxAscent - p, w + 2 * p, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 2 * p);
+}
+
+/** Kotak huruf tiap baris yang ditulis tulis(). */
+function hurufTulis(ctx, l, teks, d, s) {
+  const t = susunTulis(ctx, l, teks, d, s);
+  return t ? t.baris.map((b, i) => kotakHuruf(ctx, b, t.x, t.atas + t.lh * (i + 0.5), t.rata, t.uk)) : [];
+}
+
+/** Satu kotak dari nama kiri sampai nama kanan, simpulnya (di ikY) ikut (huruf sudah diatur di ctx). */
+function kotakDuaNama(ctx, [n1, n2], cx, y, ikatW, sela, uk, ikY, s) {
+  const a = kotakHuruf(ctx, n1, cx - ikatW / 2 - sela, y, 'right', uk);
+  const b = kotakHuruf(ctx, n2, cx + ikatW / 2 + sela, y, 'left', uk);
+  const ik = 9 * SKALA_SVG * s; // simpul
+  const atas = Math.min(a.y, b.y, ikY - ik), bawah = Math.max(a.y + a.h, b.y + b.h, ikY + ik);
+  return kotak(a.x, atas, b.x + b.w - a.x, bawah - atas);
+}
+
+/** Kotak huruf tiap baris lapisan tumpuk (dua nama: satu kotak dengan simpulnya). */
+function hurufTumpuk(ctx, l, isiLapisan) {
+  const s = isiLapisan.s, { info, cx, atas } = susunTumpuk(ctx, l, isiLapisan), hasil = [];
+  let y = atas;
+  info.baris.forEach((r, i) => {
+    if (i) y += (r.b.jarak || 0) * s;
+    aturHuruf(ctx, r.b, r.uk);
+    if (r.nama) {
+      hasil.push(kotakDuaNama(ctx, r.nama, cx, y + r.h / 2, r.ikatW, r.sela, r.uk, y + r.h / 2 + (r.b.geserIkat || 0) * r.uk, s));
+    } else {
+      const lh = r.uk * (r.b.garis || 1);
+      r.teks.forEach((t, j) => hasil.push(kotakHuruf(ctx, t, cx, y + lh * (j + 0.5), 'center', r.uk)));
+    }
+    y += r.h;
+  });
+  return hasil;
+}
+
 const ZONA = {
-  teks(l, { daerah: d, s }) {
+  teks(l, { daerah: d, s, data }) {
+    // zona: 'huruf': kotak huruf yang benar-benar ditulis, per baris (tulisan yang boleh dikelilingi elemen, seperti
+    // lingkaran spidol di judul Koran); elemen di dekatnya bisa bergeser kalau tulisannya diganti
+    if (l.zona === 'huruf') return hurufTulis(kanvasUkur(), l, isi(l.isi, data), d, s);
     const uk = l.ukuran * s, h = uk * (l.garis || 1) * (l.maksBaris || 1);
     const y = l.y === 'tengah' || l.y == null ? d.y + (d.h - h) / 2
       : d.y + l.y * s + (l.kotakTinggi ? (l.kotakTinggi * s - h) / 2 : 0);
     return [pitaTeks(d, y, h, uk)];
   },
-  'dua-nama'(l, { daerah: d, s }) {
+  'dua-nama'(l, isiLapisan) {
+    const { daerah: d, s } = isiLapisan;
+    if (l.zona === 'huruf') { // dua nama dan simpulnya selebar yang ditulis, lalu baris bawahnya
+      const ctx = kanvasUkur(), n = susunDuaNama(ctx, l, isiLapisan);
+      return [kotakDuaNama(ctx, [n.n1, n.n2], n.cx, n.y, n.ikatW, n.sela, n.uk, n.y, s),
+        ...(n.bawah ? hurufTulis(ctx, n.bawah.l, n.bawah.teks, n.bawah.daerah, s) : [])];
+    }
     const uk = l.ukuran * s, sub = l.bawah ? Math.min(l.bawah.ukuran * s, uk) : 0;
     const h = sub && d.h >= (1.3 * uk + sub) * 1.3 ? 1.3 * uk + sub : uk;
     return [pitaTeks(d, d.y + (d.h - h) / 2, h, uk)];
@@ -1465,7 +1428,9 @@ const ZONA = {
     const w = p.kartu.w * (l.maksLebar || 0.9);
     return kotak(p.grid.x + p.grid.w / 2 - w / 2, y - 0.75 * uk, w, 1.5 * uk);
   }),
-  tumpuk(l, { daerah: d, s, mode }) {
+  tumpuk(l, isiLapisan) {
+    const { daerah: d, s, mode } = isiLapisan;
+    if (l.zona === 'huruf') return hurufTumpuk(kanvasUkur(), l, isiLapisan);
     const h = tinggiTumpuk(l.baris, s, mode), w = l.maksLebar ? Math.min(l.maksLebar * s, d.w) : d.w;
     const y = l.dariBawah != null ? d.y + d.h - l.dariBawah * s - h : l.y != null ? d.y + l.y * s : d.y + (d.h - h) / 2;
     return [pitaTeks({ x: d.x + (d.w - w) / 2, w }, y, h, Math.max(...l.baris.map(b => b.ukuran)) * s)];
@@ -1478,6 +1443,41 @@ const ZONA = {
     const w = Math.min(l.lebar * s, tata.W * 0.86), [pa, , pb] = l.pad.map(v => v * s);
     const h = tinggiTumpuk(l.baris, s, mode) + pa + pb, [cx, bawah] = titik(l, d, s), m = 0.04 * w; // m: kertasnya miring
     return [kotak(cx - w / 2 - m, bawah - h - m, w + 2 * m, h + 2 * m)];
+  },
+  'kepala-kolom'(l, { daerah: d, s, tata }) { // dua judul kolom dan simpulnya
+    const kol = tata.kolomX, uk = l.ukuran * s, y = d.y + l.y * s;
+    if (kol.length < 2) return [];
+    return [kotak(kol[0].x, y - 0.75 * uk, kol[1].x + kol[1].w - kol[0].x, 1.5 * uk)];
+  },
+  'info-tiket': (l, { daerah: d, s }) => [kotak(d.x, d.y + l.y * s, d.w, l.tinggi * s)],
+  barcode(l, { daerah: d, s }) {
+    const w = l.lebar * s;
+    return [kotak(d.x + (d.w - w) / 2, d.y + l.y * s, w, l.tinggi * s)];
+  },
+  'ikat-lubang'(l, { tata, s }) { // dua lubang pons, benang, dan simpulnya
+    const [a, b] = tata.panel;
+    if (!b) return [];
+    const r = l.r * s, k = SKALA_SVG * s, y = a.kaki.y + l.y * s;
+    const x0 = a.kartu.x + a.kartu.w - l.dariTepi * s, x1 = b.kartu.x + l.dariTepi * s;
+    return [kotak(x0 - r, y - r, x1 - x0 + 2 * r, r + 15 * k)];
+  },
+  jendela(l, { daerah: k, s }) { // tulisan nama file di bar judul, sampai tombolnya (tombol boleh ditimpa)
+    const u = SKALA_SVG * s, w = k.w - 8 * u;
+    return [kotak(k.x + 4 * u, k.y + 4 * u, w - 47 * u, 18 * u)];
+  },
+  dialog(l, { tata, s }) { // seluruh kotak dialog
+    const u = SKALA_SVG * s, a = tata.panel[0].kartu, b = tata.panel[tata.panel.length - 1].kartu;
+    const w = Math.min(l.lebar * s, (b.x + b.w - a.x) * 0.92);
+    return [kotak(tata.W / 2 - w / 2, a.y + a.h + l.jarak * s, w, 75.5 * u)];
+  },
+  karcis(l, { sel, s }) { // nomor tegak di sobekan tiap karcis (huruf monospace, jadi lebarnya sama untuk semua nomor)
+    const ctx = kanvasUkur();
+    let uk = l.ukuran * s;
+    aturHuruf(ctx, { huruf: 'VT323' }, uk);
+    let tw = ctx.measureText('No. 0000').width;
+    if (tw > sel.h * 0.8) { uk *= (sel.h * 0.8) / tw; tw = sel.h * 0.8; }
+    const p = 0.1 * uk, cx = sel.x + (l.sobek * s) / 2, cy = sel.y + sel.h / 2;
+    return [kotak(cx - uk / 2 - p, cy - tw / 2 - p, uk + 2 * p, tw + 2 * p)];
   },
   selotip(l, { sel, s }) {
     if (!adaSelotip(l, sel)) return [];
@@ -1497,12 +1497,12 @@ const ZONA = {
  * Semua zona tulisan dari lapisan strip ini, sama urutan dan daerahnya dengan gambarLapisan. Lapisan di: 'elemen'
  * memakai elemen yang sudah ditaruh (`elemen`, bawaan tata.elemen); daerahnya kotak tulisan elemen setelah miring.
  */
-function zonaTulisan(daftar, { tata, s, t, mode, elemen = tata.elemen?.letak || [] }) {
+function zonaTulisan(daftar, { tata, data, s, t, mode, elemen = tata.elemen?.letak || [] }) {
   const { W, H } = tata, hasil = [];
   for (const l of daftar) {
     const zona = ZONA[l.jenis];
     if (!zona) continue;
-    const isi = { tata, s, t, mode };
+    const isi = { tata, data, s, t, mode };
     if (l.di === 'kanvas') hasil.push(...zona(l, { ...isi, daerah: { x: 0, y: 0, w: W, h: H } }));
     else if (l.di === 'foto') tata.sel.forEach(sel => hasil.push(...zona(l, { ...isi, sel })));
     else if (l.di === 'elemen') {

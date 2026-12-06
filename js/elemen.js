@@ -15,12 +15,18 @@
 //   x, y        geser dari jangkar, dikali lebar kolom (di: 'kanvas': lebar kanvas)
 //   lebar       lebar gambar, dikali lebar kolom
 //   tinggiMaks  batas tinggi, dikali lebar kolom: gambar yang lebih jangkung dikecilkan
+//   tinggi      tinggi gambar, dikali lebar kolom: gambar diregangkan (hanya untuk gambar yang boleh berubah bentuk,
+//               seperti lingkaran spidol); tanpa ini tingginya ikut rasio gambar
+//   piksel      seni piksel: ukuran satu piksel seni di PNG. Satu piksel seni jadi bilangan bulat piksel kanvas, pojok
+//               gambar tepat di piksel kanvas, digambar tanpa penghalusan; jangan diputar
 //   titik       [px, py]: bagian gambar yang ditaruh di jangkar, pecahan gambar; bawaan [0.5, 0.5]; juga poros putar
 //   putar       derajat searah jarum jam
 //   cermin      gambar dibalik kiri-kanan
 //   rasio       lebar/tinggi perkiraan selagi gambar belum dimuat atau tidak ada (tulisan di dalamnya tetap punya tempat)
 //   teks        [x0, y0, x1, y1]: kotak tulisan di dalam gambar, pecahan, untuk lapisan { di: 'elemen', elemen: nama }
-//   dorong      [dx, dy]: arah geser kalau letaknya melanggar aturan di bawah
+//   dorong      [dx, dy]: arah geser kalau letaknya melanggar aturan di bawah; [0, 0]: tidak bergeser (langsung dikecilkan)
+//   lintasCelah elemen kolom ini boleh masuk ke celah tengah strip berdua: halaman yang tidak digunting (Koran), atau
+//               elemen yang lebarnya sudah dijaga tetap di sisi garis guntingnya sendiri (kamera di Kamera instan)
 //   mode        'sendiri' | 'berdua'
 // Aturan: elemen 'atas' masuk ke foto paling jauh 18% dari pinggir foto terdekat (tidak pernah ke tengah foto, tempat
 // wajah) dan tidak menimpa tulisan, tanggal, simpul, atau hiasan lapisan. Elemen kolom di strip berdua tidak masuk ke
@@ -169,14 +175,25 @@ function taruh(t, e, k, tata, n, sudah) {
   if (!a) return null;
   const g = cariGambar(alamat(t, e.nama));
   const rasio = g?.siap ? g.img.naturalWidth / g.img.naturalHeight : e.rasio || 1;
-  let w = e.lebar * a.u, h = w / rasio;
+  let w = e.lebar * a.u, h = e.tinggi ? e.tinggi * a.u : w / rasio;
   if (e.tinggiMaks && h > e.tinggiMaks * a.u) { h = e.tinggiMaks * a.u; w = h * rasio; }
   const [fx, fy] = e.jangkar || [0, 0];
-  return {
+  const el = {
     nama: e.nama, dasar: e.dasar || e.nama, kolom: k, z: e.z || 'bawah', spek: e, u: a.u, g: g?.siap ? g : null,
     x: a.kotak.x + fx * a.kotak.w + (e.x || 0) * a.u, y: a.kotak.y + fy * a.kotak.h + (e.y || 0) * a.u,
     w, h, titik: e.titik || [0.5, 0.5], putar: e.putar || 0, cermin: !!e.cermin,
   };
+  bulatkanPiksel(el);
+  return el;
+}
+
+/** Seni piksel (spek.piksel): lebar dan tinggi dibulatkan supaya satu piksel seni = bilangan bulat piksel kanvas. */
+function bulatkanPiksel(el) {
+  const n = el.spek.piksel, img = el.g?.img;
+  if (!n || !img) return;
+  const p = Math.max(1, Math.round((el.w * n) / img.naturalWidth));
+  el.w = (p * img.naturalWidth) / n;
+  el.h = (p * img.naturalHeight) / n;
 }
 
 /** Ubah titik lokal elemen (relatif poros, sebelum dibalik dan diputar) ke kanvas. */
@@ -213,6 +230,7 @@ function amankan(el, larang) {
   for (const kecil of [1, 0.85, 0.72]) {
     el.w = w * kecil;
     el.h = h * kecil;
+    bulatkanPiksel(el);
     for (let i = kecil === 1 ? 1 : 0; i <= 20; i++) {
       el.x = x + arah[0] * i * 0.02 * el.u;
       el.y = y + arah[1] * i * 0.02 * el.u;
@@ -252,7 +270,7 @@ export function letakElemen(t, tata, bentuk, zona, zonaTeks) {
     const el = taruh(t, e, kolom, tata, n, letak);
     if (!el) continue;
     const larang = el.z === 'atas' ? [...tengah, ...tulisan] : [];
-    if (celah && kolom != null) larang.push(celah);
+    if (celah && kolom != null && !e.lintasCelah) larang.push(celah);
     amankan(el, larang);
     letak.push(el);
     for (const z of zonaTeks(el)) tulisan.push({ ...z, dari: el });
@@ -282,7 +300,11 @@ export function gambarElemen(ctx, letak, z) {
   for (const el of letak) {
     if (el.z !== z || el.lewat || !el.g) continue;
     ctx.save();
-    ctx.translate(el.x, el.y);
+    if (el.spek.piksel) { // seni piksel: pojok kiri atas gambar tepat di piksel kanvas, tanpa penghalusan
+      const kiri = el.x - (el.cermin ? 1 - el.titik[0] : el.titik[0]) * el.w, atas = el.y - el.titik[1] * el.h;
+      ctx.translate(el.x + Math.round(kiri) - kiri, el.y + Math.round(atas) - atas);
+      ctx.imageSmoothingEnabled = false;
+    } else ctx.translate(el.x, el.y);
     if (el.putar) ctx.rotate(el.putar * RAD);
     if (el.cermin) ctx.scale(-1, 1);
     ctx.imageSmoothingQuality = 'high';

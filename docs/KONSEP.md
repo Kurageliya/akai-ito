@@ -194,7 +194,7 @@ export default {
 };
 ```
 
-`jenis` lapisan adalah daftar yang dikenal renderer: `teks`, `gambar`, `perangko`, `cap-pos`, `jam`, `pin-peta`, `rute`, `bulan`, `barcode`, `segel`, `piringan`, `jendela`, `mesin-arcade`, `kamera`. Hiasan baru = satu fungsi gambar baru.
+`jenis` lapisan adalah daftar yang dikenal renderer: `teks`, `gambar`, `perangko`, `cap-pos`, `jam`, `pin-peta`, `rute`, `bulan`, `barcode`, `segel`, `piringan`, `jendela`, `mesin-arcade`. Hiasan baru = satu fungsi gambar baru.
 
 ### Pose (`js/pose.js`)
 
