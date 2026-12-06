@@ -22,7 +22,7 @@ Perubahan:
 - Artinya benang merah takdir: menurut legenda Jepang, dua orang yang berjodoh terhubung benang merah di jari kelingking, sejauh apa pun jaraknya.
 - Keterangan di bawah nama (bukan bagian nama): "photobooth berdua, sejauh apa pun".
 - Motif tampilan: di aplikasi, benang merah jadi garis tengah antara kolom kiri dan kanan di mode berdua (juga patokan menyambung pose di layar kamera), dan benang bersimpul yang menunjukkan foto ke berapa. Di strip hasil, benangnya cuma satu simpul kecil yang mengikat dua nama, dua kota, atau dua benda; foto dan celahnya tetap bersih. Warnanya sama dengan tombol merah (`#D63A2B`).
-- Folder proyek `E:\Agent\akai-ito`, rencana repo publik `Kurageliya/akai-ito`, deploy ke Vercel (alamat `akai-ito.vercel.app` kalau nama itu masih kosong).
+- Folder proyek `E:\Agent\akai-ito`, rencana repo publik `Kurageliya/akai-ito`, deploy ke Vercel di `https://akai-ito-booth.vercel.app` (`akai-ito.vercel.app` sudah dipakai aplikasi orang lain).
 
 Nama yang sempat diusulkan: Bilik Jepret (ditolak), Sebingkai, Seframe, Kiri Kanan, Cekrek, LDR Shoot.
 

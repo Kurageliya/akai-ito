@@ -1,0 +1,84 @@
+rules_version = '2';
+
+// Aturan Firestore Akai Ito: ruang foto beda HP.
+// Tempel di Firebase Console > Firestore Database > Rules, lalu Publish.
+//
+// ruang/{kode}              kode 6 huruf/angka (tanpa 0, O, 1, I)
+//   anggota:    { <uid>: 'kiri' | 'kanan' }   siapa pegang kolom mana (maks 2 orang)
+//   orang, bentuk, tema, cara, pose, mulaiPada, dibuat, kedaluwarsa: diisi aplikasi
+// ruang/{kode}/foto/{sisi}-{baris}
+//   jpeg (bytes, < 400 KB), diambil (timestamp), kedaluwarsa (timestamp)
+//
+// Semua pemakai masuk lewat login Anonymous. Ruang tidak bisa didaftar (list),
+// hanya dibuka dengan kode yang pas. Foto hanya bisa dibaca dua anggota ruang.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function masuk() {
+      return request.auth != null;
+    }
+
+    match /ruang/{kode} {
+
+      function anggota() {
+        return masuk() && request.auth.uid in resource.data.anggota;
+      }
+
+      // pasangan bergabung: mengisi kolom yang masih kosong, sekali saja
+      function bergabung() {
+        let lama = resource.data.anggota;
+        let baru = request.resource.data.anggota;
+        let sisi = baru[request.auth.uid];
+        return masuk()
+          && !(request.auth.uid in lama)
+          && lama.size() == 1
+          && baru.size() == 2
+          && baru.keys().hasAll(lama.keys())
+          && baru[lama.keys()[0]] == lama[lama.keys()[0]]
+          && sisi in ['kiri', 'kanan']
+          && !(sisi in lama.values())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anggota', 'orang']);
+      }
+
+      allow get: if masuk();
+      allow list: if false;
+
+      allow create: if masuk()
+        && kode.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.anggota.keys().hasOnly([request.auth.uid])
+        && request.resource.data.anggota[request.auth.uid] in ['kiri', 'kanan']
+        && request.resource.data.kedaluwarsa is timestamp
+        && request.resource.data.kedaluwarsa < request.time + duration.value(2, 'd');
+
+      // anggota boleh mengubah isi ruang, tapi tidak boleh mengubah keanggotaan
+      allow update: if (anggota() && request.resource.data.anggota == resource.data.anggota)
+        || bergabung();
+
+      allow delete: if anggota();
+
+      match /foto/{id} {
+        function isiRuang() {
+          return get(/databases/$(database)/documents/ruang/$(kode)).data;
+        }
+
+        allow read: if masuk() && request.auth.uid in isiRuang().anggota;
+
+        // tiap orang hanya boleh mengisi foto di kolomnya sendiri
+        allow create, update: if masuk()
+          && id.matches('^(kiri|kanan)-[0-9]$')
+          && isiRuang().anggota[request.auth.uid] == id.split('-')[0]
+          && request.resource.data.keys().hasOnly(['jpeg', 'diambil', 'kedaluwarsa'])
+          && request.resource.data.jpeg is bytes
+          && request.resource.data.jpeg.size() < 400 * 1024;
+
+        allow delete: if masuk() && request.auth.uid in isiRuang().anggota;
+      }
+    }
+
+    // selain ruang, semuanya tertutup
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
