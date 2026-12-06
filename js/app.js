@@ -310,6 +310,8 @@ function gambarDepan() {
   $$('[data-layar="depan"] [data-bentuk]').forEach(el => setAktif(el, el.dataset.bentuk === bentukId));
   $$('#depan-cara [data-cara]').forEach(el => setAktif(el, el.dataset.cara === atur.cara));
   $('depan-punya-kode').hidden = !berdua || atur.cara !== 'beda-hp';
+  // beda HP: langkah berikutnya membuat ruang (kodenya muncul di sana), belum memotret
+  $('depan-mulai').textContent = berdua && atur.cara === 'beda-hp' ? 'Buat ruang' : 'Mulai foto';
 
   const tag = (id, nama, kota) => {
     $(id).querySelector('b').textContent = nama;
