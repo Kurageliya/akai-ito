@@ -151,11 +151,14 @@ function muatIsi() {
   return janjiIsi;
 }
 
+/** Gambar ubin latar: untuk strip kecil versi kecilnya (latar.gambarKecil) kalau ada. */
+const alamatUbin = (l, kecil) => (kecil && l.gambarKecil) || l.gambar;
+
 function alamatSemua(template, sesi, kecil) {
   const k = template.khusus?.[sesi?.bentuk], t = k ? { ...template, ...k } : template; // seperti templateBentuk
   const bentuk = BENTUK[sesi?.bentuk];
   const a = new Set(bentuk ? daftar(t, bentuk).map(d => alamat(t, d.e.nama, kecil)) : []);
-  for (const l of [t.latar, ...(t.gayaKolom || []).map(g => g?.latar)]) if (l?.gambar) a.add(l.gambar);
+  for (const l of [t.latar, ...(t.gayaKolom || []).map(g => g?.latar)]) if (l?.gambar) a.add(alamatUbin(l, kecil));
   return [...a];
 }
 
@@ -169,9 +172,12 @@ export function elemenSiap(template, sesi, kecil = false) {
   return ISI !== null && alamatSemua(template, sesi, kecil).every(a => cariGambar(a)?.selesai);
 }
 
-/** Ubin latar (latar.gambar) kalau sudah dimuat; null kalau belum atau gagal, jadi pola cadangannya dipakai. */
-export function gambarUbin(latar) {
-  const g = cariGambar(latar.gambar);
+/**
+ * Ubin latar (latar.gambar; kecil: latar.gambarKecil kalau ada) kalau sudah dimuat; null kalau belum atau gagal, jadi
+ * pola cadangannya dipakai.
+ */
+export function gambarUbin(latar, kecil = false) {
+  const g = cariGambar(alamatUbin(latar, kecil));
   return g?.siap ? g.img : null;
 }
 

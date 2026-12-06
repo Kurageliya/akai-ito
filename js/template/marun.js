@@ -1,8 +1,9 @@
 // Scrapbook marun: kain marun, foto berbingkai krem yang miring, catatan tulisan tangan, dan tumpukan barang
 // (elemen.js): kertas kusut, sobekan koran, dan film negatif di belakang foto, kamera instan di atas, mawar kering di
 // pojok foto, renda di bawah catatan, piringan hitam dan amplop bersegel di bawah. Berdua: dua nama diikat simpul di
-// dalam catatan. Gambar: aset/elemen/marun/<nama>.webp, ubin kain aset/elemen/marun/kain.jpg (kalau tidak ada: kain
-// marun dari kode). Ukuran tulisan dan foto dari tema.html (320×480) dikali 3,75.
+// dalam catatan. Gambar: aset/elemen/marun/<nama>.webp, ubin kain aset/elemen/marun/kain.jpg (strip kecil:
+// kecil/kain.webp, 96 px = 0,2 dari ubin 480; kalau tidak ada: kain marun dari kode). Ukuran tulisan dan foto dari
+// tema.html (320×480) dikali 3,75.
 const MARUN = '#5B1A22', KRIM = '#F3EAD8';
 const tulisan = { huruf: 'Caveat', tebal: 600, warna: MARUN };
 
@@ -66,7 +67,10 @@ export default {
   cocok: ['strip4', 'kotak', 'strip3', 'polaroid', 'berdua4', 'berdua6', 'berdua8'],
   susunan: 'grid', skala: 'kolom',
   huruf: ['600 71px Caveat'],
-  latar: { warna: MARUN, pola: 'tekstur', gambar: 'aset/elemen/marun/kain.jpg', ubin: 480, cadangan: 'marun' },
+  latar: {
+    warna: MARUN, pola: 'tekstur', gambar: 'aset/elemen/marun/kain.jpg', gambarKecil: 'aset/elemen/marun/kecil/kain.webp',
+    ubin: 480, cadangan: 'marun',
+  },
   pinggir: [67.5, 105], celah: [60, 37.5],
   kepala: { tinggi: 0 },
   kaki: { tinggi: 470 },

@@ -161,11 +161,11 @@ export function renderStrip(ctx, bentuk, template, sesi, opsi = {}) {
   const isiLapisan = { tata, data, s, t, mode };
 
   ctx.save();
-  if (t.gayaKolom) latarKolom(ctx, t, tata, bentuk, sesi.benih);
+  if (t.gayaKolom) latarKolom(ctx, t, tata, bentuk, sesi.benih, opsi.kecil);
   else {
     ctx.fillStyle = t.latar.warna;
     ctx.fillRect(0, 0, W, H);
-    if (t.latar.pola) POLA[t.latar.pola]?.(ctx, W, H, s, t.latar, sesi.benih);
+    if (t.latar.pola) POLA[t.latar.pola]?.(ctx, W, H, s, t.latar, sesi.benih, opsi.kecil);
   }
   if (t.kartu) tata.panel.forEach(p => gambarKartu(ctx, p.kartu, t, s));
   // lapisan "belakang" digambar di bawah foto (mesin arcade, jendela, karcis), sisanya di atas
@@ -544,9 +544,12 @@ const POLA = {
   },
   /** papan tulis hitam dengan debu kapur halus (Coretan, kolom kanan) */
   'papan-kapur': (ctx, W, H) => isiUbin(ctx, W, H, 'kapur', [236, 232, 222], 0.16, 17),
-  /** ubin gambar l.gambar (dimuat elemen.js) selebar l.ubin; selagi belum ada atau gagal dimuat: pola l.cadangan */
-  tekstur(ctx, W, H, s, l, benih) {
-    const img = gambarUbin(l);
+  /**
+   * ubin gambar l.gambar (dimuat elemen.js; strip kecil: l.gambarKecil kalau ada) selebar l.ubin; selagi belum ada atau
+   * gagal dimuat: pola l.cadangan
+   */
+  tekstur(ctx, W, H, s, l, benih, kecil) {
+    const img = gambarUbin(l, kecil);
     if (!img) { POLA[l.cadangan]?.(ctx, W, H, s, l, benih); return; }
     const k = (l.ubin * s) / img.naturalWidth, pola = ctx.createPattern(img, 'repeat');
     pola.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
@@ -556,7 +559,7 @@ const POLA = {
 };
 
 /** Latar per kolom (gayaKolom): strip berdua dibelah dua di tengah, tiap kolom latarnya sendiri; strip sendiri = kiri. */
-function latarKolom(ctx, t, { W, H, s }, bentuk, benih) {
+function latarKolom(ctx, t, { W, H, s }, bentuk, benih, kecil) {
   const n = bentuk.berdua ? 2 : 1, w = W / n;
   ctx.fillStyle = (gayaKolom(t, 0).latar || t.latar).warna; // satu warna dulu, supaya belahannya tidak tembus waktu diperkecil
   ctx.fillRect(0, 0, W, H);
@@ -569,7 +572,7 @@ function latarKolom(ctx, t, { W, H, s }, bentuk, benih) {
     ctx.translate(k * w, 0);
     ctx.fillStyle = l.warna;
     ctx.fillRect(0, 0, w, H);
-    if (l.pola) POLA[l.pola]?.(ctx, w, H, s, l, benih);
+    if (l.pola) POLA[l.pola]?.(ctx, w, H, s, l, benih, kecil);
     ctx.restore();
   }
 }

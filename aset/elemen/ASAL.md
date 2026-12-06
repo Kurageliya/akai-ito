@@ -16,9 +16,11 @@ Cara WebP dibuat dari PNG asli:
 - `isi.json`: ukuran asli dan titik isi tiap gambar, diukur dari PNG asli, supaya letak elemen tidak berubah karena
   gambar diperkecil atau dikompresi. Kalau gambar diganti, ukur ulang entrinya (atau hapus).
 
-Yang tetap PNG atau JPG, promptnya masih tertanam di berkasnya: `gim/*.png` (seni piksel), `marun/kain.jpg`, dan PNG
-yang tidak digambar template mana pun: `klasik/bohlam.png`, `klasik/slot.png`, `klasik/sudut.png`,
-`kraft/selotip.png`, `renda/renda.png`, `y2k/hati.png`.
+Yang tetap PNG atau JPG, promptnya masih tertanam di berkasnya: `gim/*.png` (seni piksel) dan `marun/kain.jpg`.
+
+Benda di lembar yang tidak digambar template mana pun tidak disimpan di sini: bohlam, slot, dan sudut (klasik),
+selotip (kraft), renda (renda), hati (y2k). Potongannya (PNG dengan prompt tertanam) ada di
+`...\elemen\ronde2\out\<id>\`, dan di riwayat git sampai commit 7f3a966.
 
 Berkas prompt dan lembar aslinya ada di laptop pembuat, `%USERPROFILE%\Downloads\gemini\elemen\` (ronde pertama:
 `web-kolase.txt`, `web-doodle.txt`, `web-kain.txt`) dan `...\elemen\ronde2\` (`web-<id>.txt`, lembar `<id>.jpg`).
@@ -153,7 +155,6 @@ Row 2, left to right:
 ## klasik
 
 Berkas: cap, kamera, koin, tinta, tirai (`.webp` dan `kecil/*.webp`).
-Juga bohlam.png, slot.png, sudut.png: tidak digambar template, tetap PNG.
 Prompt: `ronde2\web-klasik.txt`, lembar `ronde2\klasik.jpg`. Dipotong dari lembar hijau dengan Elemen.java.
 
 ```text
@@ -219,7 +220,6 @@ Row 2, left to right:
 ## kraft
 
 Berkas: bunga, daun, gunting, klip, label, pensil, tali-jepit (`.webp` dan `kecil/*.webp`).
-Juga selotip.png: tidak digambar template, tetap PNG.
 Prompt: `ronde2\web-kraft.txt`, lembar `ronde2\kraft.jpg`. Dipotong dari lembar hijau dengan Elemen.java.
 
 ```text
@@ -262,6 +262,9 @@ Row 2, left to right:
 ```
 
 Ubin latar `kain.jpg` (JPG, tidak diubah): prompt `web-kain.txt`, gambar `kain-asli.jpg`, diperkecil ke 1024 dan sambungannya dihaluskan dengan Kain.java.
+Versi kecilnya `kecil/kain.webp` (96 px: 0,2 dari ubin 480 yang digambar di keluaran penuh) dibuat dari `kain.jpg`:
+ubin 3×3 diperkecil lalu diambil tengahnya supaya tetap tanpa sambungan, WebP q 0,85 (lebih kecil dari JPEG), profil
+warna dibuang.
 
 ```text
 Create ONE square image (aspect ratio 1:1, as high resolution as possible): a seamless, tileable, top-down texture of deep maroon linen fabric (base color around #5E1A1F), fine natural weave, very subtle variation, even soft lighting, no folds, no shadows, no vignette, no objects, no text. The left and right edges and the top and bottom edges must match so it tiles without visible seams.
@@ -270,7 +273,6 @@ Create ONE square image (aspect ratio 1:1, as high resolution as possible): a se
 ## renda
 
 Berkas: buket, cangkir, ceri, liontin, mutiara, parfum, pita (`.webp` dan `kecil/*.webp`).
-Juga renda.png: tidak digambar template, tetap PNG.
 Prompt: `ronde2\web-renda.txt`, lembar `ronde2\renda.jpg`. Dipotong dari lembar hijau dengan Elemen.java.
 
 ```text
@@ -315,7 +317,6 @@ Row 2, left to right:
 ## y2k
 
 Berkas: amplop, cd, jam-pasir, kilau, kupu, kursor, ponsel (`.webp` dan `kecil/*.webp`).
-Juga hati.png: tidak digambar template, tetap PNG.
 Prompt: `ronde2\web-y2k.txt`, lembar `ronde2\y2k.jpg`. Dipotong dari lembar hijau dengan Elemen.java.
 
 ```text
