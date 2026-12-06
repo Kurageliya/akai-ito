@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akai Ito, tampilan komik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--kertas:#FFFFFF;--garis:#5A2A27;--teks:#3A2422;--redup:#7D5E58;--merah:#D63A2B;--merah-tua:#B92F22;--ayu:#FBEFD5;--bima:#F8D3CF;--tipis:#EAD9D5;--tone:radial-gradient(circle,#fff 1.2px,transparent 1.5px) 0 0/7px 7px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ECE7E4;font:15px/1.45 "Gothic A1",system-ui,sans-serif;color:var(--teks);padding:28px}
+.papan{display:flex;flex-wrap:wrap;gap:28px;width:1700px}
+figure{width:390px}
+figcaption{font:700 14px "Gothic A1";color:#6b5d58;margin:10px 4px 0}
+.hp{width:390px;height:844px;position:relative;overflow:hidden;background:var(--kertas);border-radius:30px;box-shadow:0 1px 2px rgba(58,36,34,.12),0 14px 30px -18px rgba(58,36,34,.4)}
+.jua{font-family:Jua;font-weight:400}
+.atas{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px}
+.merek{font-family:Jua;font-size:24px;color:var(--garis);display:flex;align-items:center;gap:6px}
+.ikon{width:44px;height:44px;display:grid;place-items:center}
+.kembali{font-weight:800;color:var(--garis);display:flex;align-items:center;gap:4px;padding:10px 8px 10px 0}
+.judul-atas{font-family:Jua;font-size:20px;color:var(--garis)}
+.balon{position:relative;border:2.5px solid var(--garis);border-radius:50%/48%;padding:10px 18px;text-align:center;font-family:Jua;font-size:20px;color:var(--garis);background:#fff;margin:0 16px}
+.balon svg{position:absolute;left:44px;top:-21px}
+.balon.bawah svg{top:auto;bottom:-21px;transform:scaleY(-1)}
+.panel{border:2.5px solid var(--garis);border-radius:6px;position:relative}
+.seg{display:flex;gap:8px;margin:0 16px}
+.seg span{flex:1;text-align:center;padding:10px 0;border:2px solid var(--tipis);border-radius:12px;font-weight:700}
+.seg .on{border-color:var(--garis);box-shadow:inset 0 0 0 1px var(--garis);background:var(--bima)}
+.seg.angka span{font-family:Jua;font-size:22px;font-weight:400;padding:8px 0}
+.btn{position:absolute;left:16px;right:16px;height:58px;border:2.5px solid var(--garis);border-radius:16px;font:400 22px Jua;display:flex;align-items:center;justify-content:center}
+.merah{background:var(--merah);color:#fff;box-shadow:inset 0 -4px 0 var(--merah-tua)}
+.putih{background:#fff;color:var(--garis)}
+.tautan{font-weight:800;color:var(--garis);text-decoration:underline;text-underline-offset:3px}
+.redup{color:var(--redup)}
+.tag{position:absolute;background:#fff;border:2px solid var(--garis);border-radius:6px;padding:3px 9px 4px;line-height:1.05}
+.tag b{display:block;font-family:Jua;font-weight:400;font-size:22px;color:var(--garis)}
+.tag span{font-size:12px;color:var(--redup);font-weight:700}
+.chip{display:inline-block;font:800 12px "Gothic A1";padding:3px 9px;border:2px solid var(--garis);border-radius:999px;color:var(--garis)}
+.c-ayu{background:var(--ayu)}.c-bima{background:var(--bima)}
+.foto{background-size:cover;background-position:center}
+.strip{background:#F6EBDD;padding:10px 10px 8px;border:2px solid var(--garis);border-radius:3px}
+.strip .g{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.strip .g i{aspect-ratio:4/5;background-size:cover;background-position:center}
+.strip .kap{display:flex;align-items:center;justify-content:center;gap:2px;font:400 15px Jua;color:var(--garis);padding-top:7px}
+.strip .tgl{text-align:center;font-size:10px;color:var(--redup);font-weight:700}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="simpul" viewBox="0 0 44 14"><g fill="none" stroke="#D63A2B" stroke-width="1.8" stroke-linecap="round"><path d="M1 7C9 10 13 10 17 7M27 7C31 10 35 10 43 7"/><path d="M17 7c0-6 9-7 10-2s-4 5-8 3M21 9q-2 3-4 4M24 9q2 3 4 4"/></g></symbol>
+ <symbol id="ekor" viewBox="0 0 28 24"><path d="M3 23 L6 1 L23 22" fill="#fff" stroke="#5A2A27" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 23.6h27" stroke="#fff" stroke-width="4"/></symbol>
+ <symbol id="atur" viewBox="0 0 24 24"><g fill="none" stroke="#5A2A27" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
+ <symbol id="kiri" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#5A2A27" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="papan">
+
+<!-- 1 Beranda -->
+<figure><div class="hp">
+ <header class="atas"><span class="merek">Akai Ito<svg width="26" height="9"><use href="#simpul"/></svg></span><span class="ikon" aria-label="Atur"><svg width="22" height="22"><use href="#atur"/></svg></span></header>
+ <section style="position:relative;margin:24px 16px 0;height:360px">
+  <svg width="358" height="360" viewBox="0 0 358 360" style="position:absolute;inset:0" aria-hidden="true">
+   <path d="M6 1H194L164 359H6Q1 359 1 354V6Q1 1 6 1Z" fill="#FBEFD5"/><path d="M208 1H352Q357 1 357 6V354Q357 359 352 359H178Z" fill="#F8D3CF"/>
+   <g fill="none" stroke="#5A2A27" stroke-width="2.5" stroke-linejoin="round"><path d="M6 1H194L164 359H6Q1 359 1 354V6Q1 1 6 1Z"/><path d="M208 1H352Q357 1 357 6V354Q357 359 352 359H178Z"/></g></svg>
+  <div style="position:absolute;left:9px;bottom:-12px;width:316px;height:423px;background:url(img/ilustrasi-pasangan.png) center/contain no-repeat" role="img" aria-label="Ilustrasi Ayu dan Bima"></div>
+  <p class="tag" style="left:10px;top:10px"><b>Ayu</b><span>Jakarta</span></p>
+  <p class="tag" style="right:10px;bottom:10px;text-align:right"><b>Bima</b><span>Makassar</span></p>
+ </section>
+ <p class="balon" style="margin-top:26px;margin-left:40px"><svg width="28" height="24"><use href="#ekor"/></svg>Hari ini foto berapa?</p>
+ <div class="seg angka" style="margin-top:12px"><span>4</span><span class="on">6</span><span>8</span></div>
+ <p style="margin:14px 16px 8px;font-weight:800;font-size:14px">Fotonya gimana?</p>
+ <div class="seg"><span class="on" style="background:var(--bima)">Satu HP, gantian</span><span>Beda HP</span></div>
+ <div style="display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding-top:10px;border-top:2px dashed var(--tipis)"><span style="width:30px;height:40px;border:2px solid var(--garis);border-radius:3px;background:#F3E6D2"></span><span style="flex:1;font-weight:700">Tiket teater<br><small class="redup" style="font-weight:500">Tema strip</small></span><span class="tautan">Ganti</span></div>
+ <div class="btn merah" style="bottom:22px">Mulai foto</div>
+</div><figcaption>1. Beranda: pusat aplikasi, tanpa bar bawah. Atur di ikon kanan atas.</figcaption></figure>
+
+<!-- 2 Kenalan -->
+<figure><div class="hp">
+ <header class="atas"><span class="kembali"><svg width="22" height="22"><use href="#kiri"/></svg>Kembali</span><span class="judul-atas">Kenalan dulu</span><span style="width:70px"></span></header>
+ <p class="balon" style="margin-top:22px;margin-right:60px"><svg width="28" height="24"><use href="#ekor"/></svg>Siapa di kiri, siapa di kanan?</p>
+ <div class="panel" style="margin:18px 16px 0;background:var(--ayu);padding:14px 14px 16px;clip-path:polygon(0 0,100% 0,100% 82%,0 100%);padding-bottom:40px">
+  <span class="chip c-ayu" style="background:#fff">Kolom kiri</span>
+  <label style="display:block;margin-top:10px;font-weight:800;font-size:13px">Nama</label>
+  <div style="background:#fff;border:2px solid var(--garis);border-radius:10px;padding:10px 12px;font-family:Jua;font-size:19px">Ayu</div>
+  <label style="display:block;margin-top:8px;font-weight:800;font-size:13px">Kota <span class="redup" style="font-weight:500">(boleh kosong)</span></label>
+  <div style="background:#fff;border:2px solid var(--garis);border-radius:10px;padding:10px 12px">Jakarta</div>
+ </div>
+ <svg width="358" height="40" viewBox="0 0 358 40" style="display:block;margin:-30px 16px -6px;position:relative;z-index:2" fill="none" stroke="#D63A2B" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M40 6C110 30 150 36 172 22"/><path d="M186 22C210 34 260 30 320 12"/><path d="M172 22c0-9 13-10 14-3s-6 6-11 4M176 25l-3 6M182 25l3 6"/></svg>
+ <div class="panel" style="margin:0 16px;background:var(--bima);padding:40px 14px 16px;clip-path:polygon(0 14%,100% 0,100% 100%,0 100%)">
+  <span class="chip c-bima" style="background:#fff">Kolom kanan</span>
+  <label style="display:block;margin-top:10px;font-weight:800;font-size:13px">Nama</label>
+  <div style="background:#fff;border:2px solid var(--garis);border-radius:10px;padding:10px 12px;font-family:Jua;font-size:19px">Bima</div>
+  <label style="display:block;margin-top:8px;font-weight:800;font-size:13px">Kota <span class="redup" style="font-weight:500">(boleh kosong)</span></label>
+  <div style="background:#fff;border:2px solid var(--garis);border-radius:10px;padding:10px 12px">Makassar</div>
+ </div>
+ <p class="redup" style="margin:12px 16px 0;font-size:13px">Nama dipakai di strip. Kota dipakai tema yang menampilkan jarak.</p>
+ <div class="btn merah" style="bottom:22px">Lanjut</div>
+</div><figcaption>2. Kenalan: tiap orang punya panel dan warnanya sendiri.</figcaption></figure>
+
+<!-- 3 Kamera berdua -->
+<figure><div class="hp">
+ <header class="atas"><span class="chip" style="padding:8px 14px;font-size:13px">Berhenti</span><span style="text-align:center;line-height:1.1"><span class="judul-atas">Giliran Bima</span><br><small class="redup" style="font-weight:700">Foto 2 dari 3</small></span><span class="ikon" aria-label="Putar kamera"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5A2A27" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></span></header>
+ <p class="balon bawah" style="margin-top:8px;margin-right:40px">Bikin hati setengah, sambung di tengah<svg width="28" height="24" style="left:auto;right:60px"><use href="#ekor"/></svg></p>
+ <section style="position:relative;margin:26px 16px 0;height:440px">
+  <div class="foto" style="position:absolute;inset:0;clip-path:polygon(0 0,47% 0,41% 100%,0 100%);background-image:url(img/kiri-2.jpg)"></div>
+  <div class="foto" style="position:absolute;inset:0;clip-path:polygon(51% 0,100% 0,100% 100%,45% 100%);background-image:url(img/kanan-2.jpg)"></div>
+  <svg width="358" height="440" viewBox="0 0 358 440" style="position:absolute;inset:0" fill="none" stroke-linejoin="round" aria-hidden="true">
+   <path d="M1.5 1.5H168L146 438.5H1.5Z" stroke="#5A2A27" stroke-width="2.5"/><path d="M183 1.5H356.5V438.5H161Z" stroke="#5A2A27" stroke-width="2.5"/>
+   <g stroke="#D63A2B" stroke-width="2.6" stroke-linecap="round"><path d="M120 236C140 230 150 228 158 222"/><path d="M172 222C184 228 196 232 228 236"/><path d="M158 222c0-9 13-10 14-3s-6 6-11 4M162 225l-3 7M168 225l3 7"/></g></svg>
+  <span class="chip c-ayu" style="position:absolute;left:10px;bottom:10px">Ayu</span>
+  <span class="chip c-bima" style="position:absolute;right:10px;bottom:10px">Kamu</span>
+  <span class="jua" style="position:absolute;right:52px;top:120px;font-size:120px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--garis);paint-order:stroke fill">3</span>
+ </section>
+ <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px" aria-label="Foto 1 sudah, foto 2 sekarang, foto 3 belum">
+  <svg width="44" height="14"><use href="#simpul"/></svg>
+  <span style="width:44px;height:14px;border-bottom:2.5px solid var(--merah)"></span>
+  <span style="width:44px;height:14px;border-bottom:2.5px dashed var(--tipis)"></span>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:26px;display:grid;place-items:center"><span style="width:80px;height:80px;border-radius:50%;border:3px solid var(--garis);background:#fff;display:grid;place-items:center"><span style="width:62px;height:62px;border-radius:50%;background:var(--merah);box-shadow:inset 0 -4px 0 var(--merah-tua)"></span></span></div>
+</div><figcaption>3. Kamera berdua: latar putih jadi lampu wajah. Foto Ayu di kiri, kamera Bima di kanan, benang di celah.</figcaption></figure>
+
+<!-- 4 Serah HP -->
+<figure><div class="hp">
+ <header class="atas"><span class="chip" style="padding:8px 14px;font-size:13px">Berhenti</span><span></span></header>
+ <h1 class="jua" style="font-size:38px;line-height:1.1;color:var(--garis);margin:22px 16px 0">Kasih HP ke Bima</h1>
+ <p class="redup" style="margin:6px 16px 0;font-weight:700">Kolom Ayu sudah penuh. Sekarang giliran Bima.</p>
+ <section style="position:relative;margin:22px 16px 0;height:430px">
+  <div class="panel" style="position:absolute;left:0;top:0;width:170px;height:430px;background:var(--ayu);padding:10px;display:grid;gap:8px;grid-template-rows:repeat(3,1fr)">
+   <i class="foto" style="border:2px solid var(--garis);background-image:url(img/kiri-1.jpg)"></i><i class="foto" style="border:2px solid var(--garis);background-image:url(img/kiri-2.jpg)"></i><i class="foto" style="border:2px solid var(--garis);background-image:url(img/kiri-3.jpg)"></i></div>
+  <div class="panel" style="position:absolute;right:0;top:0;width:170px;height:430px;background:var(--bima);padding:10px;display:grid;gap:8px;grid-template-rows:repeat(3,1fr)">
+   <i style="border:2px dashed var(--garis);border-radius:3px;opacity:.5"></i><i style="border:2px dashed var(--garis);border-radius:3px;opacity:.5"></i><i style="border:2px dashed var(--garis);border-radius:3px;opacity:.5"></i></div>
+  <svg width="358" height="430" viewBox="0 0 358 430" style="position:absolute;inset:0" fill="none" stroke="#D63A2B" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M150 214C170 220 178 232 182 250c4 18-4 34 4 52s14 14 10 26"/></svg>
+ </section>
+ <div class="btn merah" style="bottom:70px">Aku Bima, mulai</div>
+ <p style="position:absolute;left:0;right:0;bottom:30px;text-align:center"><span class="tautan">Ayu mau ulang foto dulu</span></p>
+</div><figcaption>4. Serah HP: benang Ayu menjuntai menunggu disambung Bima.</figcaption></figure>
+
+<!-- 5 Hias -->
+<figure><div class="hp">
+ <header class="atas"><span class="kembali"><svg width="22" height="22"><use href="#kiri"/></svg>Kembali</span><span class="judul-atas">Hias strip</span><span class="tautan" style="font-size:13px;padding:10px 10px 10px 0">Ulang semua</span></header>
+ <div style="display:grid;place-items:center;margin-top:10px">
+  <div class="strip" style="width:210px"><div class="g"><i style="background-image:url(img/kiri-1.jpg)"></i><i style="background-image:url(img/kanan-1.jpg)"></i><i style="background-image:url(img/kiri-2.jpg)"></i><i style="background-image:url(img/kanan-2.jpg)"></i><i style="background-image:url(img/kiri-3.jpg)"></i><i style="background-image:url(img/kanan-3.jpg)"></i></div><p class="kap">Ayu<svg width="40" height="13"><use href="#simpul"/></svg>Bima</p><p class="tgl">6 DES 2026</p></div>
+ </div>
+ <p class="redup" style="text-align:center;font-size:12px;margin-top:8px">Ketuk foto untuk mengulangnya</p>
+ <nav style="display:flex;margin:12px 16px 0;border-bottom:2px solid var(--tipis)"><span style="flex:1;text-align:center;padding:10px 0;font-family:Jua;font-size:18px;color:var(--garis);border-bottom:3px solid var(--garis);margin-bottom:-2px">Tema</span><span style="flex:1;text-align:center;padding:10px 0;font-family:Jua;font-size:18px;color:var(--redup)">Tulisan</span><span style="flex:1;text-align:center;padding:10px 0;font-family:Jua;font-size:18px;color:var(--redup)">Filter</span></nav>
+ <div style="display:flex;gap:10px;margin:14px 0 0 16px;overflow:hidden">
+  <span style="flex:none;width:62px;text-align:center;font-size:11px;font-weight:700"><i style="display:block;height:84px;border:2.5px solid var(--garis);border-radius:4px;background:#F6EBDD;box-shadow:inset 0 0 0 3px #fff"></i>Tiket teater</span>
+  <span style="flex:none;width:62px;text-align:center;font-size:11px;font-weight:700" class="redup"><i style="display:block;height:84px;border:2px solid var(--tipis);border-radius:4px;background:#7A2430"></i>Marun</span>
+  <span style="flex:none;width:62px;text-align:center;font-size:11px;font-weight:700" class="redup"><i style="display:block;height:84px;border:2px solid var(--tipis);border-radius:4px;background:#C9A27A"></i>Kraft</span>
+  <span style="flex:none;width:62px;text-align:center;font-size:11px;font-weight:700" class="redup"><i style="display:block;height:84px;border:2px solid var(--tipis);border-radius:4px;background:#BFE0F5"></i>Awan</span>
+  <span style="flex:none;width:62px;text-align:center;font-size:11px;font-weight:700" class="redup"><i style="display:block;height:84px;border:2px solid var(--tipis);border-radius:4px;background:#2B2B5E"></i>Arcade</span>
+ </div>
+ <div class="btn merah" style="bottom:22px">Jadikan strip</div>
+</div><figcaption>5. Hias: tombol Kembali tidak menghapus foto. "Ulang semua" dipisah dan bertanya dulu.</figcaption></figure>
+
+<!-- 6 Hasil -->
+<figure><div class="hp">
+ <header class="atas"><span class="kembali"><svg width="22" height="22"><use href="#kiri"/></svg>Hias lagi</span><span></span></header>
+ <h1 class="jua" style="text-align:center;font-size:34px;color:var(--garis);margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px">Ayu<svg width="56" height="18"><use href="#simpul"/></svg>Bima</h1>
+ <p class="redup" style="text-align:center;font-weight:700;margin-top:-2px">Sabtu, 6 Desember 2026</p>
+ <div style="display:grid;place-items:center;margin-top:14px">
+  <div class="strip" style="width:236px;transform:rotate(-1.5deg)"><div class="g"><i style="background-image:url(img/kiri-1.jpg)"></i><i style="background-image:url(img/kanan-1.jpg)"></i><i style="background-image:url(img/kiri-2.jpg)"></i><i style="background-image:url(img/kanan-2.jpg)"></i><i style="background-image:url(img/kiri-3.jpg)"></i><i style="background-image:url(img/kanan-3.jpg)"></i></div><p class="kap">Ayu<svg width="40" height="13"><use href="#simpul"/></svg>Bima</p><p class="tgl">6 DES 2026</p></div>
+ </div>
+ <div class="btn merah" style="bottom:136px">Simpan ke galeri</div>
+ <div class="btn putih" style="bottom:66px">Kirim ke WhatsApp</div>
+ <p style="position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;gap:28px"><span class="tautan">Foto lagi</span><span class="tautan">Cetak 4R</span></p>
+</div><figcaption>6. Hasil: judulnya nama kalian. Simpul terikat saat strip mendarat. Bisa balik ke Hias.</figcaption></figure>
+
+<!-- 7 Ruang Beda HP -->
+<figure><div class="hp">
+ <header class="atas"><span class="kembali"><svg width="22" height="22"><use href="#kiri"/></svg>Kembali</span><span class="judul-atas">Beda HP</span><span style="width:70px"></span></header>
+ <p class="balon" style="margin-top:20px;margin-right:50px"><svg width="28" height="24"><use href="#ekor"/></svg>Kirim kodenya ke Bima</p>
+ <div class="panel" style="margin:16px 16px 0;padding:12px;text-align:center;background:#fff"><p class="redup" style="font-weight:700;font-size:13px">Kode ruang</p><p class="jua" style="font-size:48px;letter-spacing:.06em;color:var(--garis);line-height:1.1">7FP ZM4</p><p class="redup" style="font-size:12px">Hilang sendiri setelah strip jadi</p></div>
+ <div class="btn putih" style="position:relative;left:auto;right:auto;margin:12px 16px 0;height:52px;font-size:19px">Kirim lewat WhatsApp</div>
+ <section style="position:relative;margin:16px 16px 0;height:130px">
+  <div class="panel" style="position:absolute;inset:0;background:var(--ayu);clip-path:polygon(0 0,52% 0,46% 100%,0 100%)"></div>
+  <div class="panel" style="position:absolute;inset:0;background:var(--bima);clip-path:polygon(56% 0,100% 0,100% 100%,50% 100%)"></div>
+  <svg width="358" height="130" viewBox="0 0 358 130" style="position:absolute;inset:0" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5H186L164 128.5H1.5Z" stroke="#5A2A27" stroke-width="2.5"/><path d="M200 1.5H356.5V128.5H178Z" stroke="#5A2A27" stroke-width="2.5"/>
+   <g stroke="#D63A2B" stroke-width="2.6" stroke-linecap="round"><path d="M120 92C150 90 164 86 172 80"/><path d="M186 80C196 86 210 90 240 92"/><path d="M172 80c0-9 13-10 14-3s-6 6-11 4M176 83l-3 7M182 83l3 7"/></g></svg>
+  <p style="position:absolute;left:14px;top:12px"><b class="jua" style="font-size:22px;font-weight:400;color:var(--garis)">Ayu</b> <span class="redup" style="font-size:12px;font-weight:700">kamu</span><br><span class="chip" style="background:#fff;margin-top:4px">Siap</span></p>
+  <p style="position:absolute;right:14px;top:12px;text-align:right"><b class="jua" style="font-size:22px;font-weight:400;color:var(--garis)">Bima</b><br><span class="chip" style="background:#fff;margin-top:4px">Sudah masuk</span></p>
+ </section>
+ <div class="seg" style="margin-top:14px"><span class="on">Serentak</span><span>Gantian</span></div>
+ <p class="redup" style="margin:8px 16px 0;font-size:13px">Hitung mundur jalan bareng di dua HP.</p>
+ <div class="btn merah" style="bottom:22px">Mulai bareng</div>
+</div><figcaption>7. Ruang beda HP: benang tersambung begitu Bima masuk.</figcaption></figure>
+
+</div>
+</body></html>

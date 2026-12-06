@@ -1,40 +1,53 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:37:44+07:00",
+  "generatedAt": "2026-12-06T20:43:15+07:00",
   "title": "Design System: Akai Ito",
   "extensions": {
     "colorMeta": {
-      "merah": { "role": "primary", "displayName": "Thread Red", "canonical": "#D63A2B", "tonalRamp": ["#160605", "#460B06", "#7C0200", "#B20500", "#DC4131", "#FF7360", "#FFB5A9", "#FFE9E5"] },
-      "merah-tua": { "role": "primary", "displayName": "Pressed Red", "canonical": "#B92F22", "tonalRamp": ["#150705", "#430F0A", "#78120A", "#AB1F14", "#D54B3B", "#FB7765", "#FFB5A9", "#FFE9E5"] },
-      "latar": { "role": "neutral", "displayName": "Warm Ground", "canonical": "#F6EEE6", "tonalRamp": ["#0C0B0A", "#262321", "#443F3A", "#635C56", "#867F78", "#AAA39C", "#CECAC6", "#EFEEED"] },
-      "kartu": { "role": "neutral", "displayName": "Card White", "canonical": "#FFFFFF", "tonalRamp": ["#0B0B0A", "#252421", "#42403A", "#605D56", "#838078", "#A7A49D", "#CCCAC6", "#EFEEED"] },
-      "teks": { "role": "neutral", "displayName": "Cocoa Ink", "canonical": "#2A2320", "tonalRamp": ["#0C0B0A", "#262322", "#443E3C", "#645C58", "#877E7A", "#ABA39F", "#CEC9C7", "#F0EEED"] },
-      "redup": { "role": "neutral", "displayName": "Muted Cocoa", "canonical": "#6E625B", "tonalRamp": ["#0C0B0A", "#282320", "#463E39", "#675B54", "#8A7D76", "#AEA29B", "#D0C9C5", "#F0EEEC"] },
-      "garis": { "role": "neutral", "displayName": "Hairline", "canonical": "#EADFD5", "tonalRamp": ["#0C0B0A", "#272320", "#453E38", "#655C53", "#887E75", "#ACA39A", "#CFC9C4", "#F0EEEC"] },
-      "tekan": { "role": "neutral", "displayName": "Pressable Fill", "canonical": "#EDE3D9", "tonalRamp": ["#0C0B0A", "#272320", "#453F38", "#645C53", "#877E75", "#ACA39A", "#CFC9C4", "#F0EEEC"] },
-      "gelap": { "role": "neutral", "displayName": "Camera Dark", "canonical": "#1B1614", "tonalRamp": ["#0C0B0B", "#262322", "#443E3C", "#645C58", "#877E7B", "#ABA29F", "#CEC9C7", "#F0EEED"] },
-      "paper": { "role": "neutral", "displayName": "Photo Paper", "canonical": "#FBFAF7", "tonalRamp": ["#0B0B0A", "#252421", "#41403A", "#605D56", "#838078", "#A7A49D", "#CCCAC6", "#EFEEED"] }
+      "merah": { "role": "primary", "displayName": "Thread Red", "canonical": "#D63A2B", "tonalRamp": ["#2B0000", "#530200", "#850400", "#B9150A", "#DE4F3F", "#F78574", "#FFBFB4", "#FEEEEB"] },
+      "merah-tua": { "role": "primary", "displayName": "Pressed Red", "canonical": "#B92F22", "tonalRamp": ["#2B0000", "#530200", "#850601", "#B2271B", "#D75747", "#F18A7A", "#FFBFB4", "#FEEEEB"] },
+      "kiri": { "role": "secondary", "displayName": "Left-Person Cream", "canonical": "#FBEFD5", "tonalRamp": ["#151108", "#2F2819", "#4D4430", "#6C624C", "#8F856F", "#B2AA98", "#D5D0C6", "#F3F2EE"] },
+      "kanan": { "role": "secondary", "displayName": "Right-Person Pink", "canonical": "#F8D3CF", "tonalRamp": ["#1B0E0C", "#372321", "#593D3A", "#7A5A57", "#9D7D7A", "#BEA4A1", "#DDCDCB", "#F5F0F0"] },
+      "pilih": { "role": "secondary", "displayName": "Selection Pink", "canonical": "#F8D3CF", "tonalRamp": ["#1B0E0C", "#372321", "#593D3A", "#7A5A57", "#9D7D7A", "#BEA4A1", "#DDCDCB", "#F5F0F0"] },
+      "kertas": { "role": "neutral", "displayName": "Page White", "canonical": "#FFFFFF", "tonalRamp": ["#121212", "#292929", "#454545", "#636363", "#868686", "#ABABAB", "#D1D1D1", "#F2F2F2"] },
+      "garis": { "role": "neutral", "displayName": "Panel Ink", "canonical": "#5A2A27", "tonalRamp": ["#200A09", "#401D1B", "#643632", "#87534E", "#AB7772", "#CA9F9A", "#E4CAC7", "#F8F0EF"] },
+      "teks": { "role": "neutral", "displayName": "Body Ink", "canonical": "#3A2422", "tonalRamp": ["#190E0D", "#352422", "#553F3C", "#765C59", "#997F7D", "#BAA5A3", "#DACECC", "#F5F1F0"] },
+      "redup": { "role": "neutral", "displayName": "Faded Ink", "canonical": "#7D5E58", "tonalRamp": ["#1A0E0B", "#37231F", "#583D38", "#795B55", "#9C7E78", "#BDA49F", "#DCCDCA", "#F5F0F0"] },
+      "tipis": { "role": "neutral", "displayName": "Blush Hairline", "canonical": "#EAD9D5", "tonalRamp": ["#16100F", "#302624", "#4F423F", "#6E5F5C", "#91827F", "#B4A8A5", "#D6CFCD", "#F3F1F1"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Camera countdown numeral, white over the live view; 76px inside the two-person camera row." },
-      "code": { "displayName": "Code", "purpose": "The room code a partner types in; tabular numerals, wide tracking." },
-      "headline": { "displayName": "Headline", "purpose": "The home greeting with both names." },
-      "headline-sm": { "displayName": "Headline Small", "purpose": "Whose turn it is on the camera screen and the 4/6/8 numerals on count tiles; the result title runs at 24px." },
-      "title": { "displayName": "Title", "purpose": "Card headings phrased as short questions, template names; screen-header titles at 17px." },
-      "button": { "displayName": "Button", "purpose": "Primary button labels; outline buttons 800 16px, text links 800 14px." },
-      "body": { "displayName": "Body", "purpose": "Base running text; choice-row titles at 700." },
-      "caption": { "displayName": "Caption", "purpose": "Supporting lines, notes under buttons, camera hints; 12.5 to 13.5px, always muted." },
-      "label": { "displayName": "Label", "purpose": "Field labels and status chips, sentence case." },
-      "label-sm": { "displayName": "Label Small", "purpose": "Bottom-bar tab names and name labels on photos." }
+      "display": { "displayName": "Countdown", "purpose": "The camera countdown digit only: white with a 5px Panel Ink stroke, scaled to the viewfinder and capped at 120px." },
+      "code": { "displayName": "Room Code", "purpose": "The room code shown on Ruang and Masuk." },
+      "code-field": { "displayName": "Code Field", "purpose": "The code being typed on Masuk, uppercase, centred in a 62px field." },
+      "headline": { "displayName": "Headline", "purpose": "The one big title on screens without a speech bubble: Serah HP and the two names on Hasil." },
+      "title": { "displayName": "Title", "purpose": "Button labels, the wordmark, sheet titles, names on Ruang, the 4/6/8 numbers." },
+      "title-sm": { "displayName": "Title Small", "purpose": "Speech bubble text (line height 1.3), top-bar titles, name tags, tabs, panel and section headings, the typed name." },
+      "body": { "displayName": "Body", "purpose": "Running text and field text." },
+      "body-strong": { "displayName": "Body Strong", "purpose": "Choice labels and row titles." },
+      "link": { "displayName": "Link", "purpose": "Underlined text links and Kembali; 13px in the small variant and on the Berhenti chip." },
+      "caption": { "displayName": "Caption", "purpose": "Notes under the red button, help text and secondary lines, in Faded Ink." },
+      "label": { "displayName": "Label", "purpose": "Field labels and chips." }
     },
     "shadows": [
-      { "name": "paper-lift", "value": "0 8px 22px rgba(42,35,32,.16)", "purpose": "Only under the finished strip in the decorate preview. Warm cocoa, never gray or colored." },
-      { "name": "paper-lift-result", "value": "0 10px 26px rgba(42,35,32,.18)", "purpose": "Only under the finished strip on the result screen." },
-      { "name": "viewfinder-scrim", "value": "0 0 0 600px rgba(27,22,20,.55)", "purpose": "Spread shadow that dims everything outside the camera framing guide; a scrim, not elevation." },
-      { "name": "countdown-legibility", "value": "text-shadow: 0 6px 28px rgba(27,22,20,.45)", "purpose": "Behind the white countdown numeral over a live photo." }
+      { "name": "paper-lift", "value": "0 1px 2px rgba(58, 36, 34, .14), 0 10px 24px -12px rgba(58, 36, 34, .45)", "purpose": "The strip canvas on Hias and Hasil. The strip is paper; no UI surface uses this." },
+      { "name": "paper-lift-small", "value": "0 1px 2px rgba(58, 36, 34, .14), 0 6px 14px -8px rgba(58, 36, 34, .45)", "purpose": "Theme thumbnails in the Tema picker." },
+      { "name": "choice-ring", "value": "inset 0 0 0 1px var(--garis)", "purpose": "Thickens a selected choice's or theme card's 2px Panel Ink border to 3px. A stroke, not elevation." },
+      { "name": "sheet-scrim", "value": "rgba(58, 36, 34, .38)", "purpose": "Backdrop behind the bottom sheet (a background, listed here because it is the only dimming in the app)." }
     ],
     "motion": [
-      { "name": "press", "value": "transform 120ms ease-out, background-color 120ms; :active scale(.98)", "purpose": "Primary button press: scales in slightly and darkens to Pressed Red." }
+      { "name": "press", "value": ".12s ease-out", "purpose": "Buttons and the shutter: colour change plus translateY(1px), or scale(.96) on the shutter." },
+      { "name": "choice", "value": ".15s ease-out", "purpose": "Choice fill and border, switch track fill." },
+      { "name": "switch-knob", "value": ".18s cubic-bezier(.23, 1, .32, 1)", "purpose": "The switch knob sliding 20px." },
+      { "name": "sheet-rise", "value": ".28s cubic-bezier(.23, 1, .32, 1)", "purpose": "The bottom sheet rising from translateY(100%)." },
+      { "name": "flash", "value": ".38s ease-out", "purpose": "The white shutter flash fading from opacity 1 to 0; .25s under reduced motion." },
+      { "name": "strip-rise", "value": "1.1s cubic-bezier(.23, 1, .32, 1)", "purpose": "The finished strip rising from the bottom of the screen on Hasil." },
+      { "name": "strip-develop", "value": "1.7s cubic-bezier(.77, 0, .175, 1) .3s", "purpose": "A pale copy of the strip fading off its photos while it rises, like photo paper developing." },
+      { "name": "knot-tie", "value": ".32s cubic-bezier(.33, 0, .2, 1)", "purpose": "The knot between the names on Hasil drawn stroke by stroke as the strip lands: delays .62s, .84s (.42s long), 1.18s (.22s long), 1.3s." },
+      { "name": "reduced-motion", "value": "transition-duration: 0s; animation-duration: 0s", "purpose": "Under prefers-reduced-motion every transition is instant and the strip, develop and knot animations are skipped." }
+    ],
+    "breakpoints": [
+      { "name": "phone-column", "value": "480px", "purpose": "Maximum width of the single phone column." },
+      { "name": "laptop", "value": "900px", "purpose": "min-width at which screens split into picture left, controls right." }
     ]
   },
   "components": [
@@ -42,123 +55,126 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one red action per screen, full width at the bottom; turns to Pressable Fill with a note while it is not available.",
-      "html": "<div class='ds-btnp-wrap'><button class='ds-btn-primary'>Mulai foto berdua</button><button class='ds-btn-primary' disabled>Mulai bareng</button><p class='ds-btnp-note'>Tunggu Bima masuk dulu</p></div>",
-      "css": ".ds-btnp-wrap{display:grid;gap:12px;width:332px;font-family:Nunito,system-ui,sans-serif}.ds-btn-primary{display:block;width:100%;padding:16px;border:0;border-radius:18px;background:var(--merah,#D63A2B);color:#fff;font:800 17px Nunito,system-ui,sans-serif;text-align:center;cursor:pointer;transition:transform .12s ease-out,background-color .12s}.ds-btn-primary:active{transform:scale(.98);background:var(--merah-tua,#B92F22)}.ds-btn-primary:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}.ds-btn-primary:disabled{background:var(--tekan,#EDE3D9);color:#9A8D84;cursor:not-allowed;transform:none}.ds-btnp-note{margin:-4px 0 0;text-align:center;font-size:13px;color:var(--redup,#6E625B)}"
+      "description": "The one red button per screen, pinned at the bottom: the next step.",
+      "html": "<button type=\"button\" class=\"ds-tombol\">Mulai foto</button>",
+      "css": ".ds-tombol { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 358px; min-height: 58px; padding: 8px 16px; border: 2.5px solid var(--garis, #5A2A27); border-radius: 16px; background: var(--merah, #D63A2B); color: #fff; font: 400 22px/1.15 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); cursor: pointer; transition: background-color .12s ease-out, transform .12s ease-out; } .ds-tombol:active:not(:disabled) { background: var(--merah-tua, #B92F22); transform: translateY(1px); } .ds-tombol:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; } .ds-tombol:disabled { background: var(--tipis, #EAD9D5); border-color: var(--tipis, #EAD9D5); color: var(--redup, #7D5E58); cursor: not-allowed; }"
     },
     {
-      "name": "Outline Button",
+      "name": "White Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "The second action on a screen, such as sending to WhatsApp or sending the room code. Never red.",
-      "html": "<button class='ds-btn-outline'>Kirim ke WhatsApp</button>",
-      "css": ".ds-btn-outline{display:block;box-sizing:border-box;width:332px;padding:14px;border:1.5px solid var(--teks,#2A2320);border-radius:18px;background:transparent;color:var(--teks,#2A2320);font:800 16px Nunito,system-ui,sans-serif;text-align:center;cursor:pointer}.ds-btn-outline:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}"
+      "refersTo": "button-white",
+      "description": "The second action beside or under the red one; pressed fills with Selection Pink.",
+      "html": "<button type=\"button\" class=\"ds-tombol-putih\">Kirim ke WhatsApp</button>",
+      "css": ".ds-tombol-putih { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 358px; min-height: 58px; padding: 8px 16px; border: 2.5px solid var(--garis, #5A2A27); border-radius: 16px; background: var(--kertas, #FFFFFF); color: var(--garis, #5A2A27); font: 400 22px/1.15 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); cursor: pointer; transition: background-color .12s ease-out, transform .12s ease-out; } .ds-tombol-putih:active { background: var(--pilih, #F8D3CF); transform: translateY(1px); } .ds-tombol-putih:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; }"
     },
     {
-      "name": "Segmented Control",
+      "name": "Choice Row",
       "kind": "chip",
-      "refersTo": "segmented-track",
-      "description": "Two or three options on a Pressable Fill pill track; the active one is a white pill.",
-      "html": "<div class='ds-seg' role='group' aria-label='Mode'><button class='ds-seg-on' aria-pressed='true'>Berdua</button><button aria-pressed='false'>Sendiri</button></div>",
-      "css": ".ds-seg{display:flex;box-sizing:border-box;width:332px;padding:4px;border-radius:999px;background:var(--tekan,#EDE3D9)}.ds-seg button{flex:1;padding:8px 0;border:0;border-radius:999px;background:none;font:700 14px Nunito,system-ui,sans-serif;color:var(--redup,#6E625B);cursor:pointer}.ds-seg button.ds-seg-on{background:var(--kartu,#fff);color:var(--teks,#2A2320)}.ds-seg button:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}"
+      "refersTo": "choice",
+      "description": "Segmented equal buttons; the selected one is Selection Pink with a 3px brown outline. Numbers are set in Jua.",
+      "html": "<div class=\"ds-seg ds-seg-angka\" role=\"group\" aria-label=\"Jumlah foto\"><button type=\"button\" aria-pressed=\"false\">4</button><button type=\"button\" aria-pressed=\"true\">6</button><button type=\"button\" aria-pressed=\"false\">8</button></div><div class=\"ds-seg\" role=\"group\" aria-label=\"Fotonya gimana?\"><button type=\"button\" aria-pressed=\"true\">Satu HP, gantian</button><button type=\"button\" aria-pressed=\"false\">Beda HP</button></div>",
+      "css": ".ds-seg { display: flex; gap: 8px; max-width: 358px; margin-bottom: 12px; } .ds-seg > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 2px solid var(--tipis, #EAD9D5); border-radius: 12px; background: var(--kertas, #FFFFFF); font: 700 15px/1.2 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--teks, #3A2422); cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; } .ds-seg > button[aria-pressed=\"true\"] { border-color: var(--garis, #5A2A27); box-shadow: inset 0 0 0 1px var(--garis, #5A2A27); background: var(--pilih, #F8D3CF); } .ds-seg > button:active { transform: translateY(1px); } .ds-seg > button:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; } .ds-seg-angka > button { font: 400 22px/1 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); }"
     },
     {
-      "name": "Count Tiles",
-      "kind": "custom",
-      "refersTo": "tile",
-      "description": "Photo-count choice in a card: numeral over a tiny two-column strip with the red thread; the selected tile inverts to Cocoa Ink.",
-      "html": "<section class='ds-tiles'><h2>Mau foto berapa?</h2><div class='ds-tiles-row'><button class='ds-tile' aria-label='4 foto, 2 per orang'>4<span class='ds-tile-mini'><i></i><i></i><i></i><i></i><svg viewBox='0 0 6 40' preserveAspectRatio='none' aria-hidden='true'><path vector-effect='non-scaling-stroke' d='M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40'/></svg></span></button><button class='ds-tile ds-tile-on' aria-pressed='true' aria-label='6 foto, 3 per orang'>6<span class='ds-tile-mini'><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox='0 0 6 40' preserveAspectRatio='none' aria-hidden='true'><path vector-effect='non-scaling-stroke' d='M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40'/></svg></span></button><button class='ds-tile' aria-label='8 foto, 4 per orang'>8<span class='ds-tile-mini'><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox='0 0 6 40' preserveAspectRatio='none' aria-hidden='true'><path vector-effect='non-scaling-stroke' d='M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40'/></svg></span></button></div></section>",
-      "css": ".ds-tiles{box-sizing:border-box;width:332px;background:var(--kartu,#fff);border-radius:22px;padding:14px;color:var(--teks,#2A2320);font-family:Nunito,system-ui,sans-serif}.ds-tiles h2{margin:0 0 10px;font:700 16px/1.2 Nunito,system-ui,sans-serif}.ds-tiles-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ds-tile{display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--garis,#EADFD5);border-radius:14px;padding:9px 2px 8px;background:none;color:inherit;font:800 22px/1 Nunito,system-ui,sans-serif;cursor:pointer}.ds-tile.ds-tile-on{background:var(--teks,#2A2320);border-color:var(--teks,#2A2320);color:#fff}.ds-tile:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}.ds-tile-mini{position:relative;display:grid;grid-template-columns:repeat(2,9px);gap:2px;width:max-content;margin:7px auto 0}.ds-tile-mini i{width:9px;height:6px;border-radius:1px;background:#BBAA9B}.ds-tile-on .ds-tile-mini i{background:rgba(255,255,255,.85)}.ds-tile-mini svg{position:absolute;left:50%;top:-3px;width:6px;height:calc(100% + 6px);margin-left:-3px;fill:none;stroke:var(--merah,#D63A2B);stroke-width:1.5;stroke-linecap:round}"
-    },
-    {
-      "name": "Choice Rows",
+      "name": "Name Fields in a Person Panel",
       "kind": "input",
-      "refersTo": "choice-row",
-      "description": "Radio choices as ground-filled rows inside a white card; the selected ring thickens to a Cocoa Ink dot.",
-      "html": "<section class='ds-choice'><h2>Fotonya gimana?</h2><div class='ds-choice-list' role='radiogroup'><button class='ds-choice-row ds-choice-on' role='radio' aria-checked='true'><i></i><span><b>Satu HP, gantian</b><span>Ayu dulu, lalu HP dikasih ke Bima</span></span></button><button class='ds-choice-row' role='radio' aria-checked='false'><i></i><span><b>Beda HP</b><span>Kirim kode ke Bima lewat WhatsApp</span></span></button></div></section>",
-      "css": ".ds-choice{box-sizing:border-box;width:332px;background:var(--kartu,#fff);border-radius:22px;padding:14px;color:var(--teks,#2A2320);font-family:Nunito,system-ui,sans-serif}.ds-choice h2{margin:0 0 10px;font:700 16px/1.2 Nunito,system-ui,sans-serif}.ds-choice-list{display:grid;gap:8px}.ds-choice-row{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;padding:10px 12px;background:var(--latar,#F6EEE6);color:inherit;font-family:inherit;cursor:pointer}.ds-choice-row:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}.ds-choice-row i{box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:2px solid var(--redup,#6E625B);flex:none;margin-top:1px}.ds-choice-row.ds-choice-on i{border:6px solid var(--teks,#2A2320)}.ds-choice-row b{display:block;font:700 15px/1.25 Nunito,system-ui,sans-serif}.ds-choice-row span span{display:block;font:400 12.5px/1.35 Nunito,system-ui,sans-serif;color:var(--redup,#6E625B)}"
+      "refersTo": "field-name",
+      "description": "Fields sit directly on the person's panel colour; the typed name is Jua in Panel Ink, everything else Gothic A1.",
+      "html": "<div class=\"ds-orang\"><label for=\"ds-nama\">Nama</label><input class=\"ds-isian ds-isian-nama\" id=\"ds-nama\" placeholder=\"Nama\" value=\"Ayu\"><label for=\"ds-kota\">Kota <span>(boleh kosong)</span></label><input class=\"ds-isian\" id=\"ds-kota\" placeholder=\"Pilih kota\"></div>",
+      "css": ".ds-orang { display: flex; flex-direction: column; gap: 5px; max-width: 330px; padding: 14px; border: 2.5px solid var(--garis, #5A2A27); border-radius: 6px; background: var(--kiri, #FBEFD5); } .ds-orang label { display: block; margin-top: 4px; font: 800 12px/1.3 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); } .ds-orang label span { font-weight: 400; } .ds-isian { display: block; width: 100%; min-height: 46px; box-sizing: border-box; border: 2px solid var(--garis, #5A2A27); border-radius: 10px; padding: 9px 12px; background: var(--kertas, #FFFFFF); font: 400 15px/1.2 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--teks, #3A2422); outline: none; } .ds-isian::placeholder { color: var(--redup, #7D5E58); opacity: 1; } .ds-isian:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; } .ds-isian-nama { font: 400 18px/1.2 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); } .ds-isian-nama::placeholder { font: 400 15px/1.2 var(--badan, 'Gothic A1', system-ui, sans-serif); }"
     },
     {
-      "name": "Card with Status Chips",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "White 22px card on the warm ground, no shadow or border; here holding a hairline-divided list with ready and waiting chips.",
-      "html": "<section class='ds-card'><ul class='ds-card-list'><li><span class='ds-ava'>A</span><span><b>Ayu (kamu)</b><small>Kolom kiri, Jakarta</small></span><span class='ds-chip ds-chip-ready'>Siap</span></li><li><span class='ds-ava'>B</span><span><b>Bima</b><small>Kolom kanan, Kudus</small></span><span class='ds-chip ds-chip-wait'>Belum masuk</span></li></ul></section>",
-      "css": ".ds-card{box-sizing:border-box;width:332px;background:var(--kartu,#fff);border-radius:22px;padding:4px 14px;color:var(--teks,#2A2320);font-family:Nunito,system-ui,sans-serif}.ds-card-list{margin:0;padding:0;list-style:none}.ds-card-list li{display:flex;align-items:center;gap:10px;padding:9px 0}.ds-card-list li+li{border-top:1px solid var(--garis,#EADFD5)}.ds-ava{width:36px;height:36px;border-radius:50%;flex:none;background:var(--tekan,#EDE3D9);display:grid;place-items:center;font:800 14px Nunito,system-ui,sans-serif}.ds-card-list b{display:block;font:700 15px/1.2 Nunito,system-ui,sans-serif}.ds-card-list small{display:block;font-size:12.5px;color:var(--redup,#6E625B)}.ds-chip{margin-left:auto;padding:4px 10px;border-radius:999px;font:700 12px Nunito,system-ui,sans-serif;white-space:nowrap}.ds-chip-ready{background:var(--teks,#2A2320);color:#fff}.ds-chip-wait{background:var(--tekan,#EDE3D9);color:var(--redup,#6E625B)}"
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Brown-outlined pills: white by default, a person's colour when they name that person; Berhenti is the 44px stop chip.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\">Kolom kiri</span><span class=\"ds-chip ds-chip-kiri\">Ayu</span><span class=\"ds-chip ds-chip-kanan\">Kamu</span><button type=\"button\" class=\"ds-chip-tombol\">Berhenti</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; padding: 3px 9px; border: 2px solid var(--garis, #5A2A27); border-radius: 999px; font: 800 12px/1.2 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); background: var(--kertas, #FFFFFF); white-space: nowrap; } .ds-chip-kiri { background: var(--kiri, #FBEFD5); } .ds-chip-kanan { background: var(--kanan, #F8D3CF); } .ds-chip-tombol { min-height: 44px; padding: 0 16px; border: 2px solid var(--garis, #5A2A27); border-radius: 999px; background: var(--kertas, #FFFFFF); font: 800 13px var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); cursor: pointer; } .ds-chip-tombol:active { background: var(--pilih, #F8D3CF); } .ds-chip-tombol:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; }"
     },
     {
-      "name": "Name Field",
-      "kind": "input",
-      "refersTo": "field",
-      "description": "Hairline-outlined field with a muted label above, inside a person column.",
-      "html": "<div class='ds-field'><label for='ds-field-nama'>Kolom kiri</label><input id='ds-field-nama' value='Ayu'><label for='ds-field-kota'>Kota</label><input id='ds-field-kota' class='ds-field-kota' value='Jakarta'></div>",
-      "css": ".ds-field{box-sizing:border-box;display:flex;flex-direction:column;gap:8px;width:160px;padding:12px;background:var(--kartu,#fff);border-radius:22px;color:var(--teks,#2A2320);font-family:Nunito,system-ui,sans-serif}.ds-field label{font:700 12px Nunito,system-ui,sans-serif;color:var(--redup,#6E625B)}.ds-field input{box-sizing:border-box;width:100%;border:1.5px solid var(--garis,#EADFD5);border-radius:12px;padding:8px 10px;background:transparent;color:inherit;font:700 17px/1.2 Nunito,system-ui,sans-serif}.ds-field input.ds-field-kota{font:600 14px/1.2 Nunito,system-ui,sans-serif}"
-    },
-    {
-      "name": "Bottom Bar",
+      "name": "Top Bar",
       "kind": "nav",
-      "refersTo": "bottom-bar",
-      "description": "Persistent four-tab bar for thumb reach; active tab in Cocoa Ink, no red, no pill highlight.",
-      "html": "<nav class='ds-bar'><button class='ds-bar-on' aria-current='page'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'/></svg>Beranda</button><button><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='4' y='4' width='7' height='7' rx='1.5'/><rect x='13' y='4' width='7' height='7' rx='1.5'/><rect x='4' y='13' width='7' height='7' rx='1.5'/><rect x='13' y='13' width='7' height='7' rx='1.5'/></svg>Template</button><button><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 16l5-5 4 4 3-3 6 6'/><circle cx='16' cy='9' r='1.5'/></svg>Hasil</button><button><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 7h10M18 7h2M4 17h2M10 17h10'/><circle cx='16' cy='7' r='2'/><circle cx='8' cy='17' r='2'/></svg>Atur</button></nav>",
-      "css": ".ds-bar{box-sizing:border-box;width:360px;height:66px;padding-top:9px;background:var(--kartu,#fff);border-top:1px solid var(--garis,#EADFD5);display:grid;grid-template-columns:repeat(4,1fr)}.ds-bar button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;font:700 11px Nunito,system-ui,sans-serif;color:var(--redup,#6E625B);cursor:pointer}.ds-bar button.ds-bar-on{color:var(--teks,#2A2320)}.ds-bar button:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}.ds-bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}"
+      "description": "56px, three slots. Beranda: wordmark with the red knot and the Atur icon. Other screens: Kembali, a centred Jua title, an optional link. No bottom bar.",
+      "html": "<header class=\"ds-atas\"><span class=\"ds-merek\">Akai Ito<svg viewBox=\"0 0 44 14\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#D63A2B\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M1 7C9 10 13 10 17 7M27 7C31 10 35 10 43 7\"/><path d=\"M17 7c0-6 9-7 10-2s-4 5-8 3M21 9q-2 3-4 4M24 9q2 3 4 4\"/></g></svg></span><span></span><button type=\"button\" class=\"ds-ikon\" aria-label=\"Atur\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/></g></svg></button></header><header class=\"ds-atas\"><button type=\"button\" class=\"ds-kembali\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Kembali</button><span class=\"ds-judul-atas\">Kenalan dulu</span><span></span></header>",
+      "css": ".ds-atas { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 56px; max-width: 374px; background: var(--kertas, #FFFFFF); } .ds-atas > :first-child { justify-self: start; } .ds-atas > :last-child { justify-self: end; } .ds-merek { display: flex; align-items: center; gap: 6px; padding-left: 8px; font: 400 22px/1 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); } .ds-merek svg { width: 26px; height: 9px; } .ds-ikon { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--garis, #5A2A27); cursor: pointer; } .ds-ikon svg { width: 24px; height: 24px; } .ds-kembali { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 4px; border: 0; background: none; font: 800 15px var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); cursor: pointer; } .ds-kembali svg { width: 22px; height: 22px; } .ds-ikon:focus-visible, .ds-kembali:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; } .ds-judul-atas { font: 400 18px/1.2 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); white-space: nowrap; }"
     },
     {
-      "name": "Red Thread Between Columns",
+      "name": "Speech Bubble",
       "kind": "custom",
-      "refersTo": "card",
-      "description": "Signature: the two person columns with the red thread as a gentle S-wave down the gutter, slightly past the column edges.",
-      "html": "<div class='ds-sisi-latar'><div class='ds-sisi'><div class='ds-kol'><span>Kolom kiri</span><div class='ds-isian'>Ayu</div></div><div class='ds-kol'><span>Kolom kanan</span><div class='ds-isian'>Bima</div></div><svg class='ds-benang' viewBox='0 0 12 200' preserveAspectRatio='none' aria-hidden='true'><path vector-effect='non-scaling-stroke' d='M6 0 C 2 40, 10 70, 6 100 S 2 165, 6 200'/></svg></div></div>",
-      "css": ".ds-sisi-latar{box-sizing:border-box;width:360px;padding:16px 14px;background:var(--latar,#F6EEE6);color:var(--teks,#2A2320);font-family:Nunito,system-ui,sans-serif}.ds-sisi{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px}.ds-kol{background:var(--kartu,#fff);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px}.ds-kol span{font:700 12px Nunito,system-ui,sans-serif;color:var(--redup,#6E625B)}.ds-isian{border:1.5px solid var(--garis,#EADFD5);border-radius:12px;padding:8px 10px;font:700 17px/1.2 Nunito,system-ui,sans-serif}.ds-benang{position:absolute;left:50%;top:-6px;width:12px;height:calc(100% + 12px);margin-left:-6px;fill:none;stroke:var(--merah,#D63A2B);stroke-width:2.4;stroke-linecap:round;pointer-events:none}"
+      "refersTo": "speech-bubble",
+      "description": "Each screen's one question: a brown-outlined ellipse with a drawn tail pointing at the speaker.",
+      "html": "<p class=\"ds-balon\"><svg class=\"ds-ekor\" viewBox=\"0 0 28 24\" aria-hidden=\"true\"><path d=\"M3 23 L6 1 L23 22\" fill=\"#fff\" stroke=\"#5A2A27\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M0 23.6h27\" stroke=\"#fff\" stroke-width=\"4\"/></svg>Hari ini foto berapa?</p>",
+      "css": ".ds-balon { position: relative; max-width: 330px; margin: 26px 0 0 24px; border: 2.5px solid var(--garis, #5A2A27); border-radius: 50% / 48%; padding: 10px 22px 11px; text-align: center; font: 400 18px/1.3 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); background: var(--kertas, #FFFFFF); } .ds-ekor { position: absolute; left: 44px; top: -21px; width: 28px; height: 24px; display: block; }"
     },
     {
-      "name": "Camera Controls",
+      "name": "Two Panels and the Red Thread",
+      "kind": "card",
+      "refersTo": "panel-left",
+      "description": "The signature: cream panel left, pink panel right, a slanted 14px gutter, name tags in opposite corners, and the red thread knotted across the gutter (geometry from js/komik.js, as on Ruang once both people are in).",
+      "html": "<div class=\"ds-dua\"><svg viewBox=\"0 0 320 140\" width=\"320\" height=\"140\" aria-hidden=\"true\"><path d=\"M1.3 7.3Q1.3 1.3 7.3 1.3L156.6 1.3Q162.6 1.3 161.7 7.2L141.5 132.8Q140.6 138.8 134.6 138.8L7.3 138.8Q1.3 138.8 1.3 132.8Z\" fill=\"#FBEFD5\"/><path d=\"M1.3 7.3Q1.3 1.3 7.3 1.3L156.6 1.3Q162.6 1.3 161.7 7.2L141.5 132.8Q140.6 138.8 134.6 138.8L7.3 138.8Q1.3 138.8 1.3 132.8Z\" fill=\"none\" stroke=\"#5A2A27\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M175.7 7.2Q176.6 1.3 182.6 1.3L312.8 1.3Q318.8 1.3 318.8 7.3L318.8 132.8Q318.8 138.8 312.8 138.8L160.6 138.8Q154.6 138.8 155.5 132.8Z\" fill=\"#F8D3CF\"/><path d=\"M175.7 7.2Q176.6 1.3 182.6 1.3L312.8 1.3Q318.8 1.3 318.8 7.3L318.8 132.8Q318.8 138.8 312.8 138.8L160.6 138.8Q154.6 138.8 155.5 132.8Z\" fill=\"none\" stroke=\"#5A2A27\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M101.1 102.4C117.5 98.4 131.6 88.4 148.1 92.4\" fill=\"none\" stroke=\"#D63A2B\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M162.1 92.4C178.5 88.4 192.6 98.4 209.1 102.4\" fill=\"none\" stroke=\"#D63A2B\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M17 7c0-6 9-7 10-2s-4 5-8 3M21 9q-2 3-4 4M24 9q2 3 4 4\" transform=\"translate(124.3 82.6) scale(1.4)\" fill=\"none\" stroke=\"#D63A2B\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><p class=\"ds-tag ds-tag-kiri\"><b>Ayu</b><span>Jakarta</span></p><p class=\"ds-tag ds-tag-kanan\"><b>Bima</b><span>Makassar</span></p></div>",
+      "css": ".ds-dua { position: relative; width: 320px; height: 140px; background: var(--kertas, #FFFFFF); } .ds-dua svg { display: block; } .ds-tag { position: absolute; margin: 0; max-width: 46%; padding: 3px 8px 4px; border: 2px solid var(--garis, #5A2A27); border-radius: 6px; background: var(--kertas, #FFFFFF); line-height: 1.05; } .ds-tag b { display: block; font: 400 18px/1.1 var(--jua, Jua, 'Gothic A1', system-ui, sans-serif); color: var(--garis, #5A2A27); } .ds-tag span { display: block; font: 700 12px/1.3 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--redup, #7D5E58); } .ds-tag-kiri { left: 10px; top: 10px; } .ds-tag-kanan { right: 10px; bottom: 10px; text-align: right; }"
+    },
+    {
+      "name": "Shutter and Shot Progress",
       "kind": "custom",
       "refersTo": "shutter",
-      "description": "Signature: the dark camera screen with the progress thread (one knot per finished photo) and the shutter, its only red control.",
-      "html": "<div class='ds-cam'><div class='ds-cam-top'><button class='ds-cam-icon' aria-label='Batal'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M6 6l12 12M18 6L6 18'/></svg></button><b>Foto 2 dari 4</b><button class='ds-cam-icon' aria-label='Balik kamera'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2'/><path d='M20 4v4h-4M4 20v-4h4'/></svg></button></div><svg class='ds-cam-thread' viewBox='0 0 316 24' aria-hidden='true'><path class='ds-jalur' d='M0 12 Q 39.5 4 79 12 T 158 12 T 237 12 T 316 12'/><path class='ds-lewat' pathLength='316' stroke-dasharray='112 400' d='M0 12 Q 39.5 4 79 12 T 158 12 T 237 12 T 316 12'/><path class='ds-lewat' d='M31 9 c4 -9 16 -9 15 0 s -12 7 -11 0 9 -6 13 0'/><path class='ds-lewat' d='M111 15.5 c 4 1, 7 -2, 5 -5 s -5 0 -3 3'/></svg><button class='ds-rana' aria-label='Jepret sekarang'></button><p>Jepret otomatis, atau tekan tombol merah</p></div>",
-      "css": ".ds-cam{box-sizing:border-box;width:340px;padding:24px 12px 16px;border-radius:24px;background:var(--gelap,#1B1614);color:var(--latar,#F6EEE6);font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px}.ds-cam-top{display:flex;align-items:center;justify-content:space-between;width:100%}.ds-cam-top b{font:800 15px Nunito,system-ui,sans-serif}.ds-cam-icon{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(246,238,230,.1);color:inherit;display:grid;place-items:center;cursor:pointer}.ds-cam-icon svg{width:20px;height:20px}.ds-cam-thread{display:block;width:100%;height:24px;overflow:visible}.ds-jalur{fill:none;stroke:rgba(246,238,230,.22);stroke-width:2}.ds-lewat{fill:none;stroke:var(--merah,#D63A2B);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ds-rana{box-sizing:border-box;width:76px;height:76px;padding:0;border-radius:50%;border:4px solid var(--latar,#F6EEE6);background:none;display:grid;place-items:center;cursor:pointer}.ds-rana::after{content:'';width:58px;height:58px;border-radius:50%;background:var(--merah,#D63A2B)}.ds-cam-icon:focus-visible,.ds-rana:focus-visible{outline:2.5px solid var(--merah,#D63A2B);outline-offset:3px}.ds-cam p{margin:0;font-size:12.5px;color:rgba(246,238,230,.7)}"
+      "description": "The camera's controls on a white screen: a row of knots for shots taken, a red line for the current shot, dashed hairlines for the rest, and the 80px shutter with its red disc.",
+      "html": "<div class=\"ds-kamera\"><div class=\"ds-maju\" role=\"img\" aria-label=\"1 dari 3 foto sudah, sekarang foto 2\"><svg viewBox=\"0 0 44 14\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#D63A2B\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M1 7C9 10 13 10 17 7M27 7C31 10 35 10 43 7\"/><path d=\"M17 7c0-6 9-7 10-2s-4 5-8 3M21 9q-2 3-4 4M24 9q2 3 4 4\"/></g></svg><i class=\"ds-kini\"></i><i class=\"ds-nanti\"></i></div><button type=\"button\" class=\"ds-rana\" aria-label=\"Jepret sekarang\"><span></span></button></div>",
+      "css": ".ds-kamera { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 16px; background: var(--kertas, #FFFFFF); } .ds-maju { display: flex; align-items: flex-end; gap: 6px; } .ds-maju > * { display: block; width: 44px; height: 14px; flex: none; box-sizing: border-box; } .ds-kini { border-bottom: 2.5px solid var(--merah, #D63A2B); } .ds-nanti { border-bottom: 2.5px dashed var(--tipis, #EAD9D5); } .ds-rana { width: 80px; height: 80px; padding: 0; border-radius: 50%; border: 3px solid var(--garis, #5A2A27); background: var(--kertas, #FFFFFF); display: grid; place-items: center; cursor: pointer; transition: transform .12s ease-out; } .ds-rana span { width: 62px; height: 62px; border-radius: 50%; background: var(--merah, #D63A2B); transition: background-color .12s ease-out; } .ds-rana:active { transform: scale(.96); } .ds-rana:active span { background: var(--merah-tua, #B92F22); } .ds-rana:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; }"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "toggle",
+      "description": "On/off in Atur: a brown-outlined pill that fills Selection Pink with a brown knob when on.",
+      "html": "<div class=\"ds-baris-tuas\"><span><b id=\"ds-cermin\">Cermin</b><small>Hasil foto sama dengan yang kamu lihat di layar</small></span><button type=\"button\" class=\"ds-tuas\" role=\"switch\" aria-checked=\"true\" aria-labelledby=\"ds-cermin\"></button></div>",
+      "css": ".ds-baris-tuas { display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 358px; } .ds-baris-tuas > span { flex: 1; min-width: 0; } .ds-baris-tuas b { display: block; font: 700 15px/1.3 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--teks, #3A2422); } .ds-baris-tuas small { display: block; font: 500 13px/1.35 var(--badan, 'Gothic A1', system-ui, sans-serif); color: var(--redup, #7D5E58); } .ds-tuas { position: relative; width: 52px; height: 32px; flex: none; padding: 0; border: 2px solid var(--garis, #5A2A27); border-radius: 999px; background: var(--kertas, #FFFFFF); cursor: pointer; transition: background-color .15s ease-out; } .ds-tuas::after { content: \"\"; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--garis, #5A2A27); background: var(--kertas, #FFFFFF); transition: transform .18s cubic-bezier(.23, 1, .32, 1), background-color .15s ease-out; } .ds-tuas[aria-checked=\"true\"] { background: var(--pilih, #F8D3CF); } .ds-tuas[aria-checked=\"true\"]::after { transform: translateX(20px); background: var(--garis, #5A2A27); } .ds-tuas:focus-visible { outline: 3px solid var(--garis, #5A2A27); outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "One Red Thread",
-    "overview": "Akai Ito looks like a friendly everyday phone app, the kind a couple already keeps open between chats, so nothing stands between two people and their strip. The ground is a warm, lightly tinted off-white; content sits on white cards with large soft corners; text is a brown-black cocoa rather than pure black; and a single saturated red carries all the energy. That red is the thread of the name (赤い糸): it ties the two names on every couple strip with one knot, it ties a knot for each photo taken, and otherwise it appears only on the thing you press next.\n\nDensity is calm and thumb-first. One column, cards stacked on a 12px rhythm, one full-width primary action pushed to the bottom of the screen above a persistent bottom bar. Choices are big tiles and tall rows rather than small controls, and the selected one inverts to a dark chip. The camera is the one dark place in the app: a near-black screen, the viewfinder in a rounded frame, white floating cards for pose hints. Motion is small and functional: buttons press in. The one large animation is the finished strip rising from the bottom of the screen while its photos develop like photo paper (about 2 seconds: a 1.1s rise with a pale wash fading off the photos; shown at once under reduced motion).\n\nThe user chose this world (\"Aplikasi hangat\", catalog world digital-design-canon-warm-consumer-app-surface) on 2026-12-06, after rejecting a mint-enamel booth-machine look with red shutter buttons as looking AI-generated. Confirmed rejections: the photobooth-machine costume (enamel panels, curtains, neon, offset-shadow buttons), the white-pastel booth grid, and the generated look (purple or cyan dark palettes, glow, glass, halos, wide soft shadows). Strip templates are product content, not this system: each keeps its own paper, fonts, colors and filters.",
+    "northStar": "Two Panels, One Thread",
+    "overview": "Akai Ito is a coloured manhwa page about the two people using it. The page is white. Each person owns a panel and that panel's colour: the left person is a bright cream, the right person a soft pink. Every panel is outlined in a warm brown ink, and the gutter between two people's panels is slanted. A red thread, the 赤い糸 of the name, crosses that gutter and ties one knot where the two sides meet. On Beranda the couple appear as chibi versions of themselves, standing back to back and breaking out of the top frame of their panels. That illustration (`aset/gambar/pasangan.png`) is the couple's own likeness, made with Gemini at their request, and it can be swapped as one file.\n\nEach screen asks one question, in a speech bubble with a brown outline (\"Hari ini foto berapa?\", \"Siapa di kiri, siapa di kanan?\", \"Kodenya berapa?\"), and answers it with one red button pinned at the bottom. Beranda is the hub; there is no bottom bar. The camera screen stays white, so the phone's own screen lights the face. Depth comes from ink weight and panel colour, never from shadow, with one exception: the finished strip is paper and casts a small shadow of its own.\n\nThis world replaced an earlier warm-card app. It refuses the warm-card consumer kit (white cards on a cream ground, a four-tab bottom bar), a full cream page ground, the black-and-white manga costume (pure black ink, screentone), glow, glass, purple or cyan palettes, hard offset shadows, and eyebrow labels. Strip templates (`js/template/*`) and the knot printed on strips are product content, not this system: each template keeps its own paper, fonts, colours and filters.",
     "keyCharacteristics": [
-      "Warm tinted ground, white cards, cocoa text, and exactly one red.",
-      "Red only on what you press next and on the thread itself.",
-      "Selected options invert to a dark cocoa chip, never to red.",
-      "Flat: depth comes from tone, not shadow.",
-      "Nunito everywhere in the app, in heavy weights (700 to 900) for anything read at a glance.",
-      "The red thread as the signature: a gentle wave between the two columns in the app, a progress line with knots, and one knot tying the two names on every couple strip."
+      "White page, brown-inked panels, slanted gutters.",
+      "Left person cream, right person pink, everywhere a person appears.",
+      "One red, for the primary button, the shutter, and the thread.",
+      "Jua says things; Gothic A1 explains them.",
+      "One speech-bubble question and one red button per screen.",
+      "Flat: outlines and panel colour carry depth.",
+      "The red thread crosses the gutter on Beranda, Kenalan, the camera seam, Serah HP, Ruang and Hasil; shot progress is a row of knots."
     ],
     "rules": [
-      { "name": "The Red Thread Rule", "body": "Thread Red (#D63A2B) appears only on pressable primary actions and on the red thread. Not on headings, icons, selected states, badges, links, illustrations or decoration. The keyboard focus ring is the one carried extension: it marks the control a key press will hit.", "section": "colors" },
-      { "name": "The One Red Button Rule", "body": "Each screen has at most one red button, and it is the next step. When that step is not available yet, the button turns to Pressable Fill with faded text and a muted note below it, never a paler red.", "section": "colors" },
-      { "name": "The Inverted Choice Rule", "body": "A selected tile, radio or ready status inverts to a Cocoa Ink chip with white text. Selection is never shown in red or in a tint.", "section": "colors" },
-      { "name": "The One Face Rule", "body": "Every app element is set in Nunito. The display faces of the strip templates (VT323, Bungee, Caveat, Figtree) belong to the templates and never cross into the app.", "section": "typography" },
-      { "name": "The No Eyebrow Rule", "body": "Headings stand alone. No small label, kicker or category line sits above a heading. A label may sit above the input or value it names (a field, the room code), never above a heading.", "section": "typography" },
-      { "name": "The Flat Card Rule", "body": "No shadows on cards, columns, tiles, buttons or the bottom bar. A surface separates from the ground by being white, not by floating.", "section": "elevation" },
-      { "name": "The Paper Lift Rule", "body": "Only the finished strip, a paper object, casts a shadow, and only the short warm one above. Nothing in the app chrome borrows it.", "section": "elevation" },
-      { "name": "The No Card-in-Card Rule", "body": "Cards are never nested. Inside a 22px card the inner layer is a 14px tile or row, filled with the ground or outlined with a hairline.", "section": "shapes" },
-      { "name": "The Paper Is Square Rule", "body": "Anything that represents printed paper (strips, the small strip diagrams, template thumbnails) keeps small corners, 6px at most. Soft radii belong to the app around it.", "section": "shapes" }
+      { "name": "The One Red Rule", "body": "Thread Red appears only on the primary button, the shutter disc, and the thread (its knots and the shot progress row). Never on headings, links, icons, selection, chips or decoration.", "section": "colors" },
+      { "name": "The Owned Colour Rule", "body": "Wherever a person appears, cream means the left column and pink means the right column. \"Tukar kiri dan kanan\" swaps the names, never the colours.", "section": "colors" },
+      { "name": "The Brown Selection Rule", "body": "A selected choice is Selection Pink with a Panel Ink outline thickened to 3px. Never black, never red, never an inverted dark chip.", "section": "colors" },
+      { "name": "The Jua Speaks Rule", "body": "Jua sets what the comic says: headings, names, numbers, bubble text and the big buttons. Gothic A1 sets choice labels, links, help and body. Jua has one weight; never bold it.", "section": "typography" },
+      { "name": "The Brown Lettering Rule", "body": "Jua on the page is Panel Ink, or Faded Ink for an inactive tab, an absent person or a disabled button. It turns white only on the red button and in the countdown, and is never Thread Red.", "section": "typography" },
+      { "name": "The Ink, Not Shadow Rule", "body": "UI surfaces never cast shadows. A surface that must stand forward gets a heavier brown outline or a person's colour.", "section": "elevation" },
+      { "name": "The Paper Exception Rule", "body": "Only the strip and its theme thumbnails cast a shadow, because they are paper.", "section": "elevation" }
     ],
     "dos": [
-      "Do keep Thread Red (#D63A2B) for the next pressable step and the red thread, nothing else.",
-      "Do place a screen's single primary action full width at the bottom, above the bottom bar, within thumb reach.",
-      "Do show selection by inverting to a Cocoa Ink (#2A2320) chip with white text.",
-      "Do separate surfaces by tone: white 22px cards on the Warm Ground (#F6EEE6), ground-filled 14px rows inside them.",
-      "Do draw the red thread wherever the two people's halves meet in the app: between columns and on the camera seam. On a couple strip, tie the two names with one knot instead.",
-      "Do let each strip template keep its own look; the app's rules stop at the edge of the strip.",
-      "Do use Muted Cocoa (#6E625B) or darker for any secondary text someone has to read."
+      "Do give each person their side's colour everywhere they appear: Left-Person Cream (#FBEFD5) on the left, Right-Person Pink (#F8D3CF) on the right.",
+      "Do outline panels, bubbles, buttons and the sheet in Panel Ink (#5A2A27) at 2.5px, and choices, fields and chips at 2px.",
+      "Do slant the gutter between two people's panels and let the red thread cross it with one knot.",
+      "Do put each screen's one question in a speech bubble and its one next step in a red button pinned at the bottom.",
+      "Do show a selected choice as Selection Pink with a 3px Panel Ink outline.",
+      "Do set headings, names, numbers, bubble text and big buttons in Jua; everything else in Gothic A1.",
+      "Do keep the camera screen white so the screen lights the face.",
+      "Do mark shot progress with knots: a knot per photo taken, a red line for the current shot, a dashed hairline for the rest.",
+      "Do keep every touch target at least 44px, extending small controls with an invisible hit area.",
+      "Do treat strip templates (`js/template/*`) as content: their paper, fonts and colours stay inside the strip."
     ],
     "donts": [
-      "Don't use red on headings, icons, selected states, badges, links, illustrations or decoration.",
-      "Don't put eyebrow labels (small kicker or category lines) above headings.",
-      "Don't use hard offset shadows on anything.",
-      "Don't put shadows on cards, tiles, buttons or the bottom bar.",
-      "Don't nest a card inside a card.",
-      "Don't bring back the photobooth-machine costume: enamel panels, curtains, neon, mint-enamel booth palettes, offset-shadow buttons.",
-      "Don't use the generated look the user rejected: purple or cyan dark palettes, glow, glass, halos, wide soft shadows.",
-      "Don't set app UI in a template typeface (VT323, Bungee, Caveat, Figtree)."
+      "Don't use Thread Red (#D63A2B) for anything but the primary button, the shutter disc and the thread with its knots.",
+      "Don't use black for ink, text or selection; ink is warm brown.",
+      "Don't bring back the warm-card consumer kit: white cards on a cream ground, a four-tab bottom bar.",
+      "Don't fill the page with cream; cream belongs to the left person's panels.",
+      "Don't dress the app as black-and-white manga: no pure black ink, no screentone.",
+      "Don't give buttons, panels, chips, bubbles or the footer a box-shadow; the inset bottom edge on the red button was removed on purpose.",
+      "Don't use hard offset shadows, glow, glass, or purple and cyan palettes.",
+      "Don't put eyebrow labels above headings.",
+      "Don't set app UI in a template face (VT323, Bungee, Caveat, Gaegu, Press Start 2P or the other strip fonts).",
+      "Don't add a bottom navigation bar; Beranda is the hub."
     ]
   }
 }

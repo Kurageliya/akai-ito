@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akai Ito, pilihan warna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Do+Hyeon&family=Gaegu:wght@700&family=Gothic+A1:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E6E4;font:15px/1.45 "Gothic A1",system-ui,sans-serif;padding:28px;color:#3A2422}
+.papan{display:flex;gap:28px;width:1250px}
+figure{width:390px}
+figcaption{font-size:14px;margin:12px 4px 0;color:#5b4d48}
+figcaption b{display:block;font-size:16px;color:#3A2422}
+.hp{width:390px;height:844px;position:relative;overflow:hidden;background:var(--latar);border-radius:30px;color:var(--teks);box-shadow:0 1px 2px rgba(58,36,34,.12),0 14px 30px -18px rgba(58,36,34,.4)}
+.atas{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 16px}
+.merek{font-family:var(--judul);font-size:24px;color:var(--garis)}
+.hero{position:relative;margin:24px 16px 0;height:360px}
+.hero svg{position:absolute;inset:0}
+.art{position:absolute;left:9px;bottom:-12px;width:316px;height:423px;background:url(img/ilustrasi-pasangan.png) center/contain no-repeat}
+.tag{position:absolute;background:var(--tagbg);border:2px solid var(--garis);border-radius:6px;padding:3px 9px 4px;line-height:1.05}
+.tag b{display:block;font-family:var(--judul);font-weight:400;font-size:22px;color:var(--garis)}
+.tag span{font-size:12px;color:var(--redup);font-weight:700}
+.balon{position:relative;border:2.5px solid var(--garis);border-radius:50%/48%;padding:10px 18px;text-align:center;font-family:var(--judul);font-size:20px;color:var(--garis);background:var(--tagbg);margin:26px 16px 0 40px}
+.seg{display:flex;gap:8px;margin:12px 16px 0}
+.seg span{flex:1;text-align:center;padding:10px 0;border:2px solid var(--tipis);border-radius:12px;font-weight:700;background:var(--tagbg)}
+.seg .on{border-color:var(--garis);box-shadow:inset 0 0 0 1px var(--garis);background:var(--pilih)}
+.angka span{font-family:var(--judul);font-size:22px;font-weight:400;padding:8px 0}
+.lbl{margin:14px 16px 8px;font-weight:800;font-size:14px}
+.tema{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding-top:10px;border-top:2px dashed var(--tipis)}
+.tema i{width:30px;height:40px;border:2px solid var(--garis);border-radius:3px;background:#F3E6D2}
+.tema span{flex:1;font-weight:700}
+.tema small{display:block;color:var(--redup);font-weight:500}
+.tema a{font-weight:800;color:var(--garis);text-decoration:underline;text-underline-offset:3px}
+.btn{position:absolute;left:16px;right:16px;bottom:22px;height:58px;border:2.5px solid var(--garis);border-radius:16px;font:400 22px var(--judul);display:flex;align-items:center;justify-content:center;background:var(--tombol);color:#fff;box-shadow:inset 0 -4px 0 var(--tombol-tua)}
+.huruf{margin-top:36px;width:1250px}
+.huruf h2{font-size:16px;margin-bottom:12px}
+.baris{display:flex;gap:16px}
+.contoh{flex:1;background:#fff;border-radius:16px;padding:16px 18px}
+.contoh p{font-size:26px;color:#5A2A27;line-height:1.2}
+.contoh small{display:block;margin-top:6px;color:#7D5E58;font-size:13px}
+</style></head><body>
+<div class="papan" id="papan"></div>
+<section class="huruf"><h2>Huruf judul (teks biasa tetap Gothic A1)</h2>
+ <div class="baris">
+  <div class="contoh"><p style="font-family:Jua">Hari ini foto berapa?</p><small>Jua: bulat dan tebal, gaya webtoon Korea. Usulanku.</small></div>
+  <div class="contoh"><p style="font-family:'Do Hyeon'">Hari ini foto berapa?</p><small>Do Hyeon: lebih tegas dan ramping.</small></div>
+  <div class="contoh"><p style="font-family:Gaegu;font-weight:700">Hari ini foto berapa?</p><small>Gaegu: tulisan tangan. Sudah dipakai di beberapa template, jadi bisa bentrok.</small></div>
+ </div>
+</section>
+<script>
+const versi = [
+ {nama:'A. Kuning dan biru', ket:'Yang tadi. Ceria, tapi warnanya tidak ada hubungannya dengan kalian.',
+  v:{latar:'#FFFFFF',tagbg:'#FFFFFF',teks:'#3A2422',redup:'#7D5E58',garis:'#5A2A27',tipis:'#E7D6D0',ayu:'#FFE7A3',bima:'#CFE4F7',pilih:'#FFE7A3',tombol:'#D63A2B','tombol-tua':'#B92F22',judul:'Jua'}},
+ {nama:'B. Pink dan krem dari baju kalian (usulanku)', ket:'Pink untuk Ayu dari sweater merahnya, krem untuk Bima dari kaosnya. Latar tetap putih, merah hanya tombol dan benang.',
+  v:{latar:'#FFFFFF',tagbg:'#FFFFFF',teks:'#3A2422',redup:'#7D5E58',garis:'#5A2A27',tipis:'#EAD9D5',ayu:'#F8D3CF',bima:'#EFE2CB',pilih:'#F8D3CF',tombol:'#D63A2B','tombol-tua':'#B92F22',judul:'Jua'}},
+ {nama:'C. Krem dan pink biasa', ket:'Latar krem satu layar plus pink pastel di mana-mana. Ini yang paling sering kelihatan AI: lembut, pudar, mirip ribuan aplikasi lain.',
+  v:{latar:'#F6EEE6',tagbg:'#FFF8F2',teks:'#5E4B47',redup:'#A08C86',garis:'#C9A7A3',tipis:'#E9D9D2',ayu:'#F4CBD1',bima:'#F4CBD1',pilih:'#F4CBD1',tombol:'#E89AA6','tombol-tua':'#D9848F',judul:'Jua'}}
+];
+const panel = v => `<svg width="358" height="360" viewBox="0 0 358 360" aria-hidden="true">
+ <path d="M6 1H194L164 359H6Q1 359 1 354V6Q1 1 6 1Z" style="fill:${v.ayu}"/><path d="M208 1H352Q357 1 357 6V354Q357 359 352 359H178Z" style="fill:${v.bima}"/>
+ <g fill="none" style="stroke:${v.garis}" stroke-width="2.5" stroke-linejoin="round"><path d="M6 1H194L164 359H6Q1 359 1 354V6Q1 1 6 1Z"/><path d="M208 1H352Q357 1 357 6V354Q357 359 352 359H178Z"/></g></svg>`;
+document.getElementById('papan').innerHTML = versi.map(({nama,ket,v}) => `<figure><div class="hp" style="${Object.entries(v).map(([k,x])=>`--${k}:${k==='judul'?x:x}`).join(';')}">
+ <header class="atas"><span class="merek">Akai Ito</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke:${v.garis}" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></header>
+ <section class="hero">${panel(v)}<div class="art"></div><p class="tag" style="left:10px;top:10px"><b>Ayu</b><span>Jakarta</span></p><p class="tag" style="right:10px;bottom:10px;text-align:right"><b>Bima</b><span>Makassar</span></p></section>
+ <p class="balon">Hari ini foto berapa?</p>
+ <div class="seg angka"><span>4</span><span class="on">6</span><span>8</span></div>
+ <p class="lbl">Fotonya gimana?</p>
+ <div class="seg"><span class="on" style="background:${v.bima}">Satu HP, gantian</span><span>Beda HP</span></div>
+ <div class="tema"><i></i><span>Tiket teater<small>Tema strip</small></span><a>Ganti</a></div>
+ <div class="btn">Mulai foto</div>
+</div><figcaption><b>${nama}</b>${ket}</figcaption></figure>`).join('');
+</script>
+</body></html>
