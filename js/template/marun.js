@@ -19,7 +19,8 @@ function hiasanKaki({ piringan, segel, catatan = 127.5 }) {
 
 const selotip = { jenis: 'selotip', di: 'foto', pertama: true, warna: 'rgba(232,214,180,.85)', kiri: 0.34, lebar: 0.306, naik: 26.25, tinggi: 48.75, putar: [-6] };
 const lebar = { piringan: { x: 120, dariBawah: 180, r: 239 }, segel: { dariKanan: 202.5, dariBawah: 217.5, ukuran: 210 } };
-const sempit = { piringan: { x: 40, dariBawah: 70, r: 150 }, segel: { dariKanan: 70, dariBawah: 330, ukuran: 150 }, catatan: 110 };
+// strip sempit: kaki lebih pendek supaya foto lebih besar; segel menempel di pojok catatan seperti segel surat
+const sempit = { piringan: { x: 30, dariBawah: 60, r: 140 }, segel: { dariKanan: 75, dariBawah: 325, ukuran: 120 }, catatan: 70 };
 
 export default {
   id: 'marun', nama: 'Scrapbook marun', koleksi: 'vintage',
@@ -37,8 +38,8 @@ export default {
   lapisan: [selotip, ...hiasanKaki(lebar)],
   teksBebas: { catatan: { berdua: 'kangen kamu, tiap hari', sendiri: 'hari yang manis' } },
   khusus: {
-    strip4: { lapisan: [selotip, ...hiasanKaki(sempit)] },
-    strip3: { lapisan: [selotip, ...hiasanKaki(sempit)] },
+    strip4: { kaki: { tinggi: 360 }, celah: [60, 30], lapisan: [selotip, ...hiasanKaki(sempit)] },
+    strip3: { kaki: { tinggi: 360 }, celah: [60, 30], lapisan: [selotip, ...hiasanKaki(sempit)] },
     polaroid: { skala: 'lembar' },
     berdua6: { kaki: { tinggi: 420 } },
     berdua8: { kaki: { tinggi: 420 } },
