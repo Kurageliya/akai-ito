@@ -163,7 +163,12 @@
 <!-- ============ 4. Hasil ============ -->
 <section class="layar hasil" data-layar="hasil" hidden>
   <h1>Stripnya jadi</h1>
-  <div class="tampil" id="hasil-tampil"><canvas class="strip" id="hasil-kanvas" role="img" aria-label="Strip foto"></canvas></div>
+  <div class="tampil" id="hasil-tampil">
+    <div class="naik" id="hasil-naik">
+      <canvas class="strip" id="hasil-kanvas" role="img" aria-label="Strip foto"></canvas>
+      <canvas class="pucat" id="hasil-pucat" aria-hidden="true" hidden></canvas>
+    </div>
+  </div>
   <div class="aksi">
     <button type="button" class="tombol" id="hasil-simpan">Simpan ke galeri</button>
     <button type="button" class="tombol-garis" id="hasil-kirim">Kirim ke WhatsApp</button>

@@ -59,8 +59,8 @@ function sesiContoh(bentukId) {
   return { mode: atur.mode, bentuk: bentukId, teks: {}, filter: null, orang };
 }
 
-/** Gambar strip ke kanvas berukuran w×h px CSS (tajam di layar retina). */
-function gambarKeKanvas(kanvas, w, h, bentuk, template, s) {
+/** Gambar strip ke kanvas berukuran w×h px CSS (tajam di layar retina). opsi diteruskan ke renderStrip. */
+function gambarKeKanvas(kanvas, w, h, bentuk, template, s, opsi) {
   const [W, H] = bentuk.kanvas;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   kanvas.width = Math.max(1, Math.round(w * dpr));
@@ -69,7 +69,7 @@ function gambarKeKanvas(kanvas, w, h, bentuk, template, s) {
   kanvas.style.height = `${h}px`;
   const ctx = kanvas.getContext('2d');
   ctx.setTransform(kanvas.width / W, 0, 0, kanvas.height / H, 0, 0);
-  return renderStrip(ctx, bentuk, template, s);
+  return renderStrip(ctx, bentuk, template, s, opsi);
 }
 
 /** Strip kecil setinggi `tinggi` px, dibatasi lebar `lebarMaks`. */
@@ -81,11 +81,11 @@ function gambarKecil(kanvas, bentuk, template, s, tinggi, lebarMaks = Infinity) 
 }
 
 /** Strip sebesar mungkin di dalam `wadah`. */
-function gambarMuat(kanvas, wadah, bentuk, template, s) {
+function gambarMuat(kanvas, wadah, bentuk, template, s, opsi) {
   const [W, H] = bentuk.kanvas;
   const k = Math.min(wadah.clientWidth / W, wadah.clientHeight / H);
   if (!(k > 0)) return null;
-  return gambarKeKanvas(kanvas, W * k, H * k, bentuk, template, s);
+  return gambarKeKanvas(kanvas, W * k, H * k, bentuk, template, s, opsi);
 }
 
 const URL_FOTO = new WeakMap();
@@ -558,30 +558,40 @@ function gambarBaki() {
   const wadah = document.createElement('div');
   wadah.className = 'baki';
   baki.append(wadah);
-  const tambah = (label, aktif, gambar, pilih) => {
+  // Isi baki: tema = semua template yang cocok; filter = tiga filter umum + filter khas template (Gim: 4 hijau).
+  const t = cariTemplate(sesi.tema);
+  const isiBaki = tabHias === 'tema'
+    ? cocokUntuk(sesi.bentuk).map(x => ({ label: x.nama, aktif: x.id === sesi.tema, s: { ...sesi, filter: x.foto?.filter || 'asli' }, t: x, pilih: () => pilihTemplate(x.id) }))
+    : [...new Set([...FILTER_PILIHAN, t.foto?.filter || 'asli'])].map(f => ({ label: NAMA_FILTER[f] || f, aktif: f === sesi.filter, s: { ...sesi, filter: f }, t,
+      pilih: () => { sesi.filter = f; gambarPratinjau(); gambarBaki(); } }));
+  // Sampai 4 pilihan: gambar kecil dikecilkan supaya semuanya muat. Lebih dari itu: digeser, dengan
+  // pinggir kanan memudar selama masih ada yang tersembunyi.
+  const muat = isiBaki.length <= 4;
+  const ruang = wadah.clientWidth - 24 - 12 * (isiBaki.length - 1);
+  const lebarMaks = muat && ruang > 0 ? Math.min(92, ruang / isiBaki.length) : 92;
+  wadah.style.setProperty('--label', `${Math.floor(lebarMaks)}px`); // label dibungkus selebar gambar kecilnya
+  let tombolAktif = null;
+  for (const p of isiBaki) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    const c = document.createElement('canvas');
+    const c = document.createElement('canvas'), label = document.createElement('span');
+    label.textContent = p.label;
     btn.append(c, label);
-    setAktif(btn, aktif);
-    btn.addEventListener('click', pilih);
+    setAktif(btn, p.aktif);
+    btn.addEventListener('click', p.pilih);
     wadah.append(btn);
-    gambar(c);
-  };
-  if (tabHias === 'tema') {
-    for (const t of cocokUntuk(sesi.bentuk)) {
-      tambah(t.nama, t.id === sesi.tema, c => gambarKecil(c, b, t, { ...sesi, filter: t.foto?.filter || 'asli' }, 102, 92), () => pilihTemplate(t.id));
-    }
-  } else {
-    const t = cariTemplate(sesi.tema);
-    for (const f of FILTER_PILIHAN) {
-      tambah(NAMA_FILTER[f], f === sesi.filter, c => gambarKecil(c, b, t, { ...sesi, filter: f }, 102, 92), () => {
-        sesi.filter = f;
-        gambarPratinjau();
-        gambarBaki();
-      });
-    }
+    gambarKecil(c, b, p.t, p.s, 102, lebarMaks);
+    if (p.aktif) tombolAktif = btn;
   }
+  if (muat) return;
+  wadah.classList.add('geser');
+  const ujung = () => wadah.classList.toggle('ujung', wadah.scrollLeft + wadah.clientWidth >= wadah.scrollWidth - 4);
+  wadah.addEventListener('scroll', ujung, { passive: true });
+  if (tombolAktif) { // pilihan yang aktif digeser ke tengah, tanpa menggulir halaman
+    const r = tombolAktif.getBoundingClientRect(), w = wadah.getBoundingClientRect();
+    wadah.scrollLeft += r.left - w.left - (w.width - r.width) / 2;
+  }
+  ujung();
 }
 
 /** Tulisan: nama berdua (kalau ada salah ketik) dan teks bebas template. */
@@ -609,8 +619,16 @@ function gambarTulisan(baki) {
   }
   const data = isianSesi(sesi);
   for (const k of Object.keys(t.teksBebas || {})) {
-    const nilai = sesi.teks[k] ?? isi(teksBawaan(t, k, sesi.mode), data);
+    const bawaan = teksBawaan(t, k, sesi.mode);
+    if (bawaan === undefined) continue; // teks ini hanya dipakai di mode lain
+    const nilai = sesi.teks[k] ?? isi(bawaan, data);
     wadah.append(isian(LABEL_TEKS[k] || k, nilai, v => { sesi.teks[k] = v; }));
+  }
+  if (!wadah.childElementCount) {
+    const p = document.createElement('p');
+    p.className = 'kosong-teks';
+    p.textContent = 'Template ini tidak punya tulisan yang bisa diubah.';
+    wadah.append(p);
   }
   baki.append(wadah);
 }
@@ -648,20 +666,41 @@ async function keHasil() {
   const b = BENTUK[sesi.bentuk], t = cariTemplate(sesi.tema);
   $('hasil-kirim').textContent = bisaBagikan() ? 'Kirim ke WhatsApp' : 'Bagikan';
   $('hasil-catatan').textContent = '';
+  await siapkanHuruf(t); // sebelum layar tampil, supaya strip tidak sempat terlihat diam sebelum naik
   tampil('hasil');
-  await siapkanHuruf(t);
   gambarHasil(true);
   blobHasil = kanvasStrip(b, t, sesi).then(keBlob);
 }
 
+/*
+ * Animasi layar Hasil (sekali, sekitar 2 detik): strip naik dari bawah layar sambil fotonya "jadi"
+ * seperti kertas foto. Di atas strip ada kanvas kedua, strip yang sama dengan foto pucat, yang memudar.
+ * Hanya transform dan opacity (CSS di layar.css), tidak menghalangi tombol. Kurangi gerak: langsung tampil.
+ */
+const kurangGerak = matchMedia('(prefers-reduced-motion: reduce)');
+const layarHasil = document.querySelector('[data-layar=hasil]');
+
 function gambarHasil(muncul) {
-  const s = stripTerakhir, k = $('hasil-kanvas');
-  gambarMuat(k, $('hasil-tampil'), BENTUK[s.bentuk], cariTemplate(s.tema), s);
-  if (!muncul) return;
-  k.classList.remove('muncul');
-  void k.offsetWidth;
-  k.classList.add('muncul');
+  const s = stripTerakhir, b = BENTUK[s.bentuk], t = cariTemplate(s.tema);
+  const naik = $('hasil-naik'), pucat = $('hasil-pucat');
+  gambarMuat($('hasil-kanvas'), $('hasil-tampil'), b, t, s);
+  if (muncul) {
+    naik.classList.remove('muncul');
+    layarHasil.classList.remove('naik-jalan');
+    pucat.hidden = kurangGerak.matches;
+    if (!kurangGerak.matches) {
+      void naik.offsetWidth; // mulai ulang animasinya
+      naik.classList.add('muncul');
+      layarHasil.classList.add('naik-jalan');
+    }
+  }
+  if (!pucat.hidden) gambarMuat(pucat, $('hasil-tampil'), b, t, s, { pucat: true });
 }
+
+$('hasil-naik').addEventListener('animationend', e => {
+  if (e.animationName === 'naik') layarHasil.classList.remove('naik-jalan');
+  if (e.animationName === 'jadi') $('hasil-pucat').hidden = true;
+});
 
 const catatanHasil = teks => { $('hasil-catatan').textContent = teks; };
 
