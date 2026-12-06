@@ -1,2 +1,7 @@
 # Pinterest references: other people's work, never committed
 docs/referensi/
+
+# reference images from the impeccable design skill (not ours)
+.impeccable/reference/
+# old placeholder photos from the first mockup, not used anywhere
+docs/mockup/img/contoh-*.jpg
