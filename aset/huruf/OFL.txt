@@ -1,8 +1,6 @@
 Huruf di folder ini dipakai di bawah SIL Open Font License 1.1 (teks lisensi di bawah).
 Diambil dari Google Fonts, subset latin.
 
-nunito.woff2
-  Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 vt323.woff2
   Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
 caveat.woff2
@@ -26,6 +24,10 @@ gaegu.woff2, gaegu-bold.woff2
   Copyright 2018 The Gaegu Project Authors
 press-start-2p.woff2
   Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+jua.woff2
+  Copyright 2018 The Jua Project Authors
+gothic-a1-400.woff2, gothic-a1-500.woff2, gothic-a1-700.woff2, gothic-a1-800.woff2
+  (C) Copyright HanYang I&C Co.,Ltd. All rights reserved.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

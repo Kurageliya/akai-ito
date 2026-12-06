@@ -3,276 +3,371 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6EEE6">
-<meta name="description" content="Photobooth berdua di browser: foto sendiri atau bareng pasangan, pilih template, simpan stripnya.">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="Photobooth berdua di browser: foto sendiri atau bareng pasangan, pilih tema, simpan stripnya.">
 <title>Akai Ito</title>
-<link rel="preload" href="aset/huruf/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="aset/huruf/jua.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="aset/huruf/gothic-a1-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="aset/huruf/gothic-a1-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/dasar.css">
 <link rel="stylesheet" href="css/layar.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
 
-<!-- ============ 1. Beranda ============ -->
-<section class="layar pakai-bar" data-layar="depan">
-  <div class="atas-app"><b>Akai Ito</b><span class="pasangan" id="depan-ava"></span></div>
-  <div class="sapa"><h1 id="depan-sapa">Hai</h1></div>
-  <div class="saklar" id="depan-mode" role="group" aria-label="Mode foto">
-    <button type="button" data-mode="berdua">Berdua</button><button type="button" data-mode="sendiri">Sendiri</button>
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="simpul" viewBox="0 0 44 14"><g fill="none" stroke="#D63A2B" stroke-width="1.8" stroke-linecap="round"><path d="M1 7C9 10 13 10 17 7M27 7C31 10 35 10 43 7"/><path d="M17 7c0-6 9-7 10-2s-4 5-8 3M21 9q-2 3-4 4M24 9q2 3 4 4"/></g></symbol>
+  <symbol id="ekor" viewBox="0 0 28 24"><path d="M3 23 L6 1 L23 22" fill="#fff" stroke="#5A2A27" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 23.6h27" stroke="#fff" stroke-width="4"/></symbol>
+  <symbol id="i-atur" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
+  <symbol id="i-kiri" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-kanan" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-putar" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-centang" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tukar" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-acak" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.7 0 3-1.6 4.2-3.6M13.3 9.6C14.5 8 15.8 7 17.5 7H21"/><path d="M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/></g></symbol>
+  <symbol id="i-tambah" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ============ Beranda ============ -->
+<section class="layar depan" data-layar="depan">
+  <header class="atas">
+    <h1 class="merek">Akai Ito<svg class="simpul-merek" viewBox="0 0 44 14" aria-hidden="true"><use href="#simpul"/></svg></h1>
+    <span></span>
+    <div class="atas-kanan">
+      <button type="button" class="tautan kecil" id="depan-album" hidden>Strip tadi</button>
+      <button type="button" class="ikon" id="depan-atur" aria-label="Atur"><svg aria-hidden="true"><use href="#i-atur"/></svg></button>
+    </div>
+  </header>
+
+  <div class="depan-isi">
+    <div class="depan-kiri">
+      <div class="lanjut" id="depan-lanjut" hidden>
+        <button type="button" class="lanjut-buka" id="depan-lanjut-buka">
+          <canvas id="depan-lanjut-kanvas" aria-hidden="true"></canvas>
+          <span><b>Lanjutkan strip tadi</b><small id="depan-lanjut-teks"></small></span>
+          <svg class="panah" aria-hidden="true"><use href="#i-kanan"/></svg>
+        </button>
+        <button type="button" class="tautan kecil" id="depan-lanjut-buang">Buang</button>
+      </div>
+
+      <div class="seg kecil" id="depan-mode" role="group" aria-label="Mode foto">
+        <button type="button" data-mode="berdua">Berdua</button><button type="button" data-mode="sendiri">Sendiri</button>
+      </div>
+
+      <section class="hero" id="depan-hero" aria-label="Kalian">
+        <svg class="hero-panel" id="depan-hero-svg" aria-hidden="true"></svg>
+        <img class="hero-gambar" id="depan-gambar" src="aset/gambar/pasangan.png" width="660" height="884" fetchpriority="high"
+          alt="Gambar chibi kalian berdua: yang berkerudung dan berkacamata duduk memeluk lutut, yang berambut ikal berdiri bersandar di punggungnya, tangan mereka diikat benang merah.">
+        <canvas class="hero-pratinjau" id="depan-pratinjau" role="img" aria-label="Contoh bentuk strip" hidden></canvas>
+        <p class="tag kiri" id="depan-tag-kiri"><b></b><span></span></p>
+        <p class="tag kanan" id="depan-tag-kanan"><b></b><span></span></p>
+      </section>
+    </div>
+
+    <div class="depan-kanan">
+      <p class="balon atas-ekor" id="depan-tanya-balon"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span id="depan-tanya">Hari ini foto berapa?</span></p>
+
+      <div class="seg angka" id="depan-jumlah" role="group" aria-label="Jumlah foto">
+        <button type="button" data-bentuk="berdua4" aria-label="4 foto, 2 per orang">4</button>
+        <button type="button" data-bentuk="berdua6" aria-label="6 foto, 3 per orang">6</button>
+        <button type="button" data-bentuk="berdua8" aria-label="8 foto, 4 per orang">8</button>
+      </div>
+
+      <div class="seg bentuk" id="depan-bentuk" role="group" aria-label="Bentuk strip" hidden>
+        <button type="button" data-bentuk="strip4"><svg viewBox="0 0 16 40" aria-hidden="true"><rect class="tepi" x="1" y="1" width="14" height="38" rx="1"/><g class="isi"><rect x="3.5" y="3.5" width="9" height="7"/><rect x="3.5" y="12" width="9" height="7"/><rect x="3.5" y="20.5" width="9" height="7"/><rect x="3.5" y="29" width="9" height="7"/></g></svg>Strip 4</button>
+        <button type="button" data-bentuk="kotak"><svg viewBox="0 0 28 40" aria-hidden="true"><rect class="tepi" x="1" y="1" width="26" height="38" rx="1"/><g class="isi"><rect x="4" y="4" width="9" height="13"/><rect x="15" y="4" width="9" height="13"/><rect x="4" y="19" width="9" height="13"/><rect x="15" y="19" width="9" height="13"/></g></svg>Kotak</button>
+        <button type="button" data-bentuk="strip3"><svg viewBox="0 0 16 40" aria-hidden="true"><rect class="tepi" x="1" y="1" width="14" height="38" rx="1"/><g class="isi"><rect x="3.5" y="3.5" width="9" height="9.5"/><rect x="3.5" y="15.5" width="9" height="9.5"/><rect x="3.5" y="27.5" width="9" height="9.5"/></g></svg>Strip 3</button>
+        <button type="button" data-bentuk="polaroid"><svg viewBox="0 0 28 34" aria-hidden="true"><rect class="tepi" x="1" y="1" width="26" height="32" rx="1"/><rect class="isi" x="4.5" y="4.5" width="19" height="19"/></svg>Polaroid</button>
+      </div>
+
+      <div id="depan-cara-blok">
+        <p class="label-pilihan" id="depan-cara-label">Fotonya gimana?</p>
+        <div class="seg" id="depan-cara" role="group" aria-labelledby="depan-cara-label">
+          <button type="button" data-cara="satu-hp">Satu HP, gantian</button><button type="button" data-cara="beda-hp">Beda HP</button>
+        </div>
+        <button type="button" class="tautan punya-kode" id="depan-punya-kode" hidden>Sudah punya kode? Masuk ruang</button>
+      </div>
+
+      <div class="tema-baris">
+        <canvas id="depan-tpl-mini" aria-hidden="true"></canvas>
+        <span><b id="depan-tpl-nama">Kraft</b><small>Tema strip</small></span>
+        <button type="button" class="tautan" id="depan-ganti" aria-describedby="depan-tpl-nama">Ganti</button>
+      </div>
+
+      <div class="kaki">
+        <button type="button" class="tombol" id="depan-mulai">Mulai foto</button>
+        <p class="catatan" id="depan-catatan" hidden></p>
+      </div>
+    </div>
   </div>
-
-  <section class="kartu" id="depan-jumlah"><h2>Mau foto berapa?</h2>
-    <div class="ubin-baris">
-      <button type="button" class="ubin" data-bentuk="berdua4" aria-label="4 foto, 2 per orang">4<span class="mini-pola"><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button>
-      <button type="button" class="ubin" data-bentuk="berdua6" aria-label="6 foto, 3 per orang">6<span class="mini-pola"><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button>
-      <button type="button" class="ubin" data-bentuk="berdua8" aria-label="8 foto, 4 per orang">8<span class="mini-pola"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button>
-    </div>
-  </section>
-
-  <section class="kartu" id="depan-cara"><h2>Fotonya gimana?</h2>
-    <div class="pilihan">
-      <button type="button" data-cara="satu-hp"><i></i><span><b>Satu HP, gantian</b><span id="depan-cara-ket">Kiri dulu, lalu HP dikasih ke pasangan</span></span></button>
-      <button type="button" data-cara="beda-hp"><i></i><span><b>Beda HP</b><span id="depan-beda-ket">Kirim kode ke pasangan lewat WhatsApp</span></span></button>
-    </div>
-    <button type="button" class="tautan punya-kode" id="depan-punya-kode" hidden>Sudah punya kode? Masuk ruang</button>
-  </section>
-
-  <section class="kartu" id="depan-bentuk" hidden><h2>Mau bentuk apa?</h2>
-    <div class="ubin-baris empat">
-      <button type="button" class="ubin ket" data-bentuk="strip4"><svg viewBox="0 0 16 40" fill="none" stroke="#2A2320" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="14" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3" y="3.5" width="10" height="7"/><rect x="3" y="12" width="10" height="7"/><rect x="3" y="20.5" width="10" height="7"/><rect x="3" y="29" width="10" height="7"/></g></svg>Strip 4</button>
-      <button type="button" class="ubin ket" data-bentuk="kotak"><svg viewBox="0 0 28 40" fill="none" stroke="#2A2320" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="26" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3.5" y="3.5" width="9.5" height="13"/><rect x="15" y="3.5" width="9.5" height="13"/><rect x="3.5" y="18.5" width="9.5" height="13"/><rect x="15" y="18.5" width="9.5" height="13"/></g></svg>Kotak</button>
-      <button type="button" class="ubin ket" data-bentuk="strip3"><svg viewBox="0 0 16 40" fill="none" stroke="#2A2320" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="14" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3" y="3.5" width="10" height="10"/><rect x="3" y="15.5" width="10" height="10"/><rect x="3" y="27.5" width="10" height="10"/></g></svg>Strip 3</button>
-      <button type="button" class="ubin ket" data-bentuk="polaroid"><svg viewBox="0 0 28 34" fill="none" stroke="#2A2320" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="26" height="32" rx="1"/><rect class="isi" x="4" y="4" width="20" height="20" fill="#2A2320" stroke="none"/></svg>Polaroid</button>
-    </div>
-  </section>
-
-  <section class="kartu"><div class="tpl">
-    <div class="mini"><canvas id="depan-tpl-mini" aria-hidden="true"></canvas></div>
-    <span><b id="depan-tpl-nama">Kraft</b><small id="depan-tpl-ket">Terakhir kalian pakai</small></span>
-    <button type="button" class="ganti" id="depan-ganti">Ganti</button>
-  </div></section>
-
-  <button type="button" class="tombol dorong" id="depan-mulai">Mulai foto berdua</button>
-  <p class="catatan" id="depan-catatan" hidden></p>
 </section>
 
-<!-- ============ Siapa di mana (berdua) ============ -->
+<!-- ============ Kenalan (berdua) ============ -->
 <section class="layar" data-layar="siapa" hidden>
-  <div class="kepala">
-    <button type="button" class="kembali" data-ke="depan"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
-    <b>Siapa di mana?</b>
-    <span class="kosong"></span>
+  <header class="atas">
+    <button type="button" class="kembali" data-kembali><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Kenalan dulu</h1>
+    <span></span>
+  </header>
+  <p class="balon atas-ekor kanan-sempit"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span id="siapa-tanya">Siapa di kiri, siapa di kanan?</span></p>
+  <div class="seg orang-pilih" id="siapa-saya" role="group" aria-label="Kamu yang mana?" hidden>
+    <button type="button" data-sisi="kiri"></button><button type="button" data-sisi="kanan"></button>
   </div>
-  <div class="sisi">
-    <div class="kol">
-      <label for="nama-kiri">Kolom kiri</label><input class="isian" id="nama-kiri" autocomplete="off" maxlength="24" placeholder="Nama">
-      <label for="kota-kiri">Kota</label><input class="isian kota" id="kota-kiri" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
+  <div class="kenalan" id="siapa-panel">
+    <svg class="komik-svg" id="siapa-svg" aria-hidden="true"></svg>
+    <div class="orang kiri">
+      <span class="chip putih">Kolom kiri</span>
+      <label for="nama-kiri">Nama</label><input class="isian nama" id="nama-kiri" autocomplete="off" maxlength="24" placeholder="Nama">
+      <label for="kota-kiri">Kota <span>(boleh kosong)</span></label><input class="isian" id="kota-kiri" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
     </div>
-    <div class="kol">
-      <label for="nama-kanan">Kolom kanan</label><input class="isian" id="nama-kanan" autocomplete="off" maxlength="24" placeholder="Nama">
-      <label for="kota-kanan">Kota</label><input class="isian kota" id="kota-kanan" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
+    <div class="orang kanan">
+      <span class="chip putih">Kolom kanan</span>
+      <label for="nama-kanan">Nama</label><input class="isian nama" id="nama-kanan" autocomplete="off" maxlength="24" placeholder="Nama">
+      <label for="kota-kanan">Kota <span>(boleh kosong)</span></label><input class="isian" id="kota-kanan" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
     </div>
-    <svg class="benang-tengah" viewBox="0 0 12 200" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 0 C 2 40, 10 70, 6 100 S 2 165, 6 200"/></svg>
   </div>
-  <button type="button" class="tukar" id="siapa-tukar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13l-3-3M17 13H4l3 3"/></svg>Tukar kiri dan kanan</button>
-  <section class="kartu"><div class="denah"><div class="mini-dua" id="siapa-denah"></div><p id="siapa-denah-teks"></p></div></section>
-  <section class="kartu" id="siapa-saya" hidden><h2>Kamu yang mana?</h2>
-    <div class="saklar" role="group" aria-label="Kolommu"><button type="button" data-sisi="kiri"></button><button type="button" data-sisi="kanan"></button></div>
-  </section>
-  <button type="button" class="tombol dorong" id="siapa-mulai">Mulai</button>
-  <p class="catatan" id="siapa-catatan" hidden>Isi nama dua-duanya dulu</p>
+  <p class="ket-layar" id="siapa-ket">Nama dipakai di strip. Kota dipakai tema yang menampilkan jarak.</p>
+  <button type="button" class="tautan ikon-teks" id="siapa-tukar"><svg aria-hidden="true"><use href="#i-tukar"/></svg>Tukar kiri dan kanan</button>
+  <div class="kaki">
+    <button type="button" class="tombol" id="siapa-mulai">Lanjut</button>
+    <p class="catatan" id="siapa-catatan" hidden></p>
+  </div>
 </section>
 
-<!-- ============ Ruang beda HP (layar D) ============ -->
+<!-- ============ Ruang beda HP ============ -->
 <section class="layar" data-layar="ruang" hidden>
-  <div class="kepala">
-    <button type="button" class="kembali" id="ruang-kembali"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
-    <b>Beda HP</b>
-    <span class="kosong"></span>
+  <header class="atas">
+    <button type="button" class="kembali" id="ruang-kembali"><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Beda HP</h1>
+    <span></span>
+  </header>
+  <p class="balon atas-ekor kanan-sempit"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span id="ruang-tanya">Kirim kodenya</span></p>
+  <section class="panel kode-panel"><p id="ruang-kode-label">Kode ruang</p><strong class="kode" id="ruang-kode" aria-labelledby="ruang-kode-label"></strong><small>Hilang sendiri setelah strip jadi</small></section>
+  <a class="tombol putih sedang" id="ruang-wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
+  <div class="hadir" id="ruang-hadir" aria-live="polite">
+    <svg class="komik-svg" id="ruang-svg" aria-hidden="true"></svg>
+    <div class="hadir-orang kiri" id="ruang-kiri"><b></b><small></small><span class="chip putih"></span></div>
+    <div class="hadir-orang kanan" id="ruang-kanan"><b></b><small></small><span class="chip putih"></span></div>
   </div>
-  <section class="kartu kode"><label id="ruang-kode-label">Kode ruang kalian</label><strong id="ruang-kode" aria-labelledby="ruang-kode-label"></strong><span>Hilang sendiri setelah strip jadi</span></section>
-  <a class="tombol-garis" id="ruang-wa" target="_blank" rel="noopener">Kirim kode lewat WhatsApp</a>
-  <section class="kartu hadir-kartu"><ul class="hadir" id="ruang-hadir" aria-live="polite"></ul></section>
-  <div class="saklar" id="ruang-cara" role="group" aria-label="Cara jepret">
+  <div class="seg" id="ruang-cara" role="group" aria-label="Cara jepret">
     <button type="button" data-cara="serentak">Serentak</button><button type="button" data-cara="gantian">Gantian</button>
   </div>
-  <p class="ket-saklar" id="ruang-cara-ket"></p>
-  <button type="button" class="tombol dorong" id="ruang-mulai">Mulai bareng</button>
-  <p class="catatan" id="ruang-catatan" hidden></p>
+  <p class="ket-layar" id="ruang-cara-ket"></p>
+  <div class="kaki">
+    <button type="button" class="tombol" id="ruang-mulai">Mulai bareng</button>
+    <p class="catatan" id="ruang-catatan" hidden></p>
+  </div>
 </section>
 
 <!-- ============ Masuk ruang (link atau kode) ============ -->
 <section class="layar" data-layar="masuk" hidden>
-  <div class="kepala">
-    <button type="button" class="kembali" id="masuk-kembali"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
-    <b>Masuk ruang</b>
-    <span class="kosong"></span>
-  </div>
-  <section class="kartu kode" id="masuk-ketik">
+  <header class="atas">
+    <button type="button" class="kembali" id="masuk-kembali"><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Masuk ruang</h1>
+    <span></span>
+  </header>
+  <p class="balon atas-ekor kanan-sempit"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span id="masuk-tanya">Kodenya berapa?</span></p>
+  <section class="panel kode-panel" id="masuk-ketik">
     <label for="masuk-kode">Kode dari pasanganmu</label>
-    <input class="isian" id="masuk-kode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KX7 42Q">
+    <input class="isian kode" id="masuk-kode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KX7 42Q">
   </section>
-  <section class="kartu kode" id="masuk-ruang"><label id="masuk-kode-label">Kode ruang kalian</label><strong id="masuk-kode-teks" aria-labelledby="masuk-kode-label"></strong><span id="masuk-ajak"></span></section>
-  <section class="kartu" id="masuk-isian"><h2 id="masuk-sisi"></h2>
-    <div class="isian-ruang">
-      <label for="masuk-nama">Nama</label><input class="isian" id="masuk-nama" autocomplete="off" maxlength="24" placeholder="Nama">
-      <label for="masuk-kota">Kota</label><input class="isian kota" id="masuk-kota" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
-    </div>
+  <section class="panel kode-panel" id="masuk-ruang"><p id="masuk-kode-label">Kode ruang kalian</p><strong class="kode" id="masuk-kode-teks" aria-labelledby="masuk-kode-label"></strong><small id="masuk-ajak"></small></section>
+  <section class="panel isian-panel" id="masuk-isian">
+    <span class="chip putih" id="masuk-sisi"></span>
+    <label for="masuk-nama">Nama</label><input class="isian nama" id="masuk-nama" autocomplete="off" maxlength="24" placeholder="Nama">
+    <label for="masuk-kota">Kota <span>(boleh kosong)</span></label><input class="isian" id="masuk-kota" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
   </section>
-  <section class="kartu pesan-ruang" id="masuk-galat" aria-live="polite"><h2 id="masuk-galat-judul"></h2><p id="masuk-galat-teks"></p></section>
-  <button type="button" class="tombol dorong" id="masuk-tombol">Buka ruang</button>
-  <p class="catatan" id="masuk-catatan" hidden></p>
+  <section class="panel pesan-panel" id="masuk-galat" aria-live="polite"><h2 id="masuk-galat-judul"></h2><p id="masuk-galat-teks"></p></section>
+  <div class="kaki">
+    <button type="button" class="tombol" id="masuk-tombol">Buka ruang</button>
+    <p class="catatan" id="masuk-catatan" hidden></p>
+  </div>
 </section>
 <datalist id="daftar-kota"></datalist>
 
 <!-- ============ Kamera ============ -->
-<section class="kamera-layar" data-layar="kamera" hidden>
-  <div class="atas">
-    <button type="button" class="bulat" id="kam-batal" aria-label="Batal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <b id="kam-judul">Foto 1 dari 4</b>
-    <div class="giliran" id="kam-giliran"><b></b><span></span></div>
-    <button type="button" class="bulat balik" id="kam-balik-atas" aria-label="Balik kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+<section class="layar kamera-layar" data-layar="kamera" hidden>
+  <header class="atas">
+    <button type="button" class="chip-tombol" id="kam-berhenti">Berhenti</button>
+    <div class="judul-kamera"><h1 id="kam-judul">Foto 1 dari 4</h1><small id="kam-sub"></small></div>
+    <button type="button" class="ikon" id="kam-balik" aria-label="Putar kamera"><svg aria-hidden="true"><use href="#i-putar"/></svg></button>
+  </header>
+  <div class="kamera-tengah" id="kam-tengah">
+    <div class="balon bawah-ekor" id="kam-pose"><span id="kam-pose-teks"></span><button type="button" class="tautan kecil ganti-ide" id="kam-ide"><svg aria-hidden="true"><use href="#i-acak"/></svg>Ganti ide</button><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg></div>
+    <div class="bidik" id="kam-bidik">
+      <div class="bidik-baris" id="kam-baris">
+        <div class="sel pasangan" id="kam-pasangan"><img id="kam-intip" alt=""><span class="kosong-ket" id="kam-kosong"></span><span class="chip" id="kam-intip-nama"></span></div>
+        <div class="sel langsung" id="kam-langsung"><video id="kam-video" playsinline muted autoplay></video><span class="chip" id="kam-aku">Kamu</span><div class="hitung" id="kam-hitung" aria-live="assertive"></div></div>
+        <svg class="bidik-svg" id="kam-svg" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="maju" id="kam-maju" role="img"></div>
+    <p class="ket" id="kam-ket" aria-live="polite"></p>
   </div>
-  <svg class="benang-maju" id="kam-maju" viewBox="0 0 316 24" aria-hidden="true"></svg>
-  <div class="kartu-pose" id="kam-kartu-pose"><b></b><span></span></div>
-
-  <div class="kamera" id="kam-bidik">
-    <video id="kam-video" playsinline muted autoplay></video>
-    <div class="bingkai-foto" id="kam-kotak"></div>
-    <button type="button" class="ide-pose" id="kam-ide" aria-label="Ganti ide pose"></button>
-    <div class="hitung" id="kam-hitung" aria-live="assertive"></div>
-  </div>
-
-  <div class="baris-dua" id="kam-baris">
-    <div class="intip"><img id="kam-intip" alt=""><span class="label" id="kam-intip-nama"></span></div>
-    <div class="langsung" id="kam-langsung"><span class="label">Kamu</span></div>
-    <svg class="jahitan" viewBox="0 0 12 205" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 0 C 2 35, 10 70, 6 102 S 2 170, 6 205"/></svg>
-  </div>
-
-  <div class="kemajuan" id="kam-kemajuan"><div class="grid" id="kam-grid"></div><p id="kam-kemajuan-teks"></p></div>
-
-  <div class="kontrol">
-    <span class="spasi"></span>
-    <button type="button" class="rana" id="kam-rana" aria-label="Jepret sekarang"></button>
-    <button type="button" class="bulat balik" id="kam-balik" aria-label="Balik kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
-    <span class="spasi" id="kam-spasi-kanan"></span>
-  </div>
-  <p class="ket" id="kam-ket"></p>
+  <div class="kontrol"><button type="button" class="rana" id="kam-rana" aria-label="Jepret sekarang"><span></span></button></div>
   <div class="kilat" id="kam-kilat"></div>
 </section>
 
-<!-- ============ Gantian (berdua, satu HP) ============ -->
-<section class="layar" data-layar="gantian" hidden>
-  <div class="gantian-isi">
-    <div class="mini-dua besar" id="gantian-denah"></div>
-    <h1 id="gantian-judul">Sekarang giliran</h1>
-    <p id="gantian-teks"></p>
+<!-- ============ Serah HP (berdua, satu HP) ============ -->
+<section class="layar gantian" data-layar="gantian" hidden>
+  <header class="atas">
+    <button type="button" class="chip-tombol" id="gantian-berhenti">Berhenti</button>
+    <span></span><span></span>
+  </header>
+  <h1 class="judul-besar" id="gantian-judul">Kasih HP</h1>
+  <p class="sub" id="gantian-teks"></p>
+  <div class="serah" id="gantian-serah">
+    <div class="serah-kol" id="gantian-kiri"></div>
+    <div class="serah-kol" id="gantian-kanan"></div>
+    <svg class="komik-svg atas" id="gantian-svg" aria-hidden="true"></svg>
   </div>
-  <button type="button" class="tombol dorong" id="gantian-mulai">Mulai</button>
+  <div class="kaki">
+    <button type="button" class="tombol" id="gantian-mulai">Mulai</button>
+    <button type="button" class="tautan" id="gantian-ulang"></button>
+  </div>
 </section>
 
 <!-- ============ Unggah dari galeri ============ -->
 <section class="layar" data-layar="unggah" hidden>
-  <div class="kepala">
-    <button type="button" class="kembali" id="unggah-kembali"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
-    <b>Pilih dari galeri</b>
-    <span class="kosong"></span>
+  <header class="atas">
+    <button type="button" class="kembali" id="unggah-kembali"><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Pilih dari galeri</h1>
+    <span></span>
+  </header>
+  <p class="balon atas-ekor kanan-sempit"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span>Pakai foto dari galeri</span></p>
+  <section class="panel pesan-panel" id="unggah-pesan">
+    <p id="unggah-ket"></p>
+    <div id="unggah-izin" hidden>
+      <p class="redup-kecil" id="unggah-cara">Ketuk ikon di samping alamat situs (gembok, atau Aa di iPhone), izinkan Kamera, lalu coba lagi.</p>
+      <button type="button" class="tombol putih sedang" id="unggah-coba">Coba kamera lagi</button>
+    </div>
+  </section>
+  <div class="slot" id="unggah-slot"></div>
+  <button type="button" class="tombol putih sedang" id="unggah-banyak">Pilih beberapa foto sekaligus</button>
+  <div class="kaki">
+    <button type="button" class="tombol" id="unggah-lanjut">Lanjut ke hias</button>
+    <p class="catatan" id="unggah-catatan"></p>
   </div>
-  <p class="ket-layar" id="unggah-ket"></p>
-  <section class="kartu"><div class="slot" id="unggah-slot"></div></section>
-  <button type="button" class="tombol-garis" id="unggah-banyak">Pilih beberapa foto sekaligus</button>
-  <button type="button" class="tombol dorong" id="unggah-lanjut">Lanjut ke hias</button>
-  <p class="catatan" id="unggah-catatan"></p>
   <input type="file" accept="image/*" id="unggah-input-satu" hidden>
   <input type="file" accept="image/*" multiple id="unggah-input-banyak" hidden>
 </section>
 
-<!-- ============ 3. Hias ============ -->
+<!-- ============ Hias ============ -->
 <section class="layar hias" data-layar="hias" hidden>
-  <div class="kepala">
-    <button type="button" class="kembali" id="hias-ulang"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Ulang</button>
-    <b>Hias strip</b>
-    <span class="kosong"></span>
-  </div>
+  <header class="atas">
+    <button type="button" class="kembali" id="hias-kembali"><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Hias strip</h1>
+    <button type="button" class="tautan kecil" id="hias-ulang">Ulang semua</button>
+  </header>
   <div class="pratinjau" id="hias-pratinjau">
     <div class="pratinjau-ruang" id="hias-ruang"><canvas class="strip" id="hias-kanvas" role="img" aria-label="Pratinjau strip. Ketuk satu foto untuk mengulangnya."></canvas></div>
-    <small>Ketuk satu foto untuk mengulang pose itu saja</small>
+    <p class="petunjuk" id="hias-petunjuk" hidden>Ketuk foto untuk mengulangnya</p>
   </div>
-  <div class="saklar" id="hias-tab" role="group" aria-label="Hias">
-    <button type="button" data-tab="filter">Filter</button><button type="button" data-tab="tema">Tema</button><button type="button" data-tab="tulisan">Tulisan</button>
+  <div class="hias-alat">
+    <div class="tab" id="hias-tab" role="tablist" aria-label="Hias">
+      <button type="button" role="tab" id="tab-tema" data-tab="tema" aria-controls="hias-baki">Tema</button><button type="button" role="tab" id="tab-tulisan" data-tab="tulisan" aria-controls="hias-baki">Tulisan</button><button type="button" role="tab" id="tab-filter" data-tab="filter" aria-controls="hias-baki">Filter</button>
+    </div>
+    <div class="baki-wadah" id="hias-baki" role="tabpanel"></div>
+    <div class="kaki">
+      <button type="button" class="tombol" id="hias-simpan">Jadikan strip</button>
+      <p class="catatan" id="hias-catatan" hidden></p>
+    </div>
   </div>
-  <section class="kartu baki-kartu" id="hias-baki"></section>
-  <button type="button" class="tombol dorong" id="hias-simpan">Simpan strip</button>
 </section>
 
-<!-- ============ 4. Hasil ============ -->
+<!-- ============ Hasil ============ -->
 <section class="layar hasil" data-layar="hasil" hidden>
-  <h1>Stripnya jadi</h1>
+  <header class="atas">
+    <button type="button" class="kembali" id="hasil-kembali"><svg aria-hidden="true"><use href="#i-kiri"/></svg>Hias lagi</button>
+    <span></span><span></span>
+  </header>
+  <div class="hasil-kepala">
+    <h1 class="judul-hasil" id="hasil-judul"><span id="hasil-n1"></span><svg class="simpul-ikat" id="hasil-simpul" viewBox="0 0 44 14" aria-hidden="true"><path pathLength="1" d="M1 7C9 10 13 10 17 7"/><path pathLength="1" d="M17 7c0-6 9-7 10-2s-4 5-8 3"/><path pathLength="1" d="M21 9q-2 3-4 4M24 9q2 3 4 4"/><path pathLength="1" d="M27 7C31 10 35 10 43 7"/></svg><span id="hasil-n2"></span></h1>
+    <p class="tanggal" id="hasil-tanggal"></p>
+  </div>
   <div class="tampil" id="hasil-tampil">
     <div class="naik" id="hasil-naik">
-      <canvas class="strip" id="hasil-kanvas" role="img" aria-label="Strip foto"></canvas>
-      <canvas class="pucat" id="hasil-pucat" aria-hidden="true" hidden></canvas>
+      <div class="miring">
+        <canvas class="strip" id="hasil-kanvas" aria-hidden="true"></canvas>
+        <img class="strip" id="hasil-gambar" alt="" hidden>
+        <canvas class="pucat" id="hasil-pucat" aria-hidden="true" hidden></canvas>
+      </div>
     </div>
   </div>
   <div class="aksi">
     <button type="button" class="tombol" id="hasil-simpan">Simpan ke galeri</button>
-    <button type="button" class="tombol-garis" id="hasil-kirim">Kirim ke WhatsApp</button>
-    <div class="kecil"><button type="button" id="hasil-4r">Simpan versi cetak 4R</button><button type="button" id="hasil-lagi">Foto lagi</button></div>
+    <button type="button" class="tombol putih" id="hasil-kirim">Kirim ke WhatsApp</button>
+    <div class="tautan-baris"><button type="button" class="tautan" id="hasil-lagi">Foto lagi</button><button type="button" class="tautan" id="hasil-4r">Cetak 4R</button></div>
     <p class="catatan" id="hasil-catatan" aria-live="polite"></p>
   </div>
 </section>
 
-<!-- ============ Tab Template ============ -->
-<section class="layar pakai-bar" data-layar="template" hidden>
-  <div class="atas-app"><b>Template</b></div>
+<!-- ============ Tema strip ============ -->
+<section class="layar" data-layar="template" hidden>
+  <header class="atas">
+    <button type="button" class="kembali" data-kembali><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Tema strip</h1>
+    <span></span>
+  </header>
+  <p class="balon atas-ekor kanan-sempit"><svg class="ekor" viewBox="0 0 28 24" aria-hidden="true"><use href="#ekor"/></svg><span>Mau pakai tema apa?</span></p>
   <p class="ket-layar" id="template-ket"></p>
-  <section class="kartu"><h2>Mau pakai template apa?</h2><div class="pilihan" id="template-daftar"></div></section>
+  <div class="tema-grid" id="template-daftar" role="radiogroup" aria-label="Tema strip"></div>
 </section>
 
-<!-- ============ Tab Hasil ============ -->
-<section class="layar pakai-bar" data-layar="album" hidden>
-  <div class="atas-app"><b>Hasil</b></div>
-  <section class="kartu" id="album-isi"></section>
+<!-- ============ Strip tadi ============ -->
+<section class="layar" data-layar="album" hidden>
+  <header class="atas">
+    <button type="button" class="kembali" data-kembali><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Strip tadi</h1>
+    <span></span>
+  </header>
+  <div id="album-isi"></div>
 </section>
 
-<!-- ============ Tab Atur ============ -->
-<section class="layar pakai-bar" data-layar="atur" hidden>
-  <div class="atas-app"><b>Atur</b></div>
-  <section class="kartu"><h2>Hitung mundur berapa detik?</h2>
-    <div class="saklar" data-atur="hitung" role="group" aria-label="Hitung mundur"><button type="button" data-nilai="3">3 detik</button><button type="button" data-nilai="5">5 detik</button><button type="button" data-nilai="10">10 detik</button></div>
+<!-- ============ Atur ============ -->
+<section class="layar atur" data-layar="atur" hidden>
+  <header class="atas">
+    <button type="button" class="kembali" data-kembali><svg aria-hidden="true"><use href="#i-kiri"/></svg>Kembali</button>
+    <h1 class="judul-atas">Atur</h1>
+    <span></span>
+  </header>
+  <section class="atur-blok"><h2 id="atur-hitung-judul">Hitung mundur</h2>
+    <div class="seg" data-atur="hitung" role="group" aria-labelledby="atur-hitung-judul"><button type="button" data-nilai="3">3 detik</button><button type="button" data-nilai="5">5 detik</button><button type="button" data-nilai="10">10 detik</button></div>
   </section>
-  <section class="kartu"><h2>Jepretnya gimana?</h2>
-    <div class="saklar" data-atur="otomatis" role="group" aria-label="Cara jepret"><button type="button" data-nilai="true">Otomatis</button><button type="button" data-nilai="false">Manual</button></div>
-    <p class="ket-saklar" id="atur-ket-jepret"></p>
+  <section class="atur-blok"><h2 id="atur-jepret-judul">Jepretnya gimana?</h2>
+    <div class="seg" data-atur="otomatis" role="group" aria-labelledby="atur-jepret-judul"><button type="button" data-nilai="true">Otomatis</button><button type="button" data-nilai="false">Manual</button></div>
+    <p class="ket-layar" id="atur-ket-jepret"></p>
   </section>
-  <section class="kartu"><h2>Pakai kamera mana?</h2>
-    <div class="saklar" data-atur="kamera" role="group" aria-label="Kamera"><button type="button" data-nilai="user">Depan</button><button type="button" data-nilai="environment">Belakang</button></div>
-    <div class="baris-tuas"><span><b id="atur-cermin-label">Cermin</b><span>Hasil foto sama dengan yang kamu lihat di layar</span></span><button type="button" class="tuas" role="switch" data-atur="cermin" aria-labelledby="atur-cermin-label"></button></div>
-    <div class="baris-tuas"><span><b id="atur-pose-label">Ide pose</b><span>Pose berpasangan di mode berdua, ide acak di mode sendiri</span></span><button type="button" class="tuas" role="switch" data-atur="idePose" aria-labelledby="atur-pose-label"></button></div>
+  <section class="atur-blok"><h2 id="atur-kamera-judul">Pakai kamera mana?</h2>
+    <div class="seg" data-atur="kamera" role="group" aria-labelledby="atur-kamera-judul"><button type="button" data-nilai="user">Depan</button><button type="button" data-nilai="environment">Belakang</button></div>
+    <div class="baris-tuas"><span><b id="atur-cermin-label">Cermin</b><small>Hasil foto sama dengan yang kamu lihat di layar</small></span><button type="button" class="tuas" role="switch" data-atur="cermin" aria-labelledby="atur-cermin-label"></button></div>
+    <div class="baris-tuas"><span><b id="atur-pose-label">Ide pose</b><small>Pose berpasangan di mode berdua, ide acak di mode sendiri</small></span><button type="button" class="tuas" role="switch" data-atur="idePose" aria-labelledby="atur-pose-label"></button></div>
   </section>
-  <section class="kartu"><h2>Nama kalian siapa?</h2>
-    <div class="sisi kecil">
-      <div class="kol">
-        <label for="atur-nama-kiri">Kolom kiri</label><input class="isian" id="atur-nama-kiri" autocomplete="off" maxlength="24" placeholder="Nama">
-        <label for="atur-kota-kiri">Kota</label><input class="isian kota" id="atur-kota-kiri" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
+  <section class="atur-blok"><h2>Nama kalian</h2>
+    <div class="atur-nama">
+      <div class="orang-kecil kiri">
+        <span class="chip putih">Kolom kiri</span>
+        <label for="atur-nama-kiri">Nama</label><input class="isian nama" id="atur-nama-kiri" autocomplete="off" maxlength="24" placeholder="Nama">
+        <label for="atur-kota-kiri">Kota</label><input class="isian" id="atur-kota-kiri" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
       </div>
-      <div class="kol">
-        <label for="atur-nama-kanan">Kolom kanan</label><input class="isian" id="atur-nama-kanan" autocomplete="off" maxlength="24" placeholder="Nama">
-        <label for="atur-kota-kanan">Kota</label><input class="isian kota" id="atur-kota-kanan" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
+      <div class="orang-kecil kanan">
+        <span class="chip putih">Kolom kanan</span>
+        <label for="atur-nama-kanan">Nama</label><input class="isian nama" id="atur-nama-kanan" autocomplete="off" maxlength="24" placeholder="Nama">
+        <label for="atur-kota-kanan">Kota</label><input class="isian" id="atur-kota-kanan" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
       </div>
     </div>
-    <p class="ket-saklar">Mode sendiri memakai nama dan kota di kolom kiri.</p>
+    <p class="ket-layar">Mode sendiri memakai nama dan kota di kolom kiri.</p>
   </section>
 </section>
 
-<nav class="bar" id="bar" aria-label="Menu">
-  <div class="bar-isi">
-    <button type="button" data-tab="depan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Beranda</button>
-    <button type="button" data-tab="template"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Template</button>
-    <button type="button" data-tab="album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>Hasil</button>
-    <button type="button" data-tab="atur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Atur</button>
+<!-- ============ Lembar tanya (bottom sheet) ============ -->
+<dialog class="lembar" id="lembar" aria-labelledby="lembar-judul" aria-describedby="lembar-teks">
+  <div class="lembar-isi">
+    <h2 id="lembar-judul"></h2>
+    <p id="lembar-teks"></p>
+    <div class="lembar-tombol" id="lembar-tombol"></div>
   </div>
-</nav>
+</dialog>
 
 </body>
 </html>
