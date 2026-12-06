@@ -359,7 +359,7 @@ function gambarHero() {
   const k = h / 360;
   const p = K.duaPanel(w, h, (w * 201) / 358, 30 * k);
   K.pasang(svg, w, h, K.panel(p.kiri, K.WARNA.kiri) + K.panel(p.kanan, K.WARNA.kanan));
-  const img = $('depan-gambar'), gh = 423 * k, gw = (gh * 660) / 884;
+  const img = $('depan-gambar'), gh = 452 * k, gw = (gh * 660) / 884;
   const atas = h + 12 * k - gh, yTangan = atas + 0.63 * gh;
   Object.assign(img.style, { width: `${gw}px`, height: `${gh}px`, bottom: `${-12 * k}px`, left: `${p.tengah(yTangan) - 0.55 * gw}px` });
 }
