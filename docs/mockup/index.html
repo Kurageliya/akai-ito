@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Akai Ito mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Bungee&family=Caveat:wght@600&family=Figtree:wght@700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --latar:#F6EEE6;   /* tanah aplikasi, hangat */
+  --kartu:#FFFFFF;
+  --teks:#2A2320;
+  --redup:#6E625B;
+  --garis:#EADFD5;
+  --tekan:#EDE3D9;   /* latar saklar dan baris pilihan */
+  --merah:#D63A2B;   /* benang merah: hanya yang bisa ditekan dan benangnya */
+  --merah-tua:#B92F22;
+  --gelap:#1B1614;   /* layar kamera */
+  --board:#ECECEA;   /* papan mockup di luar HP */
+  --paper:#FBFAF7;   /* kertas foto di strip */
+  --ink:#2A2320;
+}
+*{box-sizing:border-box}
+::selection{background:var(--merah);color:#fff}
+body{margin:0;background:var(--board);color:var(--teks);font:400 15px/1.5 Nunito,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:2.5px solid var(--merah);outline-offset:3px}
+ul{margin:0;padding:0;list-style:none}
+
+/* ---------- papan mockup ---------- */
+.papan-mockup{max-width:1600px;margin:0 auto;padding:40px 32px 64px}
+.papan-mockup > header{max-width:72ch;margin-bottom:28px}
+.papan-mockup h1{font:900 32px/1.1 Nunito;margin:0 0 10px;letter-spacing:-.01em}
+.papan-mockup > header p{margin:0;color:#4F4540}
+.papan-mockup h2{font:800 21px/1.2 Nunito;margin:0 0 6px}
+.papan-mockup > section{margin-top:56px}
+.papan-mockup > section > p{margin:0 0 22px;max-width:78ch;color:#4F4540}
+.alur{display:flex;gap:28px;flex-wrap:wrap}
+.alur figure{margin:0;width:360px}
+.alur figcaption{margin-top:12px;font-size:14px;color:#4F4540;max-width:37ch}
+.alur figcaption b{display:block;font-size:15px;color:var(--teks)}
+
+/* ---------- bingkai HP ---------- */
+.hp{width:360px;height:760px;border-radius:42px;border:10px solid #1C1716;overflow:hidden;background:var(--latar);position:relative}
+.layar{height:100%;display:flex;flex-direction:column;gap:12px;padding:24px 14px 18px}
+.layar.pakai-bar{padding-bottom:72px}
+
+/* ---------- komponen ---------- */
+.atas-app{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.atas-app b{font:800 17px/1 Nunito;letter-spacing:-.01em}
+.pasangan{display:flex}
+.pasangan span{width:30px;height:30px;border-radius:50%;border:2px solid var(--latar);background:var(--tekan) center/cover}
+.pasangan span+span{margin-left:-9px}
+.sapa h1{margin:0;font:800 30px/1.1 Nunito;letter-spacing:-.02em}
+.saklar{display:flex;padding:4px;border-radius:999px;background:var(--tekan)}
+.saklar button{flex:1;padding:8px 0;border-radius:999px;font:700 14px Nunito;color:var(--redup)}
+.saklar button.aktif{background:var(--kartu);color:var(--teks)}
+.kartu{background:var(--kartu);border-radius:22px;padding:14px 14px 14px}
+.kartu h2{margin:0 0 10px;font:700 16px/1.2 Nunito}
+.ubin-baris{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ubin-baris.empat{grid-template-columns:repeat(4,1fr);gap:6px}
+.ubin{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border:1.5px solid var(--garis);border-radius:14px;padding:9px 2px 8px;text-align:center;font:800 22px/1 Nunito}
+.ubin small{display:block;font:600 11px/1 Nunito;color:var(--redup);margin-top:4px}
+.ubin > svg{display:block;height:30px;width:auto;margin:0 auto 6px}
+.ubin.ket{font:700 12px/1.1 Nunito}
+.ubin.aktif{background:var(--teks);border-color:var(--teks);color:#fff}
+.ubin.aktif small{color:#D9CFC8}
+.ubin.aktif > svg *{stroke:#fff}
+.ubin.aktif > svg .isi{fill:#fff}
+.mini-pola{position:relative;display:grid;grid-template-columns:repeat(2,9px);gap:2px;width:max-content;margin:7px auto 0}
+.mini-pola i{width:9px;height:6px;border-radius:1px;background:#BBAA9B}
+.ubin.aktif .mini-pola i{background:rgba(255,255,255,.85)}
+.mini-pola svg{position:absolute;left:50%;top:-3px;width:6px;height:calc(100% + 6px);margin-left:-3px;fill:none;stroke:var(--merah);stroke-width:1.5;stroke-linecap:round}
+.pilihan{display:grid;gap:8px}
+.pilihan button{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border-radius:14px;padding:10px 12px;background:var(--latar)}
+.pilihan i{width:20px;height:20px;border-radius:50%;border:2px solid var(--redup);flex:none;margin-top:1px}
+.pilihan .aktif i{border:6px solid var(--teks)}
+.pilihan b{display:block;font:700 15px/1.25 Nunito}
+.pilihan span span{display:block;font:400 12.5px/1.35 Nunito;color:var(--redup)}
+.tpl{display:flex;align-items:center;gap:14px}
+.tpl .mini{flex:none;border-radius:6px;overflow:hidden}
+.tpl b{display:block;font:700 16px/1.2 Nunito}
+.tpl small{font:400 13px Nunito;color:var(--redup)}
+.tpl .ganti{margin-left:auto;font:800 14px Nunito;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.tombol{display:block;width:100%;padding:16px;border-radius:18px;background:var(--merah);color:#fff;font:800 17px Nunito;text-align:center;transition:transform .12s ease-out,background-color .12s}
+.tombol:active{transform:scale(.98);background:var(--merah-tua)}
+.tombol.mati{background:var(--tekan);color:#9A8D84;cursor:not-allowed}
+.tombol-garis{display:block;width:100%;padding:14px;border-radius:18px;border:1.5px solid var(--teks);font:800 16px Nunito;text-align:center}
+.catatan{margin:-4px 0 0;text-align:center;font-size:13px;color:var(--redup)}
+.kepala{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.kepala b{font:700 17px Nunito}
+.kepala button{font:700 14px Nunito;display:inline-flex;align-items:center;gap:4px}
+.kepala button svg{width:16px;height:16px}
+.kepala .kosong{width:70px}
+.bar{position:absolute;left:0;right:0;bottom:0;height:66px;background:var(--kartu);border-top:1px solid var(--garis);display:grid;grid-template-columns:repeat(4,1fr);padding-top:9px}
+.bar button{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 11px Nunito;color:var(--redup)}
+.bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar .aktif{color:var(--teks)}
+
+/* ---------- layar kamera ---------- */
+.kamera-layar{height:100%;display:flex;flex-direction:column;gap:12px;padding:24px 12px 16px;background:var(--gelap);color:#F6EEE6}
+.kamera-layar .atas{display:flex;align-items:center;justify-content:space-between}
+.kamera-layar .atas b{font:800 15px Nunito}
+.bulat{width:40px;height:40px;border-radius:50%;background:rgba(246,238,230,.1);display:grid;place-items:center}
+.bulat svg{width:20px;height:20px}
+.benang-maju{display:block;width:100%;height:24px;overflow:visible}
+.benang-maju .jalur{fill:none;stroke:rgba(246,238,230,.22);stroke-width:2}
+.benang-maju .lewat{fill:none;stroke:var(--merah);stroke-width:2.4;stroke-linecap:round}
+.benang-maju .simpul,.benang-maju .ujung{fill:none;stroke:var(--merah);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kamera{flex:1;position:relative;border-radius:24px;overflow:hidden}
+.kamera > img{width:100%;height:100%;object-fit:cover;display:block}
+.bingkai-foto{position:absolute;left:4%;right:4%;top:50%;transform:translateY(-50%);aspect-ratio:4/3;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 600px rgba(27,22,20,.55)}
+.hitung{position:absolute;inset:0;display:grid;place-items:center;font:900 132px/1 Nunito;color:#fff;text-shadow:0 6px 28px rgba(27,22,20,.45)}
+.ide-pose{position:absolute;top:12px;left:12px;right:60px;background:var(--kartu);color:var(--teks);padding:9px 12px;border-radius:16px;font:700 14px/1.3 Nunito}
+.kontrol{display:flex;align-items:center;justify-content:space-between;padding:4px 18px 0}
+.rana{width:76px;height:76px;border-radius:50%;border:4px solid #F6EEE6;display:grid;place-items:center}
+.rana::after{content:"";width:58px;height:58px;border-radius:50%;background:var(--merah)}
+.kamera-layar .ket{text-align:center;font-size:12.5px;color:rgba(246,238,230,.7);margin:-4px 0 0}
+
+/* kamera berdua */
+.giliran b{display:block;font:800 22px/1.2 Nunito}
+.giliran span{font-size:13px;color:rgba(246,238,230,.7)}
+.kartu-pose{background:var(--kartu);color:var(--teks);border-radius:16px;padding:11px 14px 12px}
+.kartu-pose b{display:block;font:800 17px/1.25 Nunito}
+.kartu-pose span{display:block;font-size:13.5px;line-height:1.4;margin-top:2px;color:#4F4540}
+.baris-dua{display:flex;height:205px;border-radius:20px;overflow:hidden;position:relative;flex:none}
+.baris-dua .intip{width:110px;flex:none;position:relative}
+.baris-dua .intip img{width:100%;height:100%;object-fit:cover;object-position:right center;display:block;opacity:.92}
+.baris-dua .langsung{flex:1;position:relative}
+.baris-dua .langsung img{width:100%;height:100%;object-fit:cover;display:block}
+.baris-dua .jahitan{position:absolute;left:104px;top:0;width:12px;height:100%;fill:none;stroke:var(--merah);stroke-width:2.6;stroke-linecap:round}
+.baris-dua .label{position:absolute;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(27,22,20,.72);font:700 11.5px Nunito}
+.baris-dua .intip .label{left:8px}
+.baris-dua .langsung .label{right:8px}
+.baris-dua .hitung{font-size:76px}
+.kemajuan{display:flex;gap:14px;align-items:center;justify-content:center;flex:1}
+.kemajuan .grid{position:relative;display:grid;grid-template-columns:repeat(2,46px);gap:4px;background:var(--paper);padding:5px;border-radius:4px}
+.kemajuan .grid::after{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:2px;margin-left:-1px;background:var(--merah)}
+.kemajuan .grid span{height:34px;border-radius:2px;background:#3D3431 center/cover}
+.kemajuan .grid span.kini{outline:2px solid #F6EEE6;outline-offset:1px}
+.kemajuan p{margin:0;font-size:13px;line-height:1.4;color:rgba(246,238,230,.75);max-width:15ch}
+
+/* ---------- siapa di mana ---------- */
+.sisi{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.sisi .benang-tengah{position:absolute;left:50%;top:-6px;bottom:-6px;width:12px;margin-left:-6px;fill:none;stroke:var(--merah);stroke-width:2.4;stroke-linecap:round;pointer-events:none}
+.kol{background:var(--kartu);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.kol label{font:700 12px Nunito;color:var(--redup)}
+.kol .isian{border:1.5px solid var(--garis);border-radius:12px;padding:8px 10px;font:700 17px/1.2 Nunito}
+.kol .isian.kota{font:600 14px/1.2 Nunito}
+.tukar{position:relative;z-index:1;align-self:center;margin:-2px auto 0;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--kartu);font:700 13px Nunito}
+.tukar svg{width:18px;height:18px}
+.denah{display:flex;gap:12px;align-items:center}
+.denah .mini-dua{position:relative;display:grid;grid-template-columns:repeat(2,28px);gap:3px;padding:4px;background:var(--paper);border:1px solid var(--garis);border-radius:4px}
+.denah .mini-dua span{height:20px;border-radius:2px;background:#D8CCC0}
+.denah .mini-dua span:nth-child(odd){background:#BBAA9B}
+.denah .mini-dua::after{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:1.5px;margin-left:-.75px;background:var(--merah)}
+.denah p{margin:0;font-size:13.5px;line-height:1.4;color:#4F4540}
+
+/* ---------- ruang (beda HP) ---------- */
+.kode{text-align:center}
+.kode label{font:700 13px Nunito;color:var(--redup)}
+.kode strong{display:block;font:800 40px/1.1 Nunito;letter-spacing:.06em;margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.kode span{display:block;font-size:12.5px;color:var(--redup)}
+.hadir li{display:flex;align-items:center;gap:10px;padding:9px 0}
+.hadir li + li{border-top:1px solid var(--garis)}
+.ava{width:36px;height:36px;border-radius:50%;flex:none;background:var(--tekan) center/cover;display:grid;place-items:center;font:800 14px Nunito}
+.hadir b{display:block;font:700 15px/1.2 Nunito}
+.hadir small{display:block;font-size:12.5px;color:var(--redup)}
+.status{margin-left:auto;font:700 12px Nunito;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.status.siap{background:var(--teks);color:#fff}
+.status.tunggu{background:var(--tekan);color:var(--redup)}
+.ket-saklar{margin:-2px 0 0;font-size:13px;line-height:1.4;color:var(--redup)}
+.dorong{margin-top:auto}
+
+/* ---------- hias ---------- */
+.pratinjau{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.pratinjau small{font-size:12.5px;color:var(--redup)}
+.pratinjau .strip{box-shadow:0 8px 22px rgba(42,35,32,.16)}
+.baki{display:flex;gap:12px;padding:12px 12px 10px;overflow:hidden}
+.baki figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 11.5px Nunito;color:var(--redup)}
+.baki figure.aktif{color:var(--teks)}
+.baki figure.aktif .strip{outline:2.5px solid var(--teks);outline-offset:3px}
+
+/* ---------- hasil ---------- */
+.hasil h1{margin:6px 0 0;font:800 24px/1.2 Nunito;text-align:center}
+.hasil .tampil{flex:1;display:flex;align-items:center;justify-content:center}
+.hasil .tampil .strip{box-shadow:0 10px 26px rgba(42,35,32,.18)}
+.berkembang .ft:nth-child(1) img{filter:grayscale(1) sepia(.55) brightness(1.75) contrast(.32)}
+.berkembang .ft:nth-child(2) img{filter:grayscale(1) sepia(.4) brightness(1.4) contrast(.55)}
+.berkembang .ft:nth-child(3) img{filter:grayscale(1) sepia(.15) brightness(1.12) contrast(.88)}
+.aksi{display:flex;flex-direction:column;gap:10px}
+.aksi .kecil{display:flex;justify-content:space-between;padding:2px 6px 0;font:700 14px Nunito}
+.aksi .kecil button{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+
+/* benang merah di strip berdua: satu simpul yang mengikat dua nama, celah di antara foto dibiarkan bersih */
+.strip .ikat{display:inline-block;vertical-align:middle;overflow:visible;margin:0 .15em}
+.kembar .ikat{position:absolute;overflow:visible;pointer-events:none}
+
+@media (max-width:440px){
+  .papan-mockup{padding:28px 16px 48px}
+  .alur figure{width:100%}
+  .hp{width:100%;max-width:360px;margin-inline:auto}
+}
+/* ---------- strip (komponen yang sama dipakai semua tema) ---------- */
+.strip{--w:150px;width:var(--w);height:calc(var(--w) * 3);flex:none;position:relative;display:flex;flex-direction:column;gap:calc(var(--w) * .045);padding:calc(var(--w) * .07) calc(var(--w) * .07) 0}
+.strip .ft{position:relative;flex:none;aspect-ratio:4/3;min-height:0}
+.strip .ft img{width:100%;height:100%;object-fit:cover;display:block}
+.strip .kaki{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center}
+/* berdua: dua kolom, kiri orang pertama, kanan orang kedua */
+.strip.dua{width:calc(var(--w) * 2);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--w) * .045);align-content:start}
+.strip.dua .kaki{grid-column:1/-1}
+
+/* Klasik */
+.t-klasik{background:var(--paper);box-shadow:0 0 0 1px rgba(34,48,42,.07)}
+.t-klasik img{filter:grayscale(1) contrast(1.12) brightness(1.02)}
+.t-klasik .cap{font:400 calc(var(--w) * .115)/1 VT323;color:#D0612C;letter-spacing:.05em;white-space:pre}
+
+/* Klise 35mm */
+.t-klise{background:#241E19;padding-left:calc(var(--w) * .18);padding-right:calc(var(--w) * .18)}
+.t-klise::before,.t-klise::after{content:"";position:absolute;top:0;bottom:0;width:calc(var(--w) * .075);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16'%3E%3Crect x='1.5' y='4' width='7' height='8' rx='1.6' fill='%23EDE6DA'/%3E%3C/svg%3E") center top/100% auto repeat-y}
+.t-klise::before{left:calc(var(--w) * .05)}
+.t-klise::after{right:calc(var(--w) * .05)}
+.t-klise img{filter:sepia(.2) saturate(1.25) contrast(1.05)}
+.t-klise .cap{font:400 calc(var(--w) * .085)/1 VT323;color:#E39A3B;letter-spacing:.04em;white-space:pre}
+
+/* Kraft */
+.t-kraft{background:#C59F73 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.t-kraft .ft{background:#FFFDF8;padding:calc(var(--w) * .03)}
+.t-kraft .ft:nth-child(odd){transform:rotate(-1.8deg)}
+.t-kraft .ft:nth-child(even){transform:rotate(1.4deg)}
+.t-kraft .ft:nth-child(1)::after,.t-kraft .ft:nth-child(3)::after{content:"";position:absolute;top:calc(var(--w) * -.045);left:36%;width:30%;height:calc(var(--w) * .085);background:rgba(240,207,98,.82);transform:rotate(-5deg)}
+.t-kraft.dua .ft:nth-child(3)::after{display:none}
+.t-kraft.dua .ft:nth-child(4)::after{content:"";position:absolute;top:calc(var(--w) * -.045);left:36%;width:30%;height:calc(var(--w) * .085);background:rgba(240,207,98,.82);transform:rotate(4deg)}
+.t-kraft .cap{font:600 calc(var(--w) * .15)/1 Caveat;color:#3A2716}
+
+/* Wastra (kawung) */
+.t-wastra{padding-left:calc(var(--w) * .17);padding-right:calc(var(--w) * .17);background:#F0E3C9}
+.t-wastra::before,.t-wastra::after{content:"";position:absolute;top:0;bottom:0;width:calc(var(--w) * .12);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='%236B4226'%3E%3Cellipse cx='5' cy='5' rx='4.6' ry='2.5' transform='rotate(45 5 5)'/%3E%3Cellipse cx='15' cy='5' rx='4.6' ry='2.5' transform='rotate(-45 15 5)'/%3E%3Cellipse cx='5' cy='15' rx='4.6' ry='2.5' transform='rotate(-45 5 15)'/%3E%3Cellipse cx='15' cy='15' rx='4.6' ry='2.5' transform='rotate(45 15 15)'/%3E%3C/g%3E%3Cg fill='%23F0E3C9'%3E%3Ccircle cx='5' cy='5' r='.9'/%3E%3Ccircle cx='15' cy='5' r='.9'/%3E%3Ccircle cx='5' cy='15' r='.9'/%3E%3Ccircle cx='15' cy='15' r='.9'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(var(--w) * .13) repeat}
+.t-wastra::before{left:0}
+.t-wastra::after{right:0}
+.t-wastra .ft{outline:1px solid #6B4226;outline-offset:calc(var(--w) * .014)}
+.t-wastra img{filter:sepia(.28) saturate(.9)}
+.t-wastra .cap{font:700 calc(var(--w) * .075)/1.25 Figtree;color:#6B4226}
+
+/* Karcis */
+.t-karcis{background:#FBF3EA;box-shadow:0 0 0 1px rgba(59,31,26,.07)}
+.t-karcis .ft{padding:calc(var(--w) * .03) calc(var(--w) * .03) calc(var(--w) * .03) calc(var(--w) * .16);border-radius:3px;background:radial-gradient(circle at 0 50%,#FBF3EA calc(var(--w) * .035),transparent calc(var(--w) * .037)),radial-gradient(circle at 100% 50%,#FBF3EA calc(var(--w) * .035),transparent calc(var(--w) * .037)),#EE9C80}
+.t-karcis .ft::before{content:"";position:absolute;left:calc(var(--w) * .13);top:8%;bottom:8%;border-left:1.5px dashed rgba(59,31,26,.5)}
+.t-karcis .sobek{position:absolute;left:0;top:0;bottom:0;width:calc(var(--w) * .13);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font:400 calc(var(--w) * .075)/1 VT323;color:#3B1F1A}
+.t-karcis .cap{font:400 calc(var(--w) * .085)/1.1 Bungee;color:#3B1F1A}
+
+/* Merdeka (musiman) */
+.t-merdeka{background:#fff;padding-top:calc(var(--w) * .16);box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.t-merdeka::before{content:"";position:absolute;left:0;right:0;top:calc(var(--w) * .035);height:calc(var(--w) * .085);border-top:1.5px solid #7A1218;background:conic-gradient(from -45deg at 50% 100%,#D7262E 90deg,transparent 0) 0 0/calc(var(--w) * .17) 100% repeat-x}
+.t-merdeka .ft{border:calc(var(--w) * .018) solid #D7262E}
+.t-merdeka .cap{font:400 calc(var(--w) * .11)/1 Bungee;color:#D7262E}
+
+/* Gim jadul */
+.t-gim{background:#9BBC0F}
+.t-gim .ft{border:calc(var(--w) * .025) solid #0F380F}
+.t-gim img{filter:url(#gim4)}
+.t-gim .cap{font:400 calc(var(--w) * .105)/1 VT323;color:#0F380F;white-space:pre}
+
+/* ---------- bentuk lain ---------- */
+.l-tiga .ft{aspect-ratio:1/1}
+.l-kotak{width:220px;height:330px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:8px;padding:12px 12px 0}
+.l-kotak .ft{aspect-ratio:3/4}
+.l-kotak .kaki{grid-column:1/-1}
+.l-polaroid{width:210px;height:258px;padding:12px 12px 0}
+.l-polaroid .ft{aspect-ratio:1/1}
+.l-polaroid img{filter:none!important}
+.l-polaroid .cap{font:600 26px/1 Caveat;color:var(--ink)}
+
+/* dua strip klise berdampingan + garis gunting */
+.kembar{display:flex;position:relative;gap:14px}
+
+.baris-tema{display:flex;gap:38px;flex-wrap:wrap;align-items:flex-start}
+.baris-tema figure{margin:0;width:150px}
+.baris-tema.lebar figure{width:auto;max-width:320px}
+.baris-tema figcaption{margin-top:12px;font-size:13.5px;line-height:1.4;color:#4F4540;max-width:36ch}
+.baris-tema figcaption b{display:block;font-size:15px;color:var(--ink)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="gim4" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="discrete" tableValues=".059 .188 .545 .608"/>
+      <feFuncG type="discrete" tableValues=".22 .384 .675 .737"/>
+      <feFuncB type="discrete" tableValues=".059 .188 .059 .059"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+
+<main class="papan-mockup">
+  <header>
+    <h1>Akai Ito, mockup v3</h1>
+    <p>Tampilannya sekarang seperti aplikasi sehari-hari: latar hangat, kartu putih, dan satu warna merah. Merah itu benang merah dari nama Akai Ito (赤い糸), jadi hanya dipakai di tombol yang bisa ditekan dan di benang yang menyambung kalian berdua. Foto contoh dibuat dengan Gemini, nanti diganti hasil kamera.</p>
+  </header>
+
+  <!-- ================= BERDUA ================= -->
+  <section>
+    <h2>Mode berdua</h2>
+    <p>Strip dua kolom: kiri untuk satu orang, kanan untuk pasangannya (bisa ditukar). Pilih 4, 6, atau 8 foto, jadi masing-masing 2, 3, atau 4 pose. Tiap baris punya ide pose berpasangan, jadi gerakan di kiri dan kanan nyambung di benang merah di tengah, misalnya setengah hati yang jadi satu hati.</p>
+    <div class="alur">
+
+      <figure>
+        <div class="hp"><div class="layar pakai-bar">
+          <div class="atas-app"><b>Akai Ito</b><span class="pasangan"><span style="background-image:url(img/kiri-3.jpg)"></span><span style="background-image:url(img/kanan-3.jpg)"></span></span></div>
+          <div class="sapa"><h1>Hai, Ayu &amp; Bima</h1></div>
+          <div class="saklar"><button class="aktif">Berdua</button><button>Sendiri</button></div>
+          <section class="kartu"><h2>Mau foto berapa?</h2>
+            <div class="ubin-baris"><button class="ubin" aria-label="4 foto, 2 per orang">4<span class="mini-pola"><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button><button class="ubin aktif" aria-label="6 foto, 3 per orang">6<span class="mini-pola"><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button><button class="ubin" aria-label="8 foto, 4 per orang">8<span class="mini-pola"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 6 40" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M3 0 C 1 10, 5 20, 3 30 S 1 38, 3 40"/></svg></span></button></div>
+          </section>
+          <section class="kartu"><h2>Fotonya gimana?</h2>
+            <div class="pilihan">
+              <button class="aktif"><i></i><span><b>Satu HP, gantian</b><span>Ayu dulu, lalu HP dikasih ke Bima</span></span></button>
+              <button><i></i><span><b>Beda HP</b><span>Kirim kode ke Bima lewat WhatsApp</span></span></button>
+            </div>
+          </section>
+          <section class="kartu"><div class="tpl"><div class="mini"><i data-dua="kraft" data-w="22" data-baris="3" data-h="3.1" data-kaki=" "></i></div><span><b>Kraft</b><small>Terakhir kalian pakai</small></span><button class="ganti">Ganti</button></div></section>
+          <button class="tombol dorong" style="margin-bottom:12px">Mulai foto berdua</button>
+          <nav class="bar"><button class="aktif"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Beranda</button><button><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Template</button><button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>Hasil</button><button><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Atur</button></nav>
+        </div></div>
+        <figcaption><b>A. Beranda, mode Berdua</b>Pilih 4, 6, atau 8 foto dan cara fotonya. Bentuknya selalu dua kolom.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="layar">
+          <div class="kepala">
+            <button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
+            <b>Siapa di mana?</b>
+            <span class="kosong"></span>
+          </div>
+          <div class="sisi">
+            <div class="kol"><label>Kolom kiri</label><div class="isian">Ayu</div><label>Kota</label><div class="isian kota">Jakarta</div></div>
+            <div class="kol"><label>Kolom kanan</label><div class="isian">Bima</div><label>Kota</label><div class="isian kota">Kudus</div></div>
+            <svg class="benang-tengah" viewBox="0 0 12 200" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 0 C 2 40, 10 70, 6 100 S 2 165, 6 200"/></svg>
+          </div>
+          <button class="tukar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13l-3-3M17 13H4l3 3"/></svg>Tukar kiri dan kanan</button>
+          <section class="kartu"><div class="denah"><div class="mini-dua"><span></span><span></span><span></span><span></span><span></span><span></span></div><p>Ayu mengisi kolom kiri, Bima kolom kanan. Nama kota dipakai untuk jarak dan jam di template.</p></div></section>
+          <button class="tombol dorong">Mulai, Ayu dulu</button>
+        </div></div>
+        <figcaption><b>B. Siapa di mana</b>Nama dan kota tiap kolom (default dari Atur), bisa ditukar dengan satu tombol. Benang merah memisahkan dan menyambung dua kolom.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="kamera-layar">
+          <div class="atas">
+            <div class="giliran"><b>Giliran Bima</b><span>Foto 1 dari 3</span></div>
+            <button class="bulat" aria-label="Batal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
+          <div class="kartu-pose"><b>Setengah hati</b><span>Bikin setengah hati dengan dua tangan, tempelkan ke benang merah biar nyambung sama punya Ayu.</span></div>
+          <div class="baris-dua">
+            <div class="intip"><img src="img/kiri-1.jpg" alt=""><span class="label">Ayu</span></div>
+            <div class="langsung"><img src="img/kanan-1.jpg" alt=""><span class="label">Kamu</span><div class="hitung">3</div></div>
+            <svg class="jahitan" viewBox="0 0 12 205" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 0 C 2 35, 10 70, 6 102 S 2 170, 6 205"/></svg>
+          </div>
+          <div class="kemajuan">
+            <div class="grid">
+              <span style="background-image:url(img/kiri-1.jpg)"></span><span class="kini"></span>
+              <span style="background-image:url(img/kiri-2.jpg)"></span><span></span>
+              <span style="background-image:url(img/kiri-3.jpg)"></span><span></span>
+            </div>
+            <p>Kolom Ayu sudah penuh. Tinggal kolom Bima.</p>
+          </div>
+          <div class="kontrol">
+            <span style="width:40px"></span>
+            <button class="rana" aria-label="Jepret sekarang"></button>
+            <button class="bulat" aria-label="Balik kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+          </div>
+        </div></div>
+        <figcaption><b>C. Kamera, giliran kedua</b>Foto pasangan di baris yang sama nempel di kiri kamera. Benang merah di tengah jadi patokan biar tangan bisa disambung pas.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="layar">
+          <div class="kepala">
+            <button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
+            <b>Beda HP</b>
+            <span class="kosong"></span>
+          </div>
+          <section class="kartu kode"><label>Kode ruang kalian</label><strong>KX7 42</strong><span>Hilang sendiri setelah strip jadi</span></section>
+          <button class="tombol-garis">Kirim kode lewat WhatsApp</button>
+          <section class="kartu" style="padding-block:4px">
+            <ul class="hadir">
+              <li><span class="ava" style="background-image:url(img/kiri-3.jpg)"></span><span><b>Ayu (kamu)</b><small>Kolom kiri, Jakarta</small></span><span class="status siap">Siap</span></li>
+              <li><span class="ava">B</span><span><b>Bima</b><small>Kolom kanan, Kudus</small></span><span class="status tunggu">Belum masuk</span></li>
+            </ul>
+          </section>
+          <div class="saklar"><button class="aktif">Serentak</button><button>Gantian</button></div>
+          <p class="ket-saklar">Hitung mundurnya jalan bareng di dua HP. Tiap habis jepret, foto pasangan langsung muncul.</p>
+          <button class="tombol mati dorong" disabled>Mulai bareng</button>
+          <p class="catatan">Tunggu Bima masuk dulu</p>
+        </div></div>
+        <figcaption><b>D. Beda HP</b>Satu orang membuat ruang lalu mengirim kodenya. Serentak: pose di detik yang sama. Gantian: pasangan menyusul kapan saja. Tombol mulai baru merah setelah dua-duanya masuk.</figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>Hasil berdua</h2>
+    <p>Kiri selalu orang pertama, kanan pasangannya. Versi 8 foto sama dengan dua strip yang ditempel; kalau dicetak 4R tinggal digunting di tengah, masing-masing pegang satu strip.</p>
+    <div class="baris-tema lebar">
+      <figure><i data-dua="kraft" data-w="150" data-baris="2" data-h="2" data-kaki="Ayu &amp; Bima"></i><figcaption><b>4 foto, tema Kraft</b>Kotak 1200×1200 px, enak buat Instagram</figcaption></figure>
+      <figure><i data-dua="wastra" data-w="150" data-baris="3" data-h="3" data-rasio="1/1" data-kaki="Ayu &amp; Bima&lt;br&gt;6 Desember 2026"></i><figcaption><b>6 foto, tema Wastra</b>4R, 1200×1800 px</figcaption></figure>
+      <figure>
+        <div class="kembar"><i data-strip="klise" data-w="150" data-foto="kiri" data-kaki="AYU  ▸ 1–4"></i><i data-strip="klise" data-w="150" data-foto="kanan" data-kaki="BIMA ▸ 1–4"></i></div>
+        <figcaption><b>8 foto, tema Klise</b>4R, 1200×1800 px. Dua strip film, nama keduanya diikat benang merah di bawah. Versi cetaknya tinggal digunting di tengah.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ================= SENDIRI ================= -->
+  <section>
+    <h2>Alur sendiri</h2>
+    <p>Pilih bentuk, foto, hias, lalu simpan. Di tiap layar cuma ada satu tombol merah, yaitu langkah berikutnya. Layar kamera dan hias dipakai juga di mode berdua.</p>
+    <div class="alur">
+
+      <figure>
+        <div class="hp"><div class="layar pakai-bar">
+          <div class="atas-app"><b>Akai Ito</b><span class="pasangan"><span style="background-image:url(img/kiri-3.jpg)"></span></span></div>
+          <div class="sapa"><h1>Hai, Ayu</h1></div>
+          <div class="saklar"><button>Berdua</button><button class="aktif">Sendiri</button></div>
+          <section class="kartu"><h2>Mau bentuk apa?</h2>
+            <div class="ubin-baris empat">
+              <button class="ubin ket aktif"><svg viewBox="0 0 16 40" fill="none" stroke="#2A2320" stroke-width="1.5"><rect x="1" y="1" width="14" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3" y="3.5" width="10" height="7"/><rect x="3" y="12" width="10" height="7"/><rect x="3" y="20.5" width="10" height="7"/><rect x="3" y="29" width="10" height="7"/></g></svg>Strip 4</button>
+              <button class="ubin ket"><svg viewBox="0 0 28 40" fill="none" stroke="#2A2320" stroke-width="1.5"><rect x="1" y="1" width="26" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3.5" y="3.5" width="9.5" height="13"/><rect x="15" y="3.5" width="9.5" height="13"/><rect x="3.5" y="18.5" width="9.5" height="13"/><rect x="15" y="18.5" width="9.5" height="13"/></g></svg>Kotak</button>
+              <button class="ubin ket"><svg viewBox="0 0 16 40" fill="none" stroke="#2A2320" stroke-width="1.5"><rect x="1" y="1" width="14" height="38" rx="1"/><g class="isi" fill="#2A2320" stroke="none"><rect x="3" y="3.5" width="10" height="10"/><rect x="3" y="15.5" width="10" height="10"/><rect x="3" y="27.5" width="10" height="10"/></g></svg>Strip 3</button>
+              <button class="ubin ket"><svg viewBox="0 0 28 34" fill="none" stroke="#2A2320" stroke-width="1.5"><rect x="1" y="1" width="26" height="32" rx="1"/><rect class="isi" x="4" y="4" width="20" height="20" fill="#2A2320" stroke="none"/></svg>Polaroid</button>
+            </div>
+          </section>
+          <section class="kartu"><div class="tpl"><div class="mini"><i data-strip="kraft" data-w="26"></i></div><span><b>Kraft</b><small>Terakhir kamu pakai</small></span><button class="ganti">Ganti</button></div></section>
+          <button class="tombol dorong">Mulai foto</button>
+          <p class="catatan">4 foto, hitung mundur 3 detik</p>
+          <nav class="bar"><button class="aktif"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Beranda</button><button><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Template</button><button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>Hasil</button><button><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Atur</button></nav>
+        </div></div>
+        <figcaption><b>1. Beranda</b>Pilih Berdua atau Sendiri, pilih bentuk, lalu tekan tombol merah. Template terakhir langsung terpasang, bisa diganti.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="kamera-layar">
+          <div class="atas">
+            <button class="bulat" aria-label="Batal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <b>Foto 2 dari 4</b>
+            <button class="bulat" aria-label="Balik kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+          </div>
+          <svg class="benang-maju" viewBox="0 0 316 24" aria-hidden="true"><path class="jalur" d="M0 12 Q 39.5 4 79 12 T 158 12 T 237 12 T 316 12"/><path class="lewat" pathLength="316" stroke-dasharray="112 400" d="M0 12 Q 39.5 4 79 12 T 158 12 T 237 12 T 316 12"/><path class="simpul" d="M31 9 c4 -9 16 -9 15 0 s -12 7 -11 0 9 -6 13 0"/><path class="ujung" d="M111 15.5 c 4 1, 7 -2, 5 -5 s -5 0 -3 3"/></svg>
+          <div class="kamera">
+            <img src="img/kiri-2.jpg" alt="">
+            <div class="bingkai-foto"></div>
+            <div class="ide-pose">Coba: tos ke arah kamera</div>
+            <div class="hitung">2</div>
+          </div>
+          <div class="kontrol">
+            <span style="width:40px"></span>
+            <button class="rana" aria-label="Jepret sekarang"></button>
+            <span style="width:40px"></span>
+          </div>
+          <p class="ket">Jepret otomatis, atau tekan tombol merah</p>
+        </div></div>
+        <figcaption><b>2. Kamera</b>Kotak terang adalah bagian yang masuk strip. Benang di atas dapat satu simpul tiap foto selesai. Layar berkedip putih saat jepret.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="layar">
+          <div class="kepala">
+            <button><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>Ulang</button>
+            <b>Hias strip</b>
+            <span class="kosong"></span>
+          </div>
+          <div class="pratinjau">
+            <i data-strip="kraft" data-w="112"></i>
+            <small>Ketuk satu foto untuk mengulang pose itu saja</small>
+          </div>
+          <div class="saklar"><button>Filter</button><button class="aktif">Tema</button><button>Tulisan</button></div>
+          <section class="kartu" style="padding:0">
+            <div class="baki">
+              <figure><i data-strip="klasik" data-w="34"></i>Klasik</figure>
+              <figure><i data-strip="klise" data-w="34"></i>Klise</figure>
+              <figure class="aktif"><i data-strip="kraft" data-w="34"></i>Kraft</figure>
+              <figure><i data-strip="wastra" data-w="34"></i>Wastra</figure>
+              <figure><i data-strip="karcis" data-w="34"></i>Karcis</figure>
+              <figure><i data-strip="gim" data-w="34"></i>Gim</figure>
+            </div>
+          </section>
+          <button class="tombol dorong">Simpan strip</button>
+        </div></div>
+        <figcaption><b>3. Hias</b>Tema bisa diganti setelah foto diambil dan hasilnya langsung kelihatan. Tulisan di kaki strip bisa diubah.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="hp"><div class="layar hasil">
+          <h1>Stripnya jadi</h1>
+          <div class="tampil"><i data-strip="klasik" data-w="146" data-cls="berkembang"></i></div>
+          <div class="aksi">
+            <button class="tombol">Simpan ke galeri</button>
+            <button class="tombol-garis">Kirim ke WhatsApp</button>
+            <div class="kecil"><button>Simpan versi cetak 4R</button><button>Foto lagi</button></div>
+          </div>
+        </div></div>
+        <figcaption><b>4. Hasil</b>Strip naik dari bawah layar sambil fotonya muncul pelan seperti kertas foto, sekitar 2 detik. Ini satu-satunya animasi besar.</figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <!-- ================= TEMA & BENTUK ================= -->
+  <section>
+    <h2>Tema strip</h2>
+    <p>Tujuh tema awal (14 template baru ada di tema.html). Tema hanya mengatur tampilan strip: latar, bingkai, filter, tulisan. Posisi foto diatur oleh bentuk, jadi satu tema bisa dipakai di semua bentuk, termasuk berdua.</p>
+    <div class="baris-tema" id="semua-tema"></div>
+  </section>
+
+  <section>
+    <h2>Bentuk sendiri</h2>
+    <p>Ukuran cetak 300 dpi. Strip 2×6 inci bisa digabung dua-dua jadi satu lembar 4R, tinggal cetak di tempat cuci foto lalu digunting.</p>
+    <div class="baris-tema lebar">
+      <figure><i data-strip="klasik" data-w="110"></i><figcaption><b>Strip 4</b>2×6 inci, 600×1800 px</figcaption></figure>
+      <figure><i data-strip="klasik" data-w="110" data-cls="l-kotak"></i><figcaption><b>Kotak 2×2</b>4R, 1200×1800 px</figcaption></figure>
+      <figure><i data-strip="klasik" data-w="110" data-n="3" data-cls="l-tiga"></i><figcaption><b>Strip 3</b>2×6 inci, foto lebih besar</figcaption></figure>
+      <figure><i data-strip="klasik" data-w="110" data-n="1" data-cls="l-polaroid" data-kaki="sore di taman"></i><figcaption><b>Polaroid</b>Satu foto, tulisan di bawah</figcaption></figure>
+    </div>
+  </section>
+</main>
+
+<script>
+const FOTO = {
+  kiri:  ['img/kiri-1.jpg','img/kiri-2.jpg','img/kiri-3.jpg','img/kiri-4.jpg'],
+  kanan: ['img/kanan-1.jpg','img/kanan-2.jpg','img/kanan-3.jpg','img/kanan-4.jpg'],
+};
+const TEMA = {
+  klasik: {nama:'Klasik', ket:'Hitam putih dengan cap tanggal oranye, seperti bilik foto lama.', kaki:'06 12 26  21.14'},
+  klise:  {nama:'Klise 35 mm', ket:'Klise film, lubang di kiri kanan, warna agak hangat.', kaki:'400  ▸12A'},
+  kraft:  {nama:'Kraft', ket:'Kertas cokelat, foto berbingkai putih ditempel selotip, tulisan tangan.', kaki:'sore di taman'},
+  wastra: {nama:'Wastra', ket:'Pinggiran motif kawung warna sogan.', kaki:'Akai Ito<br>6 Desember 2026'},
+  karcis: {nama:'Karcis', ket:'Tiap foto jadi karcis bernomor dengan sobekan.', kaki:'Karcis masuk', ft:i=>`<b class="sobek">No. ${String(412+i).padStart(4,'0')}</b>`},
+  merdeka:{nama:'Merdeka', ket:'Tema musiman 17 Agustus. Tahun Baru, Lebaran, wisuda menyusul.', kaki:'Merdeka!'},
+  gim:    {nama:'Gim jadul', ket:'Empat warna hijau, seperti layar konsol genggam lama.', kaki:'SKOR 4/4  ♥♥♥'},
+};
+const ft = (t, src, i) => `<div class="ft"><img src="${src}" alt="">${TEMA[t].ft ? TEMA[t].ft(i) : ''}</div>`;
+function strip(t, w, {n=4, cls='', kaki, foto='kiri'}={}) {
+  const isi = FOTO[foto].slice(0, n).map((s, i) => ft(t, s, i)).join('');
+  return `<div class="strip t-${t} ${cls}" style="--w:${w}px">${isi}<div class="kaki"><span class="cap">${kaki ?? TEMA[t].kaki}</span></div></div>`;
+}
+/* benang merah: benang pendek dengan satu simpul di tengah, mengikat dua nama */
+const simpul = (c, y) => `<path d="M${c-5} ${y} c 0 -7.5 10 -8.5 11.5 -2.5 s -5 6 -10 3.5"/><path d="M${c-1} ${y+2.5} q -2 3.5 -5 5 M${c+2.5} ${y+2.5} q 2 3 5 4.5"/>`;
+const ikat = (w, h=22) => { const c=w/2, y=h/2; return `<svg class="ikat" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="#D63A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 ${y} C ${w*.22} ${y+4}, ${c-13} ${y+4}, ${c-5} ${y}"/><path d="M${c+4} ${y} C ${c+13} ${y+4}, ${w*.78} ${y+4}, ${w-1} ${y}"/>${simpul(c,y)}</svg>`; };
+function dua(t, w, {baris, h, rasio='4/3', kaki}) {
+  let isi = '';
+  for (let r = 0; r < baris; r++) isi += ft(t, FOTO.kiri[r], r*2) + ft(t, FOTO.kanan[r], r*2+1);
+  const gaya = `--w:${w}px;height:calc(var(--w) * ${h});grid-template-rows:repeat(${baris},auto) 1fr`;
+  const cap = (kaki ?? TEMA[t].kaki).replace(' & ', ikat(Math.round(w * .28)));
+  return `<div class="strip dua t-${t}" style="${gaya}">${isi.replaceAll('class="ft"', `class="ft" style="aspect-ratio:${rasio}"`)}<div class="kaki"><span class="cap">${cap}</span></div></div>`;
+}
+document.getElementById('semua-tema').innerHTML = Object.keys(TEMA).map(t =>
+  `<figure>${strip(t,150)}<figcaption><b>${TEMA[t].nama}</b>${TEMA[t].ket}</figcaption></figure>`).join('');
+document.querySelectorAll('i[data-strip]').forEach(el => {
+  const d = el.dataset;
+  el.outerHTML = strip(d.strip, +d.w, {n: d.n ? +d.n : 4, cls: d.cls || '', kaki: d.kaki, foto: d.foto || 'kiri'});
+});
+document.querySelectorAll('i[data-dua]').forEach(el => {
+  const d = el.dataset;
+  el.outerHTML = dua(d.dua, +d.w, {baris: +d.baris, h: +d.h, rasio: d.rasio, kaki: d.kaki});
+});
+/* dua strip terpisah: benangnya mengikat nama di bawah strip kiri dan kanan */
+document.fonts.ready.then(() => document.querySelectorAll('.kembar').forEach(k => {
+  const [a, b] = k.querySelectorAll('.cap');
+  const kr = k.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  const w = Math.round(rb.left - ra.right - 8), top = (ra.top + ra.bottom) / 2 - kr.top - 11;
+  k.insertAdjacentHTML('beforeend', ikat(w).replace('class="ikat"', `class="ikat" style="left:${ra.right - kr.left + 4}px;top:${top}px"`));
+}));
+</script>
+</body>
+</html>

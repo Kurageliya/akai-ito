@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Template frame v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Serif+Display:ital@0;1&family=Figtree:wght@400;500;600;700;800&family=Gaegu:wght@400;700&family=Old+Standard+TT&family=Oswald:wght@500;600&family=Pinyon+Script&family=Press+Start+2P&family=UnifrakturMaguntia&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E6E7E3;color:#22302A;font:400 15px/1.5 Figtree,system-ui,sans-serif}
+.papan{max-width:1600px;margin:0 auto;padding:40px 32px 64px}
+.papan > header{max-width:76ch}
+.papan h1{font:800 32px/1.1 Figtree;margin:0 0 8px}
+.papan > header p{margin:0 0 6px;color:#4A5751}
+.papan section{margin-top:48px}
+.papan h2{font:700 20px/1.2 Figtree;margin:0 0 4px}
+.papan section > p{margin:0 0 20px;max-width:80ch;color:#4A5751}
+.baris{display:flex;flex-wrap:wrap;gap:36px 30px;align-items:flex-start}
+.baris figure{margin:0;width:320px}
+.baris figcaption{margin-top:12px;font-size:13.5px;line-height:1.45;color:#3D4A44}
+.baris figcaption b{display:block;font-size:15px;color:#22302A}
+.baris figcaption em{display:block;font-style:normal;color:#6A776F;margin-top:3px;font-size:12.5px}
+
+/* ===== dasar template: 320×480 = 4R (1200×1800) skala 1:3,75 ===== */
+.t2{width:320px;height:480px;position:relative;overflow:hidden;flex:none}
+.grid2{display:grid;grid-template-columns:repeat(2,var(--cw));gap:var(--gy,6px) var(--gx,8px);justify-content:center}
+.kolom{display:flex;flex-direction:column;gap:var(--gy,6px)}
+.sel{width:var(--cw);aspect-ratio:4/3;position:relative;min-height:0;flex:none}
+.sel img{width:100%;height:100%;object-fit:cover;display:block}
+/* benang merah: satu benang bersimpul yang mengikat dua nama, dua kota, atau dua benda.
+   Celah tengah di antara foto dibiarkan bersih. */
+.ikat{display:inline-block;vertical-align:middle;overflow:visible;margin:0 3px}
+
+/* ===== 1. Pos udara ===== */
+.pos{background:repeating-linear-gradient(135deg,#C8362F 0 12px,#FBF8F1 12px 18px,#2B4C8C 18px 30px,#FBF8F1 30px 36px);--cw:112px;--gx:12px;--gy:6px}
+.pos .isi{position:absolute;inset:9px;background:#FBF8F1;display:flex;flex-direction:column;align-items:center;padding:8px 12px 8px}
+.pos .atas{width:100%;height:58px;position:relative;flex:none}
+.pos .via{font:700 15px/1 'Courier Prime';color:#2B4C8C;margin-top:8px}
+.pos .via small{display:block;font:italic 400 11px 'Courier Prime';margin-top:4px;color:#C8362F}
+.pos .perangko{position:absolute;right:0;top:0;z-index:1}
+.pos .cap-pos{position:absolute;z-index:2;right:34px;top:10px;transform:rotate(-12deg);opacity:.85}
+.pos .sel{border:3px solid #fff;box-shadow:0 0 0 1px #DCD3C1}
+.pos .bawah{width:100%;margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font:400 10.5px/1.6 'Courier Prime';color:#2A2A2A}
+.pos .alamat{display:flex;align-items:flex-end}
+.pos .alamat small{display:block;font:italic 400 9px/1.3 'Courier Prime';color:#6E6A60}
+.pos .alamat span{display:block;border-bottom:1px solid #B9AE98;padding-right:2px}
+.pos .alamat .ikat{margin:0 2px -2px}
+.pos .kilat{border:2px solid #C8362F;color:#C8362F;font:700 9.5px/1.15 'Courier Prime';padding:3px 6px;transform:rotate(-7deg);text-align:center;margin-bottom:4px}
+
+/* ===== 2. Peta jarak ===== */
+.peta{background:#EFE7D4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cg fill='none' stroke='%23DCCFB2' stroke-width='1'%3E%3Cpath d='M-10 20 C 30 0, 60 45, 100 22 S 150 5, 170 25'/%3E%3Cpath d='M-10 50 C 30 30, 60 75, 100 52 S 150 35, 170 55'/%3E%3Cpath d='M-10 80 C 30 60, 60 105, 100 82 S 150 65, 170 85'/%3E%3Cpath d='M-10 110 C 30 90, 60 135, 100 112 S 150 95, 170 115'/%3E%3C/g%3E%3C/svg%3E");--cw:132px;--gx:12px;--gy:8px;display:flex;flex-direction:column;align-items:center;padding:6px 0 12px}
+.peta .rute{flex:none}
+.peta .sel{border:3px solid #fff;box-shadow:0 1px 0 #CDBF9F}
+.peta .bawah{margin-top:auto;text-align:center;color:#24324A}
+.peta .bawah b{display:block;font:italic 400 24px/1.05 'DM Serif Display'}
+.peta .bawah span{font:600 11px Figtree}
+
+/* ===== 3. Bulan yang sama ===== */
+.bulan{background:#141C36;--cw:124px;--gx:12px;--gy:9px;display:flex;flex-direction:column;align-items:center;padding-top:104px}
+.bulan::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#F3E6C4 0 1px,transparent 1.6px) 0 0/37px 41px,radial-gradient(circle,rgba(243,230,196,.55) 0 .8px,transparent 1.3px) 11px 19px/23px 29px;opacity:.75}
+.bulan .moon{position:absolute;left:50%;top:14px;width:80px;height:80px;margin-left:-40px;border-radius:50%;background:radial-gradient(circle at 30% 36%,#E2D2A8 0 7px,transparent 7.5px),radial-gradient(circle at 62% 62%,#E2D2A8 0 10px,transparent 10.5px),radial-gradient(circle at 71% 28%,#E2D2A8 0 4px,transparent 4.5px),#F3E6C4}
+.bulan .grid2{position:relative}
+.bulan .sel{outline:2px solid #F3E6C4;outline-offset:2px}
+.bulan .bawah{position:relative;margin-top:auto;padding-bottom:16px;text-align:center;color:#F3E6C4}
+.bulan .bawah b{display:block;font:400 30px/1 'Pinyon Script'}
+.bulan .bawah span{font:500 10.5px Figtree;opacity:.85}
+
+/* ===== 4. Dua jam ===== */
+.jam{background:#F6F1E7;--cw:140px;--gx:12px;--gy:10px;display:flex;flex-direction:column;align-items:center;padding:14px 0 14px}
+.jam .atas{display:grid;grid-template-columns:repeat(2,140px);gap:12px;margin-bottom:14px}
+.jam .kota{display:flex;align-items:center;gap:8px;justify-content:center}
+.jam .kota b{display:block;font:700 13px/1.15 Figtree;color:#1F1F1F}
+.jam .kota span{font:500 11px Figtree;color:#555}
+.jam .sel{border:2px solid #1F1F1F}
+.jam .bawah{margin-top:auto;text-align:center;font:700 14px/1.3 Figtree;color:#1F1F1F}
+.jam .bawah small{display:block;font:500 11px Figtree;color:#666}
+
+/* ===== 5. Video call ===== */
+.vidcall{background:#1B1C1F;color:#fff;--cw:112px;--gx:6px;--gy:6px;display:flex;flex-direction:column;align-items:center;padding:12px 0 14px}
+.vidcall .atas{width:250px;display:flex;justify-content:space-between;align-items:center;font:600 11px Figtree;margin-bottom:10px}
+.vidcall .atas i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E5483B;margin-right:6px}
+.vidcall .atas > span{display:flex;align-items:center}
+.vidcall .atas .durasi{gap:6px}
+.vidcall .sel{border-radius:10px;overflow:hidden}
+.vidcall .nama{position:absolute;left:5px;bottom:5px;font:600 9px Figtree;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px}
+.vidcall .kontrol{margin-top:auto;display:flex;gap:12px}
+.vidcall .kontrol span{width:36px;height:36px;border-radius:50%;background:#34353A;display:grid;place-items:center}
+.vidcall .kontrol span.tutup{background:#E5483B;width:50px;border-radius:18px}
+.vidcall .kontrol svg{width:17px;height:17px}
+
+/* ===== 6. Struk kangen ===== */
+.struk{background:#E8D3CC}
+.struk .kertas{position:absolute;left:22px;right:22px;top:8px;bottom:8px;background:#FCFCF8;padding:16px 12px 16px;display:flex;flex-direction:column;align-items:center;font:400 9.5px/1.45 'Courier Prime';color:#262626;--cw:110px;--gx:8px;--gy:5px;
+  -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x;
+          mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x}
+.struk .toko{font:700 14px/1.2 'Courier Prime';letter-spacing:.08em}
+.struk .tengah{text-align:center}
+.struk hr{width:100%;border:0;border-top:1px dashed #555;margin:6px 0}
+.struk img{filter:grayscale(1) contrast(1.3) brightness(1.06)}
+.struk .item{width:100%;display:flex;justify-content:space-between}
+.struk .item.total{font-weight:700}
+.struk .barcode{width:150px;height:20px;margin-top:6px;background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 3px,#222 3px 4px,transparent 4px 7px,#222 7px 10px,transparent 10px 11px,#222 11px 12px,transparent 12px 14px)}
+
+/* ===== 7. Koran ===== */
+.koran{background:#ECE6D8;color:#1E1E1E;padding:12px 14px 10px;display:flex;flex-direction:column;--cw:128px;--gx:10px;--gy:6px}
+.koran .nama-koran{font:400 28px/1 'UnifrakturMaguntia';text-align:center}
+.koran .garis{border-top:2px solid #1E1E1E;border-bottom:1px solid #1E1E1E;height:4px;margin:6px 0 3px}
+.koran .tanggal{display:flex;justify-content:space-between;font:400 8.5px/1.3 'Old Standard TT';border-bottom:1px solid #1E1E1E;padding-bottom:3px}
+.koran h3{text-wrap:balance;font:600 16.5px/1.08 Oswald;text-transform:uppercase;text-align:center;margin:8px 0 7px}
+.koran .kepala-kol{display:grid;grid-template-columns:repeat(2,var(--cw));gap:var(--gx);justify-content:center;font:500 9px/1 Oswald;letter-spacing:.08em;margin-bottom:4px;position:relative;text-align:center}
+.koran .kepala-kol .ikat{position:absolute;left:50%;top:-7px;margin:0 0 0 -46px}
+.koran img{filter:grayscale(1) contrast(1.1) sepia(.12)}
+.koran .teks{flex:1;min-height:0;margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.koran .teks span{background:repeating-linear-gradient(#BDB6A6 0 2px,transparent 2px 6px)}
+
+/* ===== 8. Tiket teater ===== */
+.teater{background:#F2E7D7;display:flex;gap:10px;justify-content:center;padding:8px 0}
+.tiket{width:146px;height:464px;background:#6B1A24;color:#F3E6CF;display:flex;flex-direction:column;align-items:center;padding:12px 10px 10px;--cw:104px;--gy:5px;
+  -webkit-mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) 0 0/51% 11px repeat-y,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) 100% 0/51% 11px repeat-y;
+          mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) 0 0/51% 11px repeat-y,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) 100% 0/51% 11px repeat-y}
+.tiket .judul{font:400 25px/1 'Pinyon Script';margin:2px 0 7px}
+.tiket .info{display:grid;grid-template-columns:repeat(3,1fr);width:100%;border:1px solid rgba(243,230,207,.55);margin-bottom:9px;text-align:center}
+.tiket .info div + div{border-left:1px solid rgba(243,230,207,.55)}
+.tiket .info small{display:block;font:500 6.5px/1.4 Figtree;opacity:.8;padding-top:2px}
+.tiket .info b{display:block;font:700 10px/1.3 'Courier Prime';padding-bottom:2px}
+.tiket .sel{border:2px solid #F3E6CF}
+.tiket .bawah{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tiket .barcode{width:104px;height:17px;background:repeating-linear-gradient(90deg,#F3E6CF 0 1px,transparent 1px 3px,#F3E6CF 3px 5px,transparent 5px 6px,#F3E6CF 6px 7px,transparent 7px 10px)}
+.tiket .nama{font:400 20px/1.1 'Pinyon Script'}
+.teater .ikat-tiket{position:absolute;left:130px;top:406px;z-index:2;overflow:visible} /* dua tiket diikat lewat lubang pons */
+
+/* ===== 9. Kamera instan ===== */
+.kamera{background:#FFF5EC;display:flex;flex-direction:column;align-items:center;padding-top:8px}
+.kamera .cam{position:relative;z-index:2;flex:none}
+.kamera .pita{position:absolute;z-index:3;left:198px;top:2px;transform:rotate(18deg)}
+.kamera .strips{display:flex;gap:10px;margin-top:-17px;position:relative;z-index:1}
+.kamera .strip-k{background:#fff;padding:14px 6px 0;box-shadow:0 0 0 1px #EADFD3;--cw:106px;--gy:6px;display:flex;flex-direction:column;align-items:center}
+.kamera .strip-k .nama{font:600 15px/22px Caveat;color:#2A2422}
+.kamera .stiker{position:absolute;z-index:3}
+.kamera .ikat-kam{position:absolute;left:74px;bottom:1px;z-index:2;line-height:0}
+.kamera .ikat-kam .ikat{margin:0}
+
+/* ===== 10. Jendela Y2K ===== */
+.y2k{background-color:#F6D3E1;display:flex;flex-direction:column;align-items:center;padding:12px 0 10px;gap:9px}
+.y2k .dua-win{display:flex;gap:8px}
+.win{background:#E4E4E4;border:2px solid;border-color:#fff #7D7D7D #7D7D7D #fff;padding:2px}
+.win .bar{height:18px;background:#E8679B;color:#fff;font:400 15px/18px VT323;padding:0 2px 0 5px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.win .bar i{display:inline-block;width:13px;height:12px;margin-left:2px;background:#E4E4E4;border:1px solid;border-color:#fff #7D7D7D #7D7D7D #fff;font:normal 12px/9px VT323;color:#222;text-align:center}
+.win .kolom{--cw:112px;--gy:4px;padding:4px}
+.win .sel{border:2px solid;border-color:#7D7D7D #fff #fff #7D7D7D}
+.y2k .dialog{width:240px}
+.y2k .dialog .badan{padding:6px 8px 8px;font:400 15px/1.1 VT323;color:#222}
+.y2k .prog{margin-top:5px;display:flex;align-items:center;gap:6px}
+.y2k .prog div{flex:1;height:14px;border:2px solid;border-color:#7D7D7D #fff #fff #7D7D7D;background:#fff;padding:1px}
+.y2k .prog div span{display:block;height:100%;width:96%;background:repeating-linear-gradient(90deg,#E8679B 0 8px,transparent 8px 10px)}
+
+/* ===== 11. Awan (doodle Korea) ===== */
+.awan{background:#DCEAFB;--cw:140px;--gx:8px;--gy:8px;display:flex;flex-direction:column;align-items:center;padding-top:34px}
+.awan .sel{background:#fff;padding:5px}
+.awan .sel,.awan .sel img{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 75' preserveAspectRatio='none'%3E%3Cg%3E%3Ccircle cx='24' cy='38' r='20'/%3E%3Ccircle cx='45' cy='25' r='21'/%3E%3Ccircle cx='68' cy='28' r='19'/%3E%3Ccircle cx='84' cy='44' r='15'/%3E%3Ccircle cx='66' cy='56' r='17'/%3E%3Ccircle cx='40' cy='56' r='17'/%3E%3Ccircle cx='16' cy='53' r='13'/%3E%3Crect x='16' y='32' width='70' height='30'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 75' preserveAspectRatio='none'%3E%3Cg%3E%3Ccircle cx='24' cy='38' r='20'/%3E%3Ccircle cx='45' cy='25' r='21'/%3E%3Ccircle cx='68' cy='28' r='19'/%3E%3Ccircle cx='84' cy='44' r='15'/%3E%3Ccircle cx='66' cy='56' r='17'/%3E%3Ccircle cx='40' cy='56' r='17'/%3E%3Ccircle cx='16' cy='53' r='13'/%3E%3Crect x='16' y='32' width='70' height='30'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+.awan .bawah{margin-top:auto;padding-bottom:16px;text-align:center;color:#2D3A6B}
+.awan .bawah b{display:block;font:700 28px/1 Gaegu}
+.awan .bawah span{font:400 17px/1.2 Gaegu}
+.awan .doodle{position:absolute}
+
+/* ===== 12. Scrapbook marun ===== */
+.marun{background:#5B1A22 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .02 0 0 0 0 .04 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--cw:124px;--gx:16px;--gy:10px;display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.marun .sel{background:#F3EAD8;padding:5px 5px 13px;aspect-ratio:auto;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.marun .sel img{height:auto;aspect-ratio:4/3}
+.marun .sel:nth-child(4n+1){transform:rotate(-2.2deg)}
+.marun .sel:nth-child(4n+2){transform:rotate(1.6deg)}
+.marun .sel:nth-child(4n+3){transform:rotate(1.3deg)}
+.marun .sel:nth-child(4n){transform:rotate(-1.5deg)}
+.marun .sel:nth-child(1)::after{content:"";position:absolute;top:-7px;left:34%;width:38px;height:13px;background:rgba(232,214,180,.85);transform:rotate(-6deg)}
+.marun .vinyl{position:absolute;left:-34px;bottom:-18px}
+.marun .segel{position:absolute;right:26px;bottom:30px}
+.marun .catatan{position:absolute;left:96px;bottom:34px;width:130px;padding:12px 12px 10px;background:#F3EAD8;font:600 19px/1 Caveat;color:#5B1A22;transform:rotate(-3deg);text-align:center}
+.marun .catatan small{display:block;font:600 13px/1.2 Caveat;opacity:.8;margin-top:3px}
+
+/* ===== 13. Renda dan pita ===== */
+.renda{background:radial-gradient(circle,#8B6A55 0 3px,transparent 3.5px) 0 0/20px 20px,radial-gradient(circle,#8B6A55 0 3px,transparent 3.5px) 10px 10px/20px 20px,#F3E8D8;--cw:114px;--gx:10px;--gy:6px;display:flex;flex-direction:column;align-items:center;padding-top:40px}
+.renda::before,.renda::after{content:"";position:absolute;top:0;bottom:0;width:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='22' viewBox='0 0 30 22'%3E%3Cpath d='M30 0 H12 A11 11 0 0 0 12 22 H30 Z' fill='%23FFFDF8'/%3E%3Ccircle cx='12' cy='11' r='3' fill='%23F3E8D8'/%3E%3Ccircle cx='22' cy='5' r='1.6' fill='%23F3E8D8'/%3E%3Ccircle cx='22' cy='17' r='1.6' fill='%23F3E8D8'/%3E%3Ccircle cx='27' cy='11' r='1.6' fill='%23F3E8D8'/%3E%3C/svg%3E") 0 0/30px 22px repeat-y;z-index:1}
+.renda::before{left:0;transform:scaleX(-1)}
+.renda::after{right:0}
+.renda .grid2{position:relative;z-index:2}
+.renda .sel{border:4px solid #FFFDF8}
+.renda .pita{position:absolute;z-index:3;left:50%;top:2px;margin-left:-38px}
+.renda .bawah{position:relative;z-index:2;margin-top:auto;margin-bottom:14px;background:#FFFDF8;border-radius:30px;padding:4px 22px 6px;text-align:center;color:#6A4A3A}
+.renda .bawah b{display:block;font:400 26px/1.1 'Pinyon Script'}
+.renda .bawah span{font:500 10px Figtree}
+
+/* ===== 14. Arcade ===== */
+.arcade{background:#F1E6D2;display:flex;gap:10px;justify-content:center;padding-top:8px}
+.arcade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42px;background:conic-gradient(#1E1E1E 25%,#F1E6D2 0 50%,#1E1E1E 0 75%,#F1E6D2 0) 0 0/20px 20px;opacity:.9}
+.lemari{width:140px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+.lemari .marquee{width:140px;height:36px;background:#141414;border:4px solid var(--c);border-bottom:0;border-radius:12px 12px 0 0;color:#F7C744;font:400 8.5px/1.5 'Press Start 2P';display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lemari .badan{width:140px;background:var(--c);padding:8px 7px 10px}
+.lemari .layar{background:#111;padding:6px;border-radius:6px;--cw:114px;--gy:5px}
+.lemari .panel{width:152px;height:38px;background:var(--c2);clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);position:relative}
+.lemari .panel .stik{position:absolute;left:30px;top:2px}
+.lemari .panel .tombol{position:absolute;right:28px;top:14px;display:flex;gap:7px}
+.lemari .panel .tombol i{width:13px;height:13px;border-radius:50%;background:#F7C744;border:2px solid #141414}
+.lemari .panel .tombol i + i{background:#FBF7EE}
+.lemari .kaki{width:128px;height:14px;background:var(--c2)}
+.arcade .ikat-arcade{position:absolute;left:104px;top:23px;z-index:2;line-height:0}
+.arcade .ikat-arcade .ikat{margin:0}
+</style>
+</head>
+<body>
+<main class="papan">
+  <header>
+    <h1>Template frame v4</h1>
+    <p>Empat belas template baru, dibuat sendiri dengan gaya yang terinspirasi dari referensi Pinterest (lihat <code>docs/referensi/index.html</code>). Semua contoh di sini mode berdua, kiri Ayu dan kanan Bima, ukuran 4R. Tiap template juga bisa dipakai foto sendiri.</p>
+    <p>Teks seperti nama, kota, jarak, jam, dan tanggal diisi otomatis dari sesi dan bisa diubah. Tujuh tema lama (Klasik, Klise, Kraft, Wastra, Karcis, Gim, musiman) tetap ada, jadi totalnya 21.</p>
+    <p>Di tiap template berdua, benang merah muncul sekali saja: satu benang kecil dengan simpul yang mengikat dua nama, dua kota, atau dua benda (dua pin di Peta jarak, dua tiket di Tiket teater). Celah di antara foto dibiarkan bersih. Pilihan ini diambil dari perbandingan di <code>benang.html</code>.</p>
+  </header>
+
+  <section>
+    <h2>Koleksi jarak jauh</h2>
+    <p>Khusus buat yang LDR: jarak, kota, jam, dan "kirim-kiriman" jadi bagian dari frame.</p>
+    <div class="baris" id="ldr"></div>
+  </section>
+  <section>
+    <h2>Koleksi vintage</h2>
+    <p>Gaya photobox yang lagi ramai: tiket teater, scrapbook marun, renda.</p>
+    <div class="baris" id="vintage"></div>
+  </section>
+  <section>
+    <h2>Koleksi lucu dan pop</h2>
+    <p>Lebih main-main: kamera instan, doodle Korea, komputer jadul, mesin arcade.</p>
+    <div class="baris" id="pop"></div>
+  </section>
+</main>
+
+<script>
+const K = [1,2,3,4].map(i => `img/kiri-${i}.jpg`);
+const N = [1,2,3,4].map(i => `img/kanan-${i}.jpg`);
+const D = {n1:'Ayu', n2:'Bima', k1:'Jakarta', k2:'Kudus', km:'450', tgl:'6 Desember 2026', jam:'21.14'};
+
+const sel = (src, x='') => `<div class="sel"><img src="${src}" alt="">${x}</div>`;
+/* benang merah: benang pendek dengan satu simpul di tengah, mengikat dua nama */
+const simpul = (c, y) => `<path d="M${c-5} ${y} c 0 -7.5 10 -8.5 11.5 -2.5 s -5 6 -10 3.5"/><path d="M${c-1} ${y+2.5} q -2 3.5 -5 5 M${c+2.5} ${y+2.5} q 2 3 5 4.5"/>`;
+const ikat = (w, h=22) => { const c=w/2, y=h/2; return `<svg class="ikat" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="#D63A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 ${y} C ${w*.22} ${y+4}, ${c-13} ${y+4}, ${c-5} ${y}"/><path d="M${c+4} ${y} C ${c+13} ${y+4}, ${w*.78} ${y+4}, ${w-1} ${y}"/>${simpul(c,y)}</svg>`; };
+const grid = (rows, f = () => ['','']) => { let h=''; for (let r=0;r<rows;r++){ const [a,b]=f(r); h+=sel(K[r],a)+sel(N[r],b); } return `<div class="grid2">${h}</div>`; };
+const kolom = (arr, rows, f = () => '') => `<div class="kolom">${arr.slice(0,rows).map((s,r)=>sel(s,f(r))).join('')}</div>`;
+
+/* ---------- gambar kecil (SVG) ---------- */
+function perangko(w, h, warna) {
+  let c=''; const s=6, r=2.3;
+  for (let x=s/2; x<w; x+=s) c += `<circle cx="${x}" cy="0" r="${r}"/><circle cx="${x}" cy="${h}" r="${r}"/>`;
+  for (let y=s/2; y<h; y+=s) c += `<circle cx="0" cy="${y}" r="${r}"/><circle cx="${w}" cy="${y}" r="${r}"/>`;
+  const cx = w/2;
+  return `<svg class="perangko" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><mask id="perf"><rect width="${w}" height="${h}" fill="#fff"/><g fill="#000">${c}</g></mask></defs><g mask="url(#perf)"><rect width="${w}" height="${h}" fill="#F3E9D4"/><rect x="5" y="5" width="${w-10}" height="${h-10}" fill="${warna}"/><path d="M${cx} ${h*.62} C ${cx-13} ${h*.47}, ${cx-11} ${h*.26}, ${cx} ${h*.36} C ${cx+11} ${h*.26}, ${cx+13} ${h*.47}, ${cx} ${h*.62} Z" fill="#FBF8F1"/><text x="${cx}" y="${h-10}" font-family="Courier Prime" font-weight="700" font-size="7" fill="#FBF8F1" text-anchor="middle">Rp 2.500</text></g></svg>`;
+}
+function capPos(kota) {
+  return `<svg class="cap-pos" width="118" height="66" viewBox="0 0 118 66"><defs><path id="busur" d="M64 33 a24 24 0 0 1 48 0"/></defs><g fill="none" stroke="#2B4C8C" stroke-width="1.3"><circle cx="88" cy="33" r="29"/><circle cx="88" cy="33" r="20"/><path d="M0 22 q7 -5 14 0 t14 0 t14 0 t14 0"/><path d="M0 33 q7 -5 14 0 t14 0 t14 0 t14 0"/><path d="M0 44 q7 -5 14 0 t14 0 t14 0 t14 0"/></g><text font-family="Courier Prime" font-weight="700" font-size="7.5" fill="#2B4C8C"><textPath href="#busur" startOffset="50%" text-anchor="middle">${kota.toUpperCase()}</textPath></text><text x="88" y="32" font-family="Courier Prime" font-weight="700" font-size="7.5" fill="#2B4C8C" text-anchor="middle">06 DES</text><text x="88" y="41" font-family="Courier Prime" font-weight="700" font-size="7.5" fill="#2B4C8C" text-anchor="middle">2026</text></svg>`;
+}
+function jamSvg(h, m, s) {
+  const tangan = (deg, len, w, c) => { const r=(deg-90)*Math.PI/180; return `<line x1="26" y1="26" x2="${(26+len*Math.cos(r)).toFixed(1)}" y2="${(26+len*Math.sin(r)).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  let t=''; for (let i=0;i<12;i++){ const r=i*Math.PI/6, l=i%3?3:5; t+=`<line x1="${(26+20*Math.sin(r)).toFixed(1)}" y1="${(26-20*Math.cos(r)).toFixed(1)}" x2="${(26+(20-l)*Math.sin(r)).toFixed(1)}" y2="${(26-(20-l)*Math.cos(r)).toFixed(1)}" stroke="#1F1F1F" stroke-width="${i%3?1:1.8}"/>`; }
+  return `<svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="#fff" stroke="#1F1F1F" stroke-width="2.5"/>${t}${tangan((h%12+m/60)*30,11,2.6,'#1F1F1F')}${tangan(m*6,16,1.8,'#1F1F1F')}${tangan(s*6,18,1,'#D7262E')}<circle cx="26" cy="26" r="2.2" fill="#D7262E"/></svg>`;
+}
+const hati = (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M10 17 C 2 11, 2 4, 7 4 C 9 4, 10 6, 10 6 C 10 6, 11 4, 13 4 C 18 4, 18 11, 10 17 Z" fill="${c}" stroke="#2A2422" stroke-width="1.2"/></svg>`;
+const bintang = (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M10 1.5 L12.6 7 L18.5 7.6 L14 11.6 L15.4 17.6 L10 14.5 L4.6 17.6 L6 11.6 L1.5 7.6 L7.4 7 Z" fill="${c}" stroke="#2A2422" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const kilau = (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M10 1 C 11 7, 13 9, 19 10 C 13 11, 11 13, 10 19 C 9 13, 7 11, 1 10 C 7 9, 9 7, 10 1 Z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const hatiGaris = (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M10 17 C 2 11, 2 4, 7 4 C 9 4, 10 6, 10 6 C 10 6, 11 4, 13 4 C 18 4, 18 11, 10 17 Z" fill="none" stroke="${c}" stroke-width="1.6"/></svg>`;
+const ceri = `<svg width="30" height="30" viewBox="0 0 30 30"><path d="M9 20 C 10 12, 14 7, 20 4 M21 18 C 20 12, 20 8, 20 4" fill="none" stroke="#3E6B3A" stroke-width="1.6"/><path d="M20 4 C 24 2, 27 4, 27 7 C 24 8, 21 7, 20 4 Z" fill="#5E9A4E" stroke="#2A2422" stroke-width="1"/><circle cx="9" cy="22" r="5.5" fill="#D6334A" stroke="#2A2422" stroke-width="1.2"/><circle cx="21" cy="21" r="5.5" fill="#D6334A" stroke="#2A2422" stroke-width="1.2"/></svg>`;
+const pita = (w, c1, c2) => `<svg class="pita" width="${w}" height="${Math.round(w*.75)}" viewBox="-30 -18 60 45"><g fill="${c1}" stroke="${c2}" stroke-width="1.4" stroke-linejoin="round"><path d="M-3 4 L-14 24 L-8 22 L-5 27 Z"/><path d="M3 4 L14 24 L8 22 L5 27 Z"/><path d="M0 0 C-10 -14 -27 -13 -25 0 C-27 13 -10 14 0 0 Z"/><path d="M0 0 C10 -14 27 -13 25 0 C27 13 10 14 0 0 Z"/><ellipse cx="0" cy="0" rx="5.5" ry="6.5"/></g><path d="M-19 -5 C-14 -6 -8 -4 -4 -1 M19 -5 C14 -6 8 -4 4 -1" fill="none" stroke="${c2}" stroke-width="1"/></svg>`;
+const kelinci = `<svg width="46" height="46" viewBox="0 0 44 44" fill="#fff" stroke="#2D3A6B" stroke-width="1.8"><ellipse cx="15" cy="12" rx="4.5" ry="10"/><ellipse cx="28" cy="12" rx="4.5" ry="10"/><ellipse cx="22" cy="28" rx="14" ry="11"/><circle cx="17" cy="27" r="1.4" fill="#2D3A6B" stroke="none"/><circle cx="27" cy="27" r="1.4" fill="#2D3A6B" stroke="none"/><ellipse cx="13.5" cy="31" rx="2.5" ry="1.5" fill="#F5B5C4" stroke="none"/><ellipse cx="30.5" cy="31" rx="2.5" ry="1.5" fill="#F5B5C4" stroke="none"/><path d="M20 30 q2 2 4 0" fill="none"/></svg>`;
+function segel() {
+  let p=''; const n=20;
+  for (let i=0;i<n;i++){ const a=i/n*2*Math.PI, r=21.5+((i*7)%5)*.5+(i%2?1.3:0); p+=(i?'L':'M')+(25+r*Math.cos(a)).toFixed(1)+' '+(25+r*Math.sin(a)).toFixed(1); }
+  return `<svg class="segel" width="56" height="56" viewBox="0 0 50 50"><path d="${p}Z" fill="#A3242F" stroke="#7D1622" stroke-width="1"/><circle cx="25" cy="25" r="15" fill="none" stroke="#7D1622" stroke-width="1.6"/><path d="M25 32 C 16 25, 18 17, 25 21 C 32 17, 34 25, 25 32 Z" fill="#7D1622"/></svg>`;
+}
+const vinyl = `<svg class="vinyl" width="132" height="132" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#161214"/>${[51,46,41,36,31].map(r=>`<circle cx="60" cy="60" r="${r}" fill="none" stroke="#2E282B" stroke-width=".9"/>`).join('')}<circle cx="60" cy="60" r="19" fill="#D2A657"/><circle cx="60" cy="60" r="2.5" fill="#5B1A22"/></svg>`;
+function sobek(n) {
+  const a=[]; for (let i=0;i<=n;i++) a.push(`${(i/n*100).toFixed(1)}% ${(i%2?0:5)+(i*37)%3}px`);
+  for (let i=n;i>=0;i--) a.push(`${(i/n*100).toFixed(1)}% calc(100% - ${(i%2?4:0)+(i*53)%3}px)`);
+  return `polygon(${a.join(',')})`;
+}
+function hatiPiksel() {
+  const pola=['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...']; let r='';
+  pola.forEach((baris,y)=>[...baris].forEach((c,x)=>{ if(c==='X') r+=`<rect x='${8+x*2}' y='${8+y*2}' width='2' height='2'/>`; }));
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><g fill='#fff' fill-opacity='.75'>${r}</g></svg>`)}")`;
+}
+const kamSvg = `<svg class="cam" width="236" height="106" viewBox="0 0 236 106"><defs><clipPath id="badanKam"><rect x="2" y="10" width="232" height="86" rx="18"/></clipPath></defs><g clip-path="url(#badanKam)"><rect width="236" height="106" fill="#F1ECE2"/><rect y="74" width="236" height="40" fill="#E0D6C4"/></g><rect x="2" y="10" width="232" height="86" rx="18" fill="none" stroke="#2A2422" stroke-width="2.2"/><line x1="3" y1="74" x2="233" y2="74" stroke="#2A2422" stroke-width="1.6"/><rect x="168" y="22" width="42" height="22" rx="5" fill="#CFC6B6" stroke="#2A2422" stroke-width="1.6"/><rect x="174" y="27" width="30" height="12" rx="3" fill="#F8F4EB"/><circle cx="118" cy="44" r="32" fill="#2A2422"/><circle cx="118" cy="44" r="24" fill="#4D4542"/><circle cx="118" cy="44" r="15" fill="#191413"/><circle cx="111" cy="37" r="4" fill="#fff" opacity=".5"/><circle cx="36" cy="38" r="8" fill="#D6334A" stroke="#2A2422" stroke-width="2"/><rect x="24" y="84" width="188" height="6" rx="3" fill="#2A2422"/></svg>`;
+const ik = {
+  mic: `<svg viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="2" width="6" height="10" rx="3"/><path d="M3 9a6 6 0 0 0 12 0M9 15v2"/></svg>`,
+  cam: `<svg viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><rect x="1.5" y="5" width="11" height="9" rx="2"/><path d="M12.5 8.5l4-2.5v7l-4-2.5z"/></svg>`,
+  hati: `<svg viewBox="0 0 20 20"><path d="M10 17 C 2 11, 2 4, 7 4 C 9 4, 10 6, 10 6 C 10 6, 11 4, 13 4 C 18 4, 18 11, 10 17 Z" fill="#fff"/></svg>`,
+  tutup: `<svg viewBox="0 0 18 18"><path d="M1.5 10.5c4.2-4.4 10.8-4.4 15 0l-2.2 2.4-3.2-1.2v-2.2c-1.5-.5-2.7-.5-4.2 0v2.2l-3.2 1.2z" fill="#fff"/></svg>`,
+  sinyal: `<svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="2.5" height="12" rx="1" opacity=".4"/></svg>`,
+};
+
+/* ---------- template ---------- */
+const TEMPLATE = [
+ {id:'pos', kol:'ldr', nama:'Pos udara', ket:'Amplop surat luar negeri: garis merah-biru, perangko, cap pos kota asal, alamat "dari" dan "untuk".', ref:'Pos udara (1-14, 1-15, 5-4)', isian:'nama, kota, tanggal', foto:8,
+  html:()=>`<div class="isi"><div class="atas"><div class="via">Via Udara<small>Par avion, kilat khusus</small></div>${capPos(D.k1)}${perangko(50,60,'#C8362F')}</div>${grid(4)}<div class="bawah"><div class="alamat"><div><small>Dari</small><span>${D.n1}, ${D.k1}</span></div>${ikat(38)}<div><small>Untuk</small><span>${D.n2}, ${D.k2}</span></div></div><div class="kilat">KILAT<br>KHUSUS</div></div></div>`},
+ {id:'peta', kol:'ldr', nama:'Peta jarak', ket:'Dua pin di atas kolom masing-masing, diikat benang merah sebagai rutenya, jarak dihitung otomatis dari dua kota.', ref:'Ide LDR (15-8, 15-19)', isian:'nama, kota, jarak otomatis', foto:6,
+  html:()=>`<svg class="rute" width="300" height="96" viewBox="0 0 300 96"><path d="M76 38 Q150 -12 224 38" fill="none" stroke="#D63A2B" stroke-width="2.2" stroke-linecap="round"/><g fill="none" stroke="#D63A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${simpul(150,13)}</g>${[76,224].map(x=>`<path transform="translate(${x} 50)" d="M0 0 C -9 -10 -10 -22 0 -22 C 10 -22 9 -10 0 0 Z" fill="#D8432E" stroke="#24324A" stroke-width="1.4"/><circle cx="${x}" cy="38" r="3.4" fill="#FBF8F1"/>`).join('')}<rect x="122" y="40" width="56" height="20" rx="10" fill="#FBF8F1" stroke="#24324A" stroke-width="1.4"/><text x="150" y="54" text-anchor="middle" font-family="Figtree" font-weight="800" font-size="11" fill="#24324A">${D.km} km</text><text x="76" y="68" text-anchor="middle" font-family="Figtree" font-weight="700" font-size="11" fill="#24324A">${D.k1}</text><text x="224" y="68" text-anchor="middle" font-family="Figtree" font-weight="700" font-size="11" fill="#24324A">${D.k2}</text><text x="76" y="82" text-anchor="middle" font-family="Figtree" font-weight="500" font-size="9.5" fill="#24324A">${D.n1}</text><text x="224" y="82" text-anchor="middle" font-family="Figtree" font-weight="500" font-size="9.5" fill="#24324A">${D.n2}</text></svg>${grid(3)}<div class="bawah"><b>${D.km} km, satu strip</b><span>${D.tgl}</span></div>`},
+ {id:'bulan', kol:'ldr', nama:'Bulan yang sama', ket:'Langit malam, bulan pas di garis tengah. Kalau stripnya digunting, masing-masing pegang separuh bulan.', ref:'Ide LDR (15-7)', isian:'nama, kota, jam', foto:6,
+  html:()=>`<div class="moon"></div>${grid(3)}<div class="bawah"><b>Bulan yang sama</b><span>${D.k1} ${D.jam}</span>${ikat(52)}<span>${D.k2} ${D.jam}</span></div>`},
+ {id:'jam', kol:'ldr', nama:'Dua jam', ket:'Jam dinding di atas tiap kolom menunjukkan jam di kota masing-masing. Berguna kalau beda zona waktu (WIB, WITA, WIT, atau luar negeri).', ref:'Ide LDR (15-18, 15-19)', isian:'kota, zona waktu, jam otomatis', foto:6,
+  html:()=>`<div class="atas">${[[D.k1,'21.14 WIB'],[D.k2,'21.14 WIB']].map(([k,j])=>`<div class="kota">${jamSvg(21,14,38)}<div><b>${k}</b><span>${j}</span></div></div>`).join('')}</div>${grid(3)}<div class="bawah">Jam yang sama, kota yang beda.<small>${D.n1}${ikat(38)}${D.n2}, ${D.tgl}</small></div>`},
+ {id:'vidcall', kol:'ldr', nama:'Video call', ket:'Tiap foto jadi kotak video call lengkap dengan nama, durasi panggilan, dan tombol di bawah.', ref:'Ide LDR (2-12, 15-21)', isian:'nama, durasi (lama sesi foto)', foto:8,
+  html:()=>`<div class="atas"><span>${D.n1}${ikat(38)}${D.n2}</span><span class="durasi"><span><i></i>47:12</span>${ik.sinyal}</span></div>${grid(4, ()=>[`<span class="nama">${D.n1}</span>`,`<span class="nama">${D.n2}</span>`])}<div class="kontrol"><span>${ik.mic}</span><span>${ik.cam}</span><span>${ik.hati}</span><span class="tutup">${ik.tutup}</span></div>`},
+ {id:'struk', kol:'ldr', nama:'Struk kangen', ket:'Struk kasir kertas termal: foto hitam putih, daftar belanjaan yang isinya rindu, total tak terhingga.', ref:'Ide LDR (17-21, 17-23)', isian:'nama, kota, jarak, tanggal, isi daftar', foto:6,
+  html:()=>`<div class="kertas"><div class="tengah"><div class="toko">TOKO KANGEN</div>Jl. Jauh No. ${D.km}, ${D.k1}–${D.k2}<br>06/12/2026 21:14 &nbsp; Kasir: ${D.n1}</div><hr>${grid(3)}<hr><div class="item"><span>1x Rindu</span><span>999.999</span></div><div class="item"><span>1x Video call 3 jam</span><span>0</span></div><div class="item"><span>1x Peluk (utang)</span><span>1</span></div><hr><div class="item total"><span>TOTAL</span><span>TAK TERHINGGA</span></div><div class="barcode"></div><div class="tengah">SAMPAI KETEMU, ${D.n1.toUpperCase()}${ikat(40,14)}${D.n2.toUpperCase()}</div></div>`},
+ {id:'koran', kol:'ldr', nama:'Koran', ket:'Halaman depan koran: nama koran, tanggal, judul berita tentang kalian, foto hitam putih per kota.', ref:'Koran (17-1, 17-17, 17-20, 17-24)', isian:'nama koran, judul, kota, tanggal', foto:6,
+  html:()=>`<div class="nama-koran">Kabar Jarak Jauh</div><div class="garis"></div><div class="tanggal"><span>Sabtu, 6 Desember 2026</span><span>Edisi Kangen</span><span>Gratis</span></div><h3>${D.n1} dan ${D.n2} foto bareng dari dua kota</h3><div class="kepala-kol"><span>${D.k1.toUpperCase()}</span><span>${D.k2.toUpperCase()}</span>${ikat(92)}</div>${grid(3)}<div class="teks"><span></span><span></span><span></span></div>`},
+
+ {id:'teater', kol:'vintage', nama:'Tiket teater', ket:'Dua tiket marun dengan pinggir bergerigi, kotak baris, kursi, dan jam. Tiap orang satu tiket, dua tiketnya diikat benang merah lewat lubang pons.', ref:'Tiket teater (1-9, 1-3, 3-17)', isian:'nama, jam, kursi', foto:8,
+  html:()=>[[K,D.n1,'01'],[N,D.n2,'02']].map(([f,n,k])=>`<div class="tiket"><div class="judul">Pertunjukan</div><div class="info"><div><small>Baris</small><b>B</b></div><div><small>Kursi</small><b>${k}</b></div><div><small>Jam</small><b>21.00</b></div></div>${kolom(f,4)}<div class="bawah"><div class="barcode"></div><div class="nama">${n}</div></div></div>`).join('') +
+   `<svg class="ikat-tiket" width="60" height="40" viewBox="0 0 60 40" aria-hidden="true"><circle cx="8" cy="16" r="3.6" fill="#F2E7D7"/><circle cx="52" cy="16" r="3.6" fill="#F2E7D7"/><g fill="none" stroke="#D63A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16 C 13 21, 19 23, 25 22"/><path d="M34 22 C 41 23, 47 21, 52 16"/>${simpul(30,22)}</g></svg>`},
+ {id:'marun', kol:'vintage', nama:'Scrapbook marun', ket:'Latar kain marun, foto berbingkai krem miring, piringan hitam, segel lilin, dan catatan tulisan tangan.', ref:'Scrapbook marun (14-15, 5-7, 6-20, 14-19)', isian:'nama, catatan', foto:6,
+  html:()=>`${grid(3)}${vinyl}<div class="catatan" style="clip-path:${sobek(12)}">kangen kamu, tiap hari<small>${D.n1}${ikat(34,16)}${D.n2}</small></div>${segel()}`},
+ {id:'renda', kol:'vintage', nama:'Renda dan pita', ket:'Polkadot cokelat, renda putih di dua sisi, pita pink di atas, label nama bulat.', ref:'Renda dan pita (1-21, 16-12, 16-15)', isian:'nama, tanggal', foto:8,
+  html:()=>`${pita(76,'#F2A7B8','#B9576F')}${grid(4)}<div class="bawah"><b>${D.n1}${ikat(44)}${D.n2}</b><span>${D.tgl}</span></div>`},
+
+ {id:'kamera', kol:'pop', nama:'Kamera instan', ket:'Kamera di atas, dua strip seolah baru keluar dari celahnya, stiker hati, bintang, dan ceri di sekitar.', ref:'Kamera instan (1-8, 1-24, 16-23)', isian:'nama', foto:8,
+  html:()=>`${kamSvg}${pita(56,'#D6334A','#8E1F30')}<div class="strips">${[[K,D.n1],[N,D.n2]].map(([f,n])=>`<div class="strip-k">${kolom(f,4)}<div class="nama">${n}</div></div>`).join('')}<span class="ikat-kam">${ikat(96)}</span></div><span class="stiker" style="left:8px;top:150px">${hati(26,'#E2574C')}</span><span class="stiker" style="left:282px;top:200px">${bintang(26,'#F2C14E')}</span><span class="stiker" style="left:4px;top:330px">${ceri}</span><span class="stiker" style="left:288px;top:380px">${hati(18,'#F2A7B8')}</span><span class="stiker" style="left:14px;top:250px">${bintang(16,'#F2A7B8')}</span>`},
+ {id:'awan', kol:'pop', nama:'Awan', ket:'Jendela foto bentuk awan, doodle kelinci dan kilau, warna pastel. Gaya photobox Korea.', ref:'Korea lucu (11-3, 11-17, 11-22)', isian:'nama, hitungan hari', foto:6,
+  html:()=>`<span class="doodle" style="left:236px;top:2px">${kelinci}</span><span class="doodle" style="left:30px;top:8px">${kilau(20,'#2D3A6B')}</span><span class="doodle" style="left:58px;top:16px">${kilau(12,'#2D3A6B')}</span><span class="doodle" style="left:150px;top:10px">${hatiGaris(16,'#E06F8B')}</span>${grid(3)}<span class="doodle" style="left:20px;top:392px">${hatiGaris(18,'#E06F8B')}</span><span class="doodle" style="left:278px;top:400px">${kilau(18,'#2D3A6B')}</span><div class="bawah"><b>hari ke-412</b><span>${D.n1}${ikat(40)}${D.n2}</span></div>`},
+ {id:'y2k', kol:'pop', nama:'Jendela Y2K', ket:'Tiap kolom jadi jendela komputer jadul dengan nama file. Di bawah ada kotak dialog "mengirim rindu".', ref:'Y2K (6-19, 6-1)', isian:'nama, kota', foto:8,
+  html:()=>`<div class="dua-win">${[[K,D.n1],[N,D.n2]].map(([f,n])=>`<div class="win"><div class="bar"><span>${n.toLowerCase()}.jpg</span><span><i>_</i><i>□</i><i>x</i></span></div>${kolom(f,4)}</div>`).join('')}</div><div class="win dialog"><div class="bar"><span>Mengirim rindu...</span><span><i>x</i></span></div><div class="badan">${D.n1}${ikat(48,16)}${D.n2}<div class="prog"><div><span></span></div>99%</div></div></div>`},
+ {id:'arcade', kol:'pop', nama:'Arcade', ket:'Dua mesin arcade: Player 1 dan Player 2, lengkap dengan joystick dan tombol. Lantai kotak-kotak.', ref:'Arcade dan gim (3-10, 6-15)', isian:'nama', foto:8,
+  html:()=>[[K,D.n1,'P1','#D93A2B','#A82A1F'],[N,D.n2,'P2','#2F5DA8','#22467F']].map(([f,n,p,c,c2])=>`<div class="lemari" style="--c:${c};--c2:${c2}"><div class="marquee"><span>${p}</span><span>${n.toUpperCase()}</span></div><div class="badan"><div class="layar">${kolom(f,4)}</div></div><div class="panel"><svg class="stik" width="22" height="30" viewBox="0 0 22 30"><rect x="9" y="12" width="4" height="16" fill="#141414"/><circle cx="11" cy="10" r="8" fill="#E5483B" stroke="#141414" stroke-width="2"/></svg><div class="tombol"><i></i><i></i></div></div><div class="kaki"></div></div>`).join('') + `<span class="ikat-arcade">${ikat(112)}</span>`},
+];
+
+for (const t of TEMPLATE) {
+  const gaya = t.id === 'y2k' ? ` style="background-image:${hatiPiksel()}"` : '';
+  document.getElementById(t.kol).insertAdjacentHTML('beforeend',
+    `<figure><div class="t2 ${t.id}"${gaya}>${t.html()}</div><figcaption><b>${t.nama} <span style="font-weight:500;color:#6A776F">(${t.foto} foto)</span></b>${t.ket}<em>Isian: ${t.isian}. Inspirasi: ${t.ref}.</em></figcaption></figure>`);
+}
+</script>
+</body>
+</html>
