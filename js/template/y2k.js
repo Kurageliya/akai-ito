@@ -1,6 +1,6 @@
 // Jendela Y2K: tiap kolom jadi jendela komputer jadul dengan nama file; di bawahnya kotak dialog
 // "Mengirim rindu...". Berdua: dua nama di dialog diikat satu simpul. Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/y2k/<nama>.png), gambar bergaya piksel, tegak (tidak diputar): kursor menunjuk foto
+// Elemen (elemen.js, aset/elemen/y2k/<nama>.webp), gambar bergaya piksel, tegak (tidak diputar): kursor menunjuk foto
 // melintasi pinggir jendela, kupu-kupu hinggap di bar judul (di dekat tombol, tidak menutup nama file), CD separuh
 // keluar dari pinggir, amplop di pojok bawah jendela dekat dialog, jam pasir di samping dialog, ponsel lipat di pojok
 // bawah.

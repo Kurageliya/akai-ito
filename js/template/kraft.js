@@ -1,5 +1,5 @@
 // Kraft: kertas cokelat, foto berbingkai putih agak miring, selotip kuning, tulisan tangan.
-// Elemen (elemen.js, aset/elemen/kraft/<nama>.png): tali rami dengan dua jepitan melintasi pinggir atas baris foto
+// Elemen (elemen.js, aset/elemen/kraft/<nama>.webp): tali rami dengan dua jepitan melintasi pinggir atas baris foto
 // pertama, jadi foto seolah digantung di tali (selotip mulai baris kedua); daun dan bunga kering, pensil, gunting, dan
 // label kraft di pinggir dan pojok; klip kertas di pinggir satu foto.
 

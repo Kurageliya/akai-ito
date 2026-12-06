@@ -1,7 +1,7 @@
 // Arcade: tiap kolom jadi mesin arcade (Player 1 merah, Player 2 biru) di atas lantai kotak-kotak.
 // Berdua: nama di dua papan nama diikat satu simpul melintasi celah di antara mesin.
 // Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/arcade/<nama>.png): capit mesin capit turun dari luar pinggir atas kanvas di samping
+// Elemen (elemen.js, aset/elemen/arcade/<nama>.webp): capit mesin capit turun dari luar pinggir atas kanvas di samping
 // papan nama, hati di cakarnya di samping pojok atas layar. Tuas dan tombol di panel diganti gambar (lapisan
 // mesin-arcade kendali: false). Koin di lantai di pojok bawah, karcis hadiah tumpah di lantai, boneka kelinci duduk di
 // pojok panel. Berdua: capit di sisi luar tiap mesin. Tulisan "P1" diukur dari hurufnya (zona 'huruf'), jadi kabel

@@ -9,7 +9,7 @@
 import { BENTUK, posePerOrang } from './bentuk.js';
 import { TEMPLATE, LABEL_TEKS, cariTemplate, cocokUntuk } from './template/index.js';
 import { renderStrip, siapkanHuruf, isi, isianSesi, teksBawaan, benihBaru, benihDari } from './render.js';
-import { siapkanElemen, elemenSiap } from './elemen.js';
+import { siapkanElemen, elemenSiap, SKALA_KECIL } from './elemen.js';
 import { FILTER_PILIHAN, NAMA_FILTER } from './filter.js';
 import { acakPoseBerdua, acakPoseSendiri } from './pose.js';
 import { KOTA } from './kota.js';
@@ -81,10 +81,13 @@ function sesiContoh(bentukId) {
 /** Huruf dan gambar elemen template ini siap, sebelum strip digambar (seperti kanvasStrip di simpan.js). */
 const siapkanStrip = (t, s) => Promise.all([siapkanHuruf(t), siapkanElemen(t, s)]);
 
+/** Piksel kanvas strip per px CSS: kepadatan layar, paling besar 2. */
+const dprKanvas = () => Math.min(window.devicePixelRatio || 1, 2);
+
 /** Gambar strip ke kanvas berukuran w×h px CSS (tajam di layar retina). opsi diteruskan ke renderStrip. */
 function gambarKeKanvas(kanvas, w, h, bentuk, template, s, opsi) {
   const [W, H] = bentuk.kanvas;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = dprKanvas();
   kanvas.width = Math.max(1, Math.round(w * dpr));
   kanvas.height = Math.max(1, Math.round(h * dpr));
   kanvas.style.width = `${w}px`;
@@ -99,15 +102,18 @@ const GAMBAR_KECIL = new WeakMap(); // kanvas → cara menggambar isinya yang te
 /**
  * Strip kecil setinggi `tinggi` px, dibatasi lebar `lebarMaks`. Tidak menunggu gambar elemen: kalau belum dimuat,
  * strip digambar tanpa elemen dulu, lalu digambar ulang setelah siap (kalau kanvasnya belum dipakai gambar lain).
+ * Strip yang cukup kecil memakai gambar elemen versi kecil (SKALA_KECIL), jadi pilihan template tidak memuat gambar
+ * penuh semua template; yang lebih besar (pratinjau Beranda) memakai gambar penuh.
  */
 function gambarKecil(kanvas, bentuk, template, s, tinggi, lebarMaks = Infinity) {
   const [W, H] = bentuk.kanvas;
   let h = tinggi, w = (h * W) / H;
   if (w > lebarMaks) { w = lebarMaks; h = (w * H) / W; }
-  const gambar = () => gambarKeKanvas(kanvas, w, h, bentuk, template, s);
+  const kecil = (h * dprKanvas()) / H <= SKALA_KECIL;
+  const gambar = () => gambarKeKanvas(kanvas, w, h, bentuk, template, s, { kecil });
   GAMBAR_KECIL.set(kanvas, gambar);
-  if (!elemenSiap(template, s)) {
-    siapkanElemen(template, s).then(() => { if (GAMBAR_KECIL.get(kanvas) === gambar && kanvas.isConnected) gambar(); });
+  if (!elemenSiap(template, s, kecil)) {
+    siapkanElemen(template, s, kecil).then(() => { if (GAMBAR_KECIL.get(kanvas) === gambar && kanvas.isConnected) gambar(); });
   }
   return gambar();
 }

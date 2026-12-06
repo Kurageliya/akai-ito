@@ -50,6 +50,8 @@ export default {
   kaki: { tinggi: 130 },
   foto: { bingkai: { warna: GELAP, tebal: 15 }, filter: 'gim' },
   elemen: berdua,
+  // seni piksel tetap PNG, satu ukuran (sudah kecil; diperkecil lagi pikselnya tidak tegas)
+  formatElemen: 'png',
   lapisan: [
     { jenis: 'teks', mode: 'sendiri', di: 'kaki', x: 'tengah', y: 'tengah', isi: '{judul}', huruf: 'VT323', ukuran: 63, warna: GELAP,
       zona: 'huruf' },

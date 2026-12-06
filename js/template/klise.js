@@ -1,7 +1,7 @@
 // Klise 35 mm: klise film cokelat tua, lubang di kiri kanan, warna agak hangat, keterangan jingga.
 // Ukuran dari mockup index.html (strip 150 lebar) dikali 4. Berdua 4 dan 6 foto: satu lembar film,
 // dua nama diikat simpul di keterangan. Berdua 8 foto: dua strip film berdampingan (lihat khusus).
-// Elemen (elemen.js, aset/elemen/klise/<nama>.png): kaleng film di pojok atas, ujung filmnya menjulur ke strip seolah
+// Elemen (elemen.js, aset/elemen/klise/<nama>.webp): kaleng film di pojok atas, ujung filmnya menjulur ke strip seolah
 // strip ini ditarik dari situ; gulungan film separuh keluar di belakang satu sisi; kamera rangefinder di dekat
 // keterangan "400 ▸12A"; klise negatif yang melengkung, bingkai slide, dan kotak film di pojok bawah.
 const FILM = '#241E19', LUBANG = '#EDE6DA';

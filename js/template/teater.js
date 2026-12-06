@@ -1,6 +1,6 @@
 // Tiket teater: tiap orang satu tiket marun bergerigi (susunan 'kolom').
 // Berdua: dua tiket diikat benang merah lewat lubang pons di samping barcode.
-// Elemen (elemen.js, aset/elemen/teater/<nama>.png): strip: tirai panggung, lambrekinnya melintang di atas judul dan
+// Elemen (elemen.js, aset/elemen/teater/<nama>.webp): strip: tirai panggung, lambrekinnya melintang di atas judul dan
 // tirai sampingnya turun di dua pinggir. Berdua tanpa tirai (celah di antara dua judul terlalu sempit untuk tirai
 // samping). Lampu sorot di samping foto pertama menyorot ke foto, teropong opera di pinggir, popcorn dan mawar di pojok
 // kiri bawah, topeng di samping barcode. Judul dan nama diukur dari hurufnya (zona 'huruf').

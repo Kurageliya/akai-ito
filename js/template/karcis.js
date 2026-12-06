@@ -1,6 +1,6 @@
 // Karcis: tiap foto jadi karcis salem bernomor dengan sobekan bergaris putus-putus.
 // Berdua: dua nama diikat simpul di keterangan. Ukuran dari mockup index.html (strip 150 lebar) dikali 4.
-// Elemen (elemen.js, aset/elemen/karcis/<nama>.png): pasar malam. Bianglala besar di pojok kanan bawah keluar dari
+// Elemen (elemen.js, aset/elemen/karcis/<nama>.webp): pasar malam. Bianglala besar di pojok kanan bawah keluar dari
 // pinggir, atap tenda sirkus di pojok kanan atas, seikat balon melayang keluar dari pinggir atas, kuda komidi putar di
 // pinggir, gulungan karcis di dekat tulisan "Karcis masuk", gulali di Kotak dan berdua. Tulisan diukur dari hurufnya
 // (zona 'huruf').

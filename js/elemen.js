@@ -1,7 +1,10 @@
-// Elemen: gambar besar (PNG transparan) yang ditaruh template di tempat tertentu, tidak acak: kaki menjuntai dari pinggir
+// Elemen: gambar besar (transparan) yang ditaruh template di tempat tertentu, tidak acak: kaki menjuntai dari pinggir
 // foto, tangan masuk dari pinggir, benda di belakang tumpukan foto. Bagian yang keluar dari kanvas terpotong, jadi
-// gambarnya tampak keluar dari bingkai. Gambar: aset/elemen/<id template>/<nama>.png. Tingginya mengikuti rasio
-// gambarnya sendiri, jadi gambar boleh diganti tanpa mengubah kode.
+// gambarnya tampak keluar dari bingkai. Gambar: aset/elemen/<id template>/<nama>.webp, sudah diperkecil ke ukuran
+// terbesar yang pernah digambar di keluaran penuh (PNG dan 4R). Versi kecil untuk gambar kecil (pilihan template,
+// Beranda, baki Hias): aset/elemen/<id>/kecil/<nama>.webp, SKALA_KECIL dari ukuran itu. Template seni piksel
+// (formatElemen: 'png', Gim jadul) hanya punya satu ukuran, PNG. Tingginya mengikuti rasio gambarnya sendiri, jadi
+// gambar boleh diganti tanpa mengubah kode.
 //
 // template.elemen (atau khusus[bentuk].elemen), satu benda per baris, digambar berurutan:
 //   nama        nama gambar
@@ -41,7 +44,12 @@
 //   akhiran     ditambahkan ke nama gambar di kolom itu ('-kapur')
 import { BENTUK } from './bentuk.js';
 
-const alamat = (t, nama) => `aset/elemen/${t.id}/${nama}.png`;
+// Gambar kecil (strip yang digambar paling besar SKALA_KECIL dari ukuran penuhnya) cukup memakai versi kecil. Gambar
+// kecil terbesar (Strip tadi, paling besar 150×110 px CSS) di layar 2x (DPR dibatasi 2 di app.js): 0,183 dari ukuran
+// penuh, ditambah sedikit ruang.
+export const SKALA_KECIL = 0.2;
+const alamat = (t, nama, kecil) => (t.formatElemen === 'png' ? `aset/elemen/${t.id}/${nama}.png`
+  : `aset/elemen/${t.id}/${kecil ? 'kecil/' : ''}${nama}.webp`);
 const RAD = Math.PI / 180;
 const BATAS_FOTO = 0.18; // seberapa jauh elemen 'atas' boleh masuk ke foto, dari pinggir terdekat
 
@@ -118,22 +126,47 @@ function muatGambar(a) {
 /** Gambar yang sudah pernah diminta (lihat muatGambar), tanpa mulai memuat. */
 const cariGambar = a => GAMBAR.get(a);
 
-function alamatSemua(template, sesi) {
+/*
+ * Ukuran asli dan titik isi tiap gambar elemen: aset/elemen/isi.json, { 'id/nama': [lebar, tinggi, kisi] } (kisi: 1024
+ * bit titikIsi, base64), diukur dari gambar aslinya sebelum diperkecil dan dijadikan WebP. Letak elemen memakai ini,
+ * jadi tidak berubah karena versi gambar yang dimuat (penuh atau kecil) atau kompresinya. Gambar yang tidak ada di sana
+ * diukur dari gambarnya sendiri; kalau gambar diganti, hapus atau ukur ulang entrinya.
+ */
+let ISI = null, janjiIsi = null; // 'id/nama' → { w, h, titik }
+
+/** Kisi titik isi dari isi.json jadi daftar titik, sama dengan hasil titikIsi. */
+function bacaKisi(b64) {
+  const s = atob(b64), titik = [];
+  for (let i = 0; i < KISI * KISI; i++) {
+    if (s.charCodeAt(i >> 3) & (1 << (i & 7))) titik.push([((i % KISI) + 0.5) / KISI - 0.5, (Math.floor(i / KISI) + 0.5) / KISI - 0.5]);
+  }
+  return titik.length ? titik : null;
+}
+
+/** Muat isi.json sekali; gagal atau lewat BATAS_MUAT: kosong, jadi letak diukur dari gambarnya sendiri. */
+function muatIsi() {
+  janjiIsi ||= Promise.race([fetch('aset/elemen/isi.json').then(r => (r.ok ? r.json() : null)).catch(() => null),
+    new Promise(ok => setTimeout(ok, BATAS_MUAT, null))])
+    .then(d => { ISI = new Map(Object.entries(d || {}).map(([k, [w, h, kisi]]) => [k, { w, h, titik: bacaKisi(kisi) }])); });
+  return janjiIsi;
+}
+
+function alamatSemua(template, sesi, kecil) {
   const k = template.khusus?.[sesi?.bentuk], t = k ? { ...template, ...k } : template; // seperti templateBentuk
   const bentuk = BENTUK[sesi?.bentuk];
-  const a = new Set(bentuk ? daftar(t, bentuk).map(d => alamat(t, d.e.nama)) : []);
+  const a = new Set(bentuk ? daftar(t, bentuk).map(d => alamat(t, d.e.nama, kecil)) : []);
   for (const l of [t.latar, ...(t.gayaKolom || []).map(g => g?.latar)]) if (l?.gambar) a.add(l.gambar);
   return [...a];
 }
 
-/** Muat gambar elemen dan ubin latar strip ini, seperti huruf ditunggu dulu. Yang gagal dilewati saja. */
-export function siapkanElemen(template, sesi) {
-  return Promise.all(alamatSemua(template, sesi).map(a => muatGambar(a).janji));
+/** Muat gambar elemen (kecil: versi kecil) dan ubin latar strip ini, seperti huruf ditunggu dulu. Yang gagal dilewati. */
+export function siapkanElemen(template, sesi, kecil = false) {
+  return Promise.all([muatIsi(), ...alamatSemua(template, sesi, kecil).map(a => muatGambar(a).janji)]);
 }
 
 /** Semua gambar elemen strip ini sudah selesai dimuat (atau gagal)? */
-export function elemenSiap(template, sesi) {
-  return alamatSemua(template, sesi).every(a => cariGambar(a)?.selesai);
+export function elemenSiap(template, sesi, kecil = false) {
+  return ISI !== null && alamatSemua(template, sesi, kecil).every(a => cariGambar(a)?.selesai);
 }
 
 /** Ubin latar (latar.gambar) kalau sudah dimuat; null kalau belum atau gagal, jadi pola cadangannya dipakai. */
@@ -170,16 +203,17 @@ function acuan(e, k, tata, n, sudah) {
   return { kotak, u: kolom.w };
 }
 
-function taruh(t, e, k, tata, n, sudah) {
+function taruh(t, e, k, tata, n, sudah, kecil) {
   const a = acuan(e, k, tata, n, sudah);
   if (!a) return null;
-  const g = cariGambar(alamat(t, e.nama));
-  const rasio = g?.siap ? g.img.naturalWidth / g.img.naturalHeight : e.rasio || 1;
+  const g = cariGambar(alamat(t, e.nama, kecil)), asli = ISI?.get(`${t.id}/${e.nama}`);
+  const rasio = asli ? asli.w / asli.h : g?.siap ? g.img.naturalWidth / g.img.naturalHeight : e.rasio || 1;
   let w = e.lebar * a.u, h = e.tinggi ? e.tinggi * a.u : w / rasio;
   if (e.tinggiMaks && h > e.tinggiMaks * a.u) { h = e.tinggiMaks * a.u; w = h * rasio; }
   const [fx, fy] = e.jangkar || [0, 0];
   const el = {
     nama: e.nama, dasar: e.dasar || e.nama, kolom: k, z: e.z || 'bawah', spek: e, u: a.u, g: g?.siap ? g : null,
+    isi: g?.siap ? asli?.titik || g.titik : null, // titik isi (aturan letak), hanya kalau gambarnya ada
     x: a.kotak.x + fx * a.kotak.w + (e.x || 0) * a.u, y: a.kotak.y + fy * a.kotak.h + (e.y || 0) * a.u,
     w, h, titik: e.titik || [0.5, 0.5], putar: e.putar || 0, cermin: !!e.cermin,
   };
@@ -205,7 +239,7 @@ function keKanvas(el, lx, ly) {
 
 /** Zona pertama yang ditimpa bagian gambar yang tidak transparan (titikIsi); null kalau aman. */
 function melanggar(el, larang) {
-  const titik = el.g?.titik;
+  const titik = el.isi;
   if (!titik || !larang.length) return null;
   const [px, py] = el.titik, m = (0.5 * Math.max(el.w, el.h)) / KISI; // m: setengah petak kisi
   const isi = titik.map(([u, v]) => keKanvas(el, (u + 0.5 - px) * el.w, (v + 0.5 - py) * el.h));
@@ -258,16 +292,17 @@ function tengahFoto(sel, t, s) {
 
 /**
  * Letak semua elemen strip ini dalam satuan kanvas, sudah diamankan. zona: kotak tulisan dan hiasan lapisan biasa;
- * zonaTeks(el): kotak tulisan lapisan yang menempel di elemen el. Hasil: { letak: [...], larang: [...] }.
+ * zonaTeks(el): kotak tulisan lapisan yang menempel di elemen el; kecil: memakai versi kecil gambarnya (gambar kecil).
+ * Hasil: { letak: [...], larang: [...] }.
  * Hanya bergantung pada template, bentuk, dan gambar yang dimuat, jadi Hias, PNG, dan 4R sama.
  */
-export function letakElemen(t, tata, bentuk, zona, zonaTeks) {
+export function letakElemen(t, tata, bentuk, zona, zonaTeks, kecil = false) {
   const n = bentuk.berdua ? 2 : 1;
   const tengah = tata.sel.map(c => tengahFoto(c, t, tata.s));
   const celah = bentuk.berdua ? celahBerdua(tata) : null;
   const tulisan = [...zona], letak = [];
   for (const { e, kolom } of daftar(t, bentuk)) {
-    const el = taruh(t, e, kolom, tata, n, letak);
+    const el = taruh(t, e, kolom, tata, n, letak, kecil);
     if (!el) continue;
     const larang = el.z === 'atas' ? [...tengah, ...tulisan] : [];
     if (celah && kolom != null && !e.lintasCelah) larang.push(celah);

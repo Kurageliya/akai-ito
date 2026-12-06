@@ -1,7 +1,7 @@
 // Kamera instan: kamera di atas, tiap kolom jadi strip putih yang seolah baru keluar dari celahnya,
 // stiker hati, bintang, ceri, susu, dan pita. Berdua: nama di bawah dua strip diikat satu simpul melintasi celahnya.
 // Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/kamera/<nama>.png): kamera instan di atas tiap kartu (Kotak dan berdua: satu kamera per
+// Elemen (elemen.js, aset/elemen/kamera/<nama>.webp): kamera instan di atas tiap kartu (Kotak dan berdua: satu kamera per
 // kartu), pinggir bawah badannya menutup pinggir atas kartu, jadi kartunya tampak keluar dari celah kamera. Kamera utuh
 // di dalam kanvas (pitanya tidak terpotong); strip diberi pinggir atas lebih tinggi supaya kameranya cukup besar. Stiker
 // bergantian di pinggir kiri dan kanan, sebagian keluar dari pinggir kanvas.

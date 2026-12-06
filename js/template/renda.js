@@ -1,6 +1,6 @@
 // Renda dan pita: polkadot cokelat, renda putih di dua sisi, pita satin pink besar di atas, label nama bulat.
 // Berdua: dua nama di label diikat satu simpul. Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/renda/<nama>.png): pita satin besar di pojok kiri atas menggantikan pita kecil dari
+// Elemen (elemen.js, aset/elemen/renda/<nama>.webp): pita satin besar di pojok kiri atas menggantikan pita kecil dari
 // kode; kalung mutiara terjuntai dari pinggir kanan; cangkir teh dan botol parfum di pojok bawah; buket mawar, ceri, dan
 // (berdua) liontin yang tergantung di pojok kanan atas.
 const COKLAT = '#6A4A3A', KRIM = '#FFFDF8', LATAR = '#F3E8D8';

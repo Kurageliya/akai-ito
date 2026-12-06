@@ -1,6 +1,6 @@
 // Klasik: kertas foto putih, foto hitam putih, cap tanggal oranye seperti bilik foto lama.
 // Ukuran dalam satuan 4R (lembar 1200 lebar, dua kolom). skala 'kolom': satu kolom 600 = skala 1.
-// Elemen (elemen.js, aset/elemen/klasik/<nama>.png, warnanya tetap walau foto hitam putih): tirai beludru bilik foto
+// Elemen (elemen.js, aset/elemen/klasik/<nama>.webp, warnanya tetap walau foto hitam putih): tirai beludru bilik foto
 // tersibak di pojok atas, kamera pers di pojok bawah keluar dari pinggir, bantalan tinta dan stempel tanggal di atas
 // tanggal oranye seolah baru dicap, koin token di sela foto.
 

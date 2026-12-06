@@ -1,6 +1,6 @@
 // Koran: halaman depan koran, foto hitam putih. Berdua: tiap kolom diberi judul kota,
 // dua kota diikat satu simpul benang merah. Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/koran/<nama>.png): lingkaran spidol merah mengelilingi satu foto seperti pembaca koran
+// Elemen (elemen.js, aset/elemen/koran/<nama>.webp): lingkaran spidol merah mengelilingi satu foto seperti pembaca koran
 // menandai "yang ini!" (strip: foto terakhir; berdua: foto kiri baris bawah, jauh dari simpul), pesawat kertas di pojok
 // kiri atas, pena di samping judul berita, kacamata tergeletak melintasi pojok foto, secangkir kopi separuh keluar dari
 // pojok kanan bawah, dan seikat surat di pojok kiri bawah. Nama koran, tanggal, dan judul berita diukur dari hurufnya

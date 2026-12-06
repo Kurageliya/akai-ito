@@ -1,7 +1,7 @@
 // Scrapbook marun: kain marun, foto berbingkai krem yang miring, catatan tulisan tangan, dan tumpukan barang
 // (elemen.js): kertas kusut, sobekan koran, dan film negatif di belakang foto, kamera instan di atas, mawar kering di
 // pojok foto, renda di bawah catatan, piringan hitam dan amplop bersegel di bawah. Berdua: dua nama diikat simpul di
-// dalam catatan. Gambar: aset/elemen/marun/<nama>.png, ubin kain aset/elemen/marun/kain.jpg (kalau tidak ada: kain
+// dalam catatan. Gambar: aset/elemen/marun/<nama>.webp, ubin kain aset/elemen/marun/kain.jpg (kalau tidak ada: kain
 // marun dari kode). Ukuran tulisan dan foto dari tema.html (320×480) dikali 3,75.
 const MARUN = '#5B1A22', KRIM = '#F3EAD8';
 const tulisan = { huruf: 'Caveat', tebal: 600, warna: MARUN };

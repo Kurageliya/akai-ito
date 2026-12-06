@@ -140,7 +140,10 @@ export function hitungTata(bentuk, t, mode) {
 
 /* ---------- gambar ---------- */
 
-/** opsi.pucat: foto digambar pucat seperti kertas foto yang belum jadi (layar Hasil). */
+/**
+ * opsi.pucat: foto digambar pucat seperti kertas foto yang belum jadi (layar Hasil). opsi.kecil: gambar elemen versi
+ * kecil (strip kecil, lihat SKALA_KECIL di elemen.js).
+ */
 export function renderStrip(ctx, bentuk, template, sesi, opsi = {}) {
   const t = templateBentuk(template, bentuk);
   const mode = bentuk.berdua ? 'berdua' : 'sendiri';
@@ -171,7 +174,7 @@ export function renderStrip(ctx, bentuk, template, sesi, opsi = {}) {
   if (t.elemen) {
     const biasa = lapisan.filter(l => l.di !== 'elemen'), menempel = lapisan.filter(l => l.di === 'elemen');
     tata.elemen = letakElemen(t, tata, bentuk, zonaTulisan(biasa, isiLapisan),
-      el => zonaTulisan(menempel.filter(l => l.elemen === el.dasar), { ...isiLapisan, elemen: [el] }));
+      el => zonaTulisan(menempel.filter(l => l.elemen === el.dasar), { ...isiLapisan, elemen: [el] }), opsi.kecil);
     gambarElemen(ctx, tata.elemen.letak, 'bawah');
   }
   tata.sel.forEach(sel => gambarSel(ctx, sel, t, s, sesi.orang[sel.orang]?.foto?.[sel.idx], filter, opsi.pucat, sesi.benih));

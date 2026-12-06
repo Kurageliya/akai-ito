@@ -2,7 +2,7 @@
 // balik foto pertama, tangan menunjuk foto, pohon kelapa di pinggir foto, dan di bawah balon awan berisi judul besar
 // dengan matahari di seberangnya. Berdua: kolom kiri terang, kolom kanan papan kapur (garis putih, gambar versi -kapur
 // yang dicerminkan); dua nama diikat satu simpul melintasi celah di bawah. Celah tengahnya bebas dari gambar.
-// Gambar: aset/elemen/coretan/<nama>.png dan <nama>-kapur.png (elemen.js). Ukuran dalam satuan kolom 600.
+// Gambar: aset/elemen/coretan/<nama>.webp dan <nama>-kapur.webp (elemen.js). Ukuran dalam satuan kolom 600.
 const TINTA = '#1C1C1C', BIRU = '#2747C9', ORANYE = '#F2792B', KAPUR = '#F4F1EA', PAPAN = '#1C1C1C';
 const SPIDOL = 'Permanent Marker';
 

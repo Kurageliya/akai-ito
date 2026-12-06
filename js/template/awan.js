@@ -1,6 +1,6 @@
 // Awan (doodle Korea): jendela foto bentuk awan berpinggir putih, doodle kelinci, kilau, dan hati.
 // Berdua: dua nama di bawah judul diikat satu simpul. Ukuran dari tema.html (320×480) dikali 3,75.
-// Elemen (elemen.js, aset/elemen/awan/<nama>.png): awan berpelangi dan bulan di dua pojok atas, balon udara di pinggir,
+// Elemen (elemen.js, aset/elemen/awan/<nama>.webp): awan berpelangi dan bulan di dua pojok atas, balon udara di pinggir,
 // seikat balon terikat di pojok bawah, gugus kilau di pinggir seberangnya, dan kelinci mengintip dari balik tanggal
 // (berdua: dari pinggir bawah kanvas, garis pijakannya tepat di pinggir). Tanggal dan nama diukur dari hurufnya
 // (zona 'huruf'), jadi balon dan kelinci boleh di samping atau di atasnya.
