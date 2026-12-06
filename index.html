@@ -31,9 +31,10 @@
 
   <section class="kartu" id="depan-cara"><h2>Fotonya gimana?</h2>
     <div class="pilihan">
-      <button type="button" class="aktif" aria-pressed="true"><i></i><span><b>Satu HP, gantian</b><span id="depan-cara-ket">Kiri dulu, lalu HP dikasih ke pasangan</span></span></button>
-      <button type="button" class="mati" aria-disabled="true"><i></i><span><b>Beda HP</b><span>Segera hadir: kirim kode lewat WhatsApp</span></span></button>
+      <button type="button" data-cara="satu-hp"><i></i><span><b>Satu HP, gantian</b><span id="depan-cara-ket">Kiri dulu, lalu HP dikasih ke pasangan</span></span></button>
+      <button type="button" data-cara="beda-hp"><i></i><span><b>Beda HP</b><span id="depan-beda-ket">Kirim kode ke pasangan lewat WhatsApp</span></span></button>
     </div>
+    <button type="button" class="tautan punya-kode" id="depan-punya-kode" hidden>Sudah punya kode? Masuk ruang</button>
   </section>
 
   <section class="kartu" id="depan-bentuk" hidden><h2>Mau bentuk apa?</h2>
@@ -75,8 +76,52 @@
   </div>
   <button type="button" class="tukar" id="siapa-tukar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h13l-3-3M17 13H4l3 3"/></svg>Tukar kiri dan kanan</button>
   <section class="kartu"><div class="denah"><div class="mini-dua" id="siapa-denah"></div><p id="siapa-denah-teks"></p></div></section>
+  <section class="kartu" id="siapa-saya" hidden><h2>Kamu yang mana?</h2>
+    <div class="saklar" role="group" aria-label="Kolommu"><button type="button" data-sisi="kiri"></button><button type="button" data-sisi="kanan"></button></div>
+  </section>
   <button type="button" class="tombol dorong" id="siapa-mulai">Mulai</button>
   <p class="catatan" id="siapa-catatan" hidden>Isi nama dua-duanya dulu</p>
+</section>
+
+<!-- ============ Ruang beda HP (layar D) ============ -->
+<section class="layar" data-layar="ruang" hidden>
+  <div class="kepala">
+    <button type="button" class="kembali" id="ruang-kembali"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
+    <b>Beda HP</b>
+    <span class="kosong"></span>
+  </div>
+  <section class="kartu kode"><label id="ruang-kode-label">Kode ruang kalian</label><strong id="ruang-kode" aria-labelledby="ruang-kode-label"></strong><span>Hilang sendiri setelah strip jadi</span></section>
+  <a class="tombol-garis" id="ruang-wa" target="_blank" rel="noopener">Kirim kode lewat WhatsApp</a>
+  <section class="kartu hadir-kartu"><ul class="hadir" id="ruang-hadir" aria-live="polite"></ul></section>
+  <div class="saklar" id="ruang-cara" role="group" aria-label="Cara jepret">
+    <button type="button" data-cara="serentak">Serentak</button><button type="button" data-cara="gantian">Gantian</button>
+  </div>
+  <p class="ket-saklar" id="ruang-cara-ket"></p>
+  <button type="button" class="tombol dorong" id="ruang-mulai">Mulai bareng</button>
+  <p class="catatan" id="ruang-catatan" hidden></p>
+</section>
+
+<!-- ============ Masuk ruang (link atau kode) ============ -->
+<section class="layar" data-layar="masuk" hidden>
+  <div class="kepala">
+    <button type="button" class="kembali" id="masuk-kembali"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Kembali</button>
+    <b>Masuk ruang</b>
+    <span class="kosong"></span>
+  </div>
+  <section class="kartu kode" id="masuk-ketik">
+    <label for="masuk-kode">Kode dari pasanganmu</label>
+    <input class="isian" id="masuk-kode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KX7 42Q">
+  </section>
+  <section class="kartu kode" id="masuk-ruang"><label id="masuk-kode-label">Kode ruang kalian</label><strong id="masuk-kode-teks" aria-labelledby="masuk-kode-label"></strong><span id="masuk-ajak"></span></section>
+  <section class="kartu" id="masuk-isian"><h2 id="masuk-sisi"></h2>
+    <div class="isian-ruang">
+      <label for="masuk-nama">Nama</label><input class="isian" id="masuk-nama" autocomplete="off" maxlength="24" placeholder="Nama">
+      <label for="masuk-kota">Kota</label><input class="isian kota" id="masuk-kota" list="daftar-kota" autocomplete="off" maxlength="32" placeholder="Pilih kota">
+    </div>
+  </section>
+  <section class="kartu pesan-ruang" id="masuk-galat" aria-live="polite"><h2 id="masuk-galat-judul"></h2><p id="masuk-galat-teks"></p></section>
+  <button type="button" class="tombol dorong" id="masuk-tombol">Buka ruang</button>
+  <p class="catatan" id="masuk-catatan" hidden></p>
 </section>
 <datalist id="daftar-kota"></datalist>
 

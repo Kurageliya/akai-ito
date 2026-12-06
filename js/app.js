@@ -2,6 +2,8 @@
 // Sendiri: DEPAN → KAMERA ×N → HIAS → HASIL      (kamera ditolak → UNGGAH → HIAS)
 // Berdua:  DEPAN → SIAPA → KAMERA(kiri) ×N → GANTIAN → KAMERA(kanan, foto kiri di samping) ×N → HIAS → HASIL
 // Dari HIAS: ketuk satu foto → KAMERA (satu pose itu) → HIAS
+// Beda HP: DEPAN → SIAPA → RUANG ─(pasangan masuk)→ KAMERA serentak/gantian ─(dua kolom penuh)→ HIAS → HASIL
+//          link WhatsApp atau kode → MASUK → RUANG (kolom yang kosong)
 import { BENTUK, posePerOrang } from './bentuk.js';
 import { TEMPLATE, LABEL_TEKS, cariTemplate, cocokUntuk } from './template/index.js';
 import { renderStrip, siapkanHuruf, isi, isianSesi, teksBawaan } from './render.js';
@@ -11,6 +13,8 @@ import { KOTA } from './kota.js';
 import { muatAtur, simpanAtur } from './atur.js';
 import { bisaKamera, kameraNyala, bukaKamera, tutupKamera, ambilBingkai, ambilDariBerkas } from './kamera.js';
 import { kanvasStrip, kanvas4R, keBlob, unduh, bagikan, bisaBagikan, namaBerkas } from './simpan.js';
+import { muatFirebase, sdkTermuat } from './firebase.js';
+import * as R from './ruang.js';
 
 const atur = muatAtur();
 const $ = id => document.getElementById(id);
@@ -130,6 +134,10 @@ function gambarDepan() {
   const bentukId = bentukPilihan(), b = BENTUK[bentukId];
   $$('[data-layar="depan"] [data-bentuk]').forEach(el => setAktif(el, el.dataset.bentuk === bentukId));
   $('depan-cara-ket').textContent = n1 && n2 ? `${n1} dulu, lalu HP dikasih ke ${n2}` : 'Kolom kiri dulu, lalu HP dikasih ke pasangan';
+  $$('#depan-cara [data-cara]').forEach(el => setAktif(el, el.dataset.cara === atur.cara));
+  const dia = atur.sisiSaya === 'kanan' ? n1 : n2;
+  $('depan-beda-ket').textContent = `Kirim kode ke ${dia || 'pasangan'} lewat WhatsApp`;
+  $('depan-punya-kode').hidden = atur.cara !== 'beda-hp';
 
   const t = templateUntuk(bentukId);
   $('depan-tpl-nama').textContent = t.nama;
@@ -152,6 +160,13 @@ $$('[data-layar="depan"] [data-bentuk]').forEach(b => b.addEventListener('click'
   simpanAtur(atur);
   gambarDepan();
 }));
+$$('#depan-cara [data-cara]').forEach(b => b.addEventListener('click', () => {
+  atur.cara = b.dataset.cara;
+  simpanAtur(atur);
+  gambarDepan();
+  if (atur.cara === 'beda-hp') muatFirebase().catch(() => {}); // disiapkan dulu, supaya Buat ruang tidak menunggu
+}));
+$('depan-punya-kode').addEventListener('click', () => keMasuk(null));
 $('depan-ganti').addEventListener('click', () => keTemplate(true));
 $('depan-mulai').addEventListener('click', () => {
   if (atur.mode === 'berdua') { keSiapa(); return; }
@@ -169,13 +184,32 @@ function keSiapa() {
   tampil('siapa');
 }
 
+let siapaSibuk = false, galatSiapa = '';
+
 function gambarSiapa() {
   const n1 = namaKiri(), n2 = namaKanan();
   $('siapa-denah').innerHTML = '<span></span>'.repeat(BENTUK[atur.bentukBerdua].baris * 2);
+  const beda = atur.cara === 'beda-hp';
+  $('siapa-saya').hidden = !beda;
+  if (beda) {
+    // beda HP: cukup namamu sendiri; pasangan mengisi atau membetulkan namanya waktu masuk lewat link
+    const saya = atur.sisiSaya, namaSaya = saya === 'kiri' ? n1 : n2, namaDia = saya === 'kiri' ? n2 : n1;
+    $$('#siapa-saya [data-sisi]').forEach(b => {
+      b.textContent = (b.dataset.sisi === 'kiri' ? n1 : n2) || `Kolom ${b.dataset.sisi}`;
+      setAktif(b, b.dataset.sisi === saya);
+    });
+    $('siapa-denah-teks').textContent = `${namaSaya || 'Kamu'} di kolom ${saya}, ${namaDia || 'pasanganmu'} masuk lewat link dan mengisi kolom ${R.lawan(saya)}. Nama kota dipakai untuk jarak dan jam di template.`;
+    $('siapa-mulai').textContent = siapaSibuk ? 'Membuat ruang...' : 'Buat ruang';
+    $('siapa-mulai').disabled = !namaSaya || siapaSibuk;
+    $('siapa-catatan').textContent = galatSiapa || 'Isi namamu dulu';
+    $('siapa-catatan').hidden = !galatSiapa && !!namaSaya;
+    return;
+  }
   $('siapa-denah-teks').textContent = `${n1 || 'Orang pertama'} mengisi kolom kiri, ${n2 || 'pasangannya'} kolom kanan. Nama kota dipakai untuk jarak dan jam di template.`;
   const siap = !!(n1 && n2);
   $('siapa-mulai').textContent = n1 ? `Mulai, ${n1} dulu` : 'Mulai';
   $('siapa-mulai').disabled = !siap;
+  $('siapa-catatan').textContent = 'Isi nama dua-duanya dulu';
   $('siapa-catatan').hidden = siap;
 }
 
@@ -189,11 +223,18 @@ for (const [id, k] of Object.entries(ISIAN_SIAPA)) {
 $('siapa-tukar').addEventListener('click', () => {
   [atur.namaKiri, atur.namaKanan] = [atur.namaKanan, atur.namaKiri];
   [atur.kotaKiri, atur.kotaKanan] = [atur.kotaKanan, atur.kotaKiri];
+  atur.sisiSaya = R.lawan(atur.sisiSaya); // orangnya ikut pindah kolom
   simpanAtur(atur);
   keSiapa();
 });
-$$('[data-ke="depan"]').forEach(b => b.addEventListener('click', () => { gambarDepan(); tampil('depan'); }));
+$$('#siapa-saya [data-sisi]').forEach(b => b.addEventListener('click', () => {
+  atur.sisiSaya = b.dataset.sisi;
+  simpanAtur(atur);
+  gambarSiapa();
+}));
+$$('[data-ke="depan"]').forEach(b => b.addEventListener('click', () => { galatSiapa = ''; gambarDepan(); tampil('depan'); }));
 $('siapa-mulai').addEventListener('click', () => {
+  if (atur.cara === 'beda-hp') { buatRuangBaru(); return; }
   if (!namaKiri() || !namaKanan()) return;
   sesi = buatSesi();
   mulaiFoto();
@@ -201,7 +242,8 @@ $('siapa-mulai').addEventListener('click', () => {
 
 /* ================= 2. Kamera ================= */
 
-const bilik = { antrean: [], i: 0, lanjut: null, batal: null, id: 0, status: 'diam', ide: '' };
+// serentak (beda HP): jepretnya mengikuti jadwal bersama di ruang, bukan hitung mundur HP ini
+const bilik = { antrean: [], i: 0, lanjut: null, batal: null, id: 0, status: 'diam', ide: '', serentak: false, target: 0, pesan: '', minta: null };
 const sekarang = () => bilik.antrean[bilik.i];
 const cerminAktif = () => atur.cermin && atur.kamera === 'user';
 const kotakAktif = () => (sesi.mode === 'berdua' ? $('kam-langsung') : $('kam-kotak'));
@@ -213,9 +255,10 @@ function mulaiFoto() {
   keKamera(antrean, sesi.mode === 'berdua' ? keGantian : keHias, null);
 }
 
-async function keKamera(antrean, lanjut, batal) {
-  Object.assign(bilik, { antrean, i: 0, lanjut, batal, status: 'diam' });
+async function keKamera(antrean, lanjut, batal, serentak = false) {
+  Object.assign(bilik, { antrean, i: 0, lanjut, batal, status: 'diam', serentak, target: 0, pesan: '' });
   bilik.id++;
+  $('kam-rana').disabled = serentak;
   if (!bisaKamera()) {
     keUnggah('Browser ini tidak bisa membuka kamera. Pilih foto dari galeri saja, satu per pose.');
     return;
@@ -268,13 +311,15 @@ function perbaruiKamera() {
   if (sesi.mode === 'berdua') {
     if (s) {
       const o = sesi.orang[s.orang], pasangan = sesi.orang[1 - s.orang];
-      $('kam-giliran').querySelector('b').textContent = `Giliran ${o.nama}`;
+      $('kam-giliran').querySelector('b').textContent = bilik.serentak ? `${o.nama} & ${pasangan.nama || 'pasanganmu'}` : `Giliran ${o.nama}`;
       $('kam-giliran').querySelector('span').textContent = `Foto ${s.idx + 1} dari ${n}`;
       const p = sesi.pose[s.idx];
       $('kam-kartu-pose').querySelector('b').textContent = p.nama;
-      $('kam-kartu-pose').querySelector('span').textContent = isi(s.orang === 0 ? p.kiri : p.kanan, { pasangan: pasangan.nama });
-      // foto pasangan di baris yang sama menempel di sisi garis tengah
-      const f = pasangan.foto[s.idx];
+      $('kam-kartu-pose').querySelector('span').textContent = isi(s.orang === 0 ? p.kiri : p.kanan, { pasangan: pasangan.nama || 'pasanganmu' });
+      // foto pasangan di baris yang sama menempel di sisi garis tengah; serentak: foto pasangan
+      // yang terakhir masuk (baris yang baru dijepret bareng) sampai baris ini ikut dia jepret
+      let f = pasangan.foto[s.idx];
+      for (let j = s.idx - 1; bilik.serentak && !f && j >= 0; j--) f = pasangan.foto[j];
       $('kam-baris').classList.toggle('intip-kanan', s.orang === 0);
       $('kam-intip').hidden = !f;
       if (f) $('kam-intip').src = urlFoto(f);
@@ -322,9 +367,12 @@ function gambarKemajuanBerdua(s, n) {
       grid.append(span);
     }
   }
+  if (bilik.serentak) { $('kam-kemajuan-teks').textContent = bilik.pesan; return; }
   if (!s) return;
   const o = sesi.orang[s.orang], p = sesi.orang[1 - s.orang];
+  const k = p.foto.filter(Boolean).length, namaP = p.nama || 'Pasanganmu';
   $('kam-kemajuan-teks').textContent = bilik.antrean.length === 1 ? `Ulang foto ${s.idx + 1} punya ${o.nama}.`
+    : bedaHp() ? (k === n ? `Kolom ${namaP} sudah penuh.` : `${namaP} sudah foto ${k} dari ${n}.`)
     : s.orang === 1 ? `Kolom ${p.nama} sudah penuh. Tinggal kolom ${o.nama}.`
     : `Habis ini giliran ${p.nama}.`;
 }
@@ -332,6 +380,7 @@ function gambarKemajuanBerdua(s, n) {
 function siapkanPose() {
   bilik.status = 'diam';
   const id = ++bilik.id;
+  if (bilik.serentak) { bilik.target = 0; langkahSerentak(); return; }
   if (sesi.mode === 'sendiri') bilik.ide = acakPoseSendiri(bilik.ide);
   perbaruiKamera();
   if (atur.otomatis) {
@@ -364,16 +413,18 @@ async function jepret() {
   kilat.classList.add('nyala');
   sesi.orang[s.orang].foto[s.idx] = foto;
   sesi.waktu ||= new Date();
+  kirimFotoku(s.idx, foto);
   bilik.i++;
   perbaruiKamera(); // simpul untuk foto ini langsung terikat
   await tunggu(450);
   if (layar !== 'kamera') return;
-  if (bilik.i >= bilik.antrean.length) bilik.lanjut();
+  if (bilik.serentak) { bilik.status = 'diam'; langkahSerentak(); }
+  else if (bilik.i >= bilik.antrean.length) bilik.lanjut();
   else siapkanPose();
 }
 
 $('kam-rana').addEventListener('click', () => {
-  if (bilik.status === 'jepret' || !kameraNyala()) return;
+  if (bilik.serentak || bilik.status === 'jepret' || !kameraNyala()) return;
   if (bilik.status === 'hitung' || atur.otomatis) jepret();
   else hitungMundur();
 });
@@ -436,10 +487,11 @@ $('gantian-mulai').addEventListener('click', () => {
 
 let slotDipilih = null;
 
-/** Urutan isi: semua pose orang kiri dulu, lalu orang kanan. */
+/** Urutan isi: semua pose orang kiri dulu, lalu orang kanan. Beda HP: hanya kolom sendiri. */
 function semuaSlot() {
   const n = posePerOrang(BENTUK[sesi.bentuk]);
-  return sesi.orang.flatMap((o, oi) => Array.from({ length: n }, (_, i) => ({ orang: oi, idx: i })));
+  return sesi.orang.flatMap((o, oi) => Array.from({ length: n }, (_, i) => ({ orang: oi, idx: i })))
+    .filter(s => !bedaHp() || s.orang === sesi.saya);
 }
 
 function keUnggah(pesan) {
@@ -472,6 +524,13 @@ function gambarUnggah() {
     btn.type = 'button';
     const f = sesi.orang[s.orang].foto[s.idx];
     const siapa = berdua ? ` ${sesi.orang[s.orang].nama}` : '';
+    if (bedaHp() && s.orang !== sesi.saya) { // kolom pasangan: hanya dilihat, diisi dari HP-nya
+      btn.disabled = true;
+      if (f) { btn.classList.add('terisi'); btn.style.backgroundImage = `url(${urlFoto(f)})`; }
+      btn.setAttribute('aria-label', `Foto ${s.idx + 1}${siapa}`);
+      wadah.append(btn);
+      continue;
+    }
     if (f) {
       btn.classList.add('terisi');
       btn.style.backgroundImage = `url(${urlFoto(f)})`;
@@ -492,8 +551,10 @@ $('unggah-input-satu').addEventListener('change', async e => {
   const berkas = e.target.files[0];
   e.target.value = '';
   if (!berkas || !slotDipilih || !sesi) return;
-  sesi.orang[slotDipilih.orang].foto[slotDipilih.idx] = await ambilDariBerkas(berkas, BENTUK[sesi.bentuk].rasio);
+  const foto = await ambilDariBerkas(berkas, BENTUK[sesi.bentuk].rasio);
+  sesi.orang[slotDipilih.orang].foto[slotDipilih.idx] = foto;
   sesi.waktu ||= new Date();
+  kirimFotoku(slotDipilih.idx, foto);
   if (layar === 'hias') gambarHias(); else gambarUnggah();
 });
 $('unggah-banyak').addEventListener('click', () => $('unggah-input-banyak').click());
@@ -504,13 +565,18 @@ $('unggah-input-banyak').addEventListener('change', async e => {
   const kosong = slot.filter(s => !sesi.orang[s.orang].foto[s.idx]);
   const tujuan = kosong.length ? kosong : slot; // semua sudah terisi: ganti dari awal
   for (let i = 0; i < daftar.length && i < tujuan.length; i++) {
-    sesi.orang[tujuan[i].orang].foto[tujuan[i].idx] = await ambilDariBerkas(daftar[i], BENTUK[sesi.bentuk].rasio);
+    const foto = await ambilDariBerkas(daftar[i], BENTUK[sesi.bentuk].rasio);
+    sesi.orang[tujuan[i].orang].foto[tujuan[i].idx] = foto;
+    kirimFotoku(tujuan[i].idx, foto);
   }
   sesi.waktu ||= new Date();
   gambarUnggah();
 });
-$('unggah-kembali').addEventListener('click', () => { sesi = null; gambarDepan(); tampil('depan'); });
-$('unggah-lanjut').addEventListener('click', keHias);
+$('unggah-kembali').addEventListener('click', () => {
+  if (bedaHp()) { keRuang(); return; }
+  sesi = null; gambarDepan(); tampil('depan');
+});
+$('unggah-lanjut').addEventListener('click', () => (bedaHp() ? setelahKolomku() : keHias()));
 
 /* ================= 3. Hias ================= */
 
@@ -520,6 +586,8 @@ let antreGambar = 0;
 
 async function keHias() {
   tutupKamera(video);
+  $('hias-pratinjau').querySelector('small').textContent = bedaHp()
+    ? 'Ketuk fotomu untuk mengulang pose itu saja' : 'Ketuk satu foto untuk mengulang pose itu saja';
   tampil('hias');
   await gambarHias();
 }
@@ -546,6 +614,7 @@ function pilihTemplate(id) {
   sesi.filter = t.foto?.filter || 'asli';
   atur.template = t.id;
   simpanAtur(atur);
+  ubahRuangSegera({ tema: sesi.tema, filter: sesi.filter });
   gambarHias();
 }
 
@@ -563,7 +632,7 @@ function gambarBaki() {
   const isiBaki = tabHias === 'tema'
     ? cocokUntuk(sesi.bentuk).map(x => ({ label: x.nama, aktif: x.id === sesi.tema, s: { ...sesi, filter: x.foto?.filter || 'asli' }, t: x, pilih: () => pilihTemplate(x.id) }))
     : [...new Set([...FILTER_PILIHAN, t.foto?.filter || 'asli'])].map(f => ({ label: NAMA_FILTER[f] || f, aktif: f === sesi.filter, s: { ...sesi, filter: f }, t,
-      pilih: () => { sesi.filter = f; gambarPratinjau(); gambarBaki(); } }));
+      pilih: () => { sesi.filter = f; ubahRuangSegera({ filter: f }); gambarPratinjau(); gambarBaki(); } }));
   // Sampai 4 pilihan: gambar kecil dikecilkan supaya semuanya muat. Lebih dari itu: digeser, dengan
   // pinggir kanan memudar selama masih ada yang tersembunyi.
   const muat = isiBaki.length <= 4;
@@ -615,14 +684,17 @@ function gambarTulisan(baki) {
     const dua = document.createElement('div');
     dua.className = 'dua';
     wadah.append(dua);
-    sesi.orang.forEach((o, i) => dua.append(isian(i ? 'Nama kanan' : 'Nama kiri', o.nama, v => { o.nama = v; })));
+    sesi.orang.forEach((o, i) => dua.append(isian(i ? 'Nama kanan' : 'Nama kiri', o.nama, v => {
+      o.nama = v;
+      tulisRuangNanti(`orang.${o.sisi}.nama`, v);
+    })));
   }
   const data = isianSesi(sesi);
   for (const k of Object.keys(t.teksBebas || {})) {
     const bawaan = teksBawaan(t, k, sesi.mode);
     if (bawaan === undefined) continue; // teks ini hanya dipakai di mode lain
     const nilai = sesi.teks[k] ?? isi(bawaan, data);
-    wadah.append(isian(LABEL_TEKS[k] || k, nilai, v => { sesi.teks[k] = v; }));
+    wadah.append(isian(LABEL_TEKS[k] || k, nilai, v => { sesi.teks[k] = v; tulisRuangNanti(`teks.${k}`, v); }));
   }
   if (!wadah.childElementCount) {
     const p = document.createElement('p');
@@ -643,11 +715,18 @@ $('hias-kanvas').addEventListener('click', e => {
   const x = ((e.clientX - r.left) * tataHias.W) / r.width, y = ((e.clientY - r.top) * tataHias.H) / r.height;
   const sel = tataHias.sel.find(s => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
   if (!sel) return;
+  if (bedaHp() && sel.orang !== sesi.saya) return; // foto pasangan hanya bisa diulang dari HP-nya
   const s = { orang: sel.orang, idx: sel.idx };
   if (sesi.tanpaKamera) { slotDipilih = s; $('unggah-input-satu').click(); return; }
   keKamera([s], keHias, keHias);
 });
 $('hias-ulang').addEventListener('click', () => {
+  if (bedaHp()) { // beda HP: ulang kolom sendiri saja, fotonya diganti satu per satu
+    if (!confirm('Ulang semua fotomu dari awal?')) return;
+    if (sesi.tanpaKamera) { keUnggah('Pilih fotomu lagi dari galeri, satu per pose.'); return; }
+    keKamera(sesi.orang[sesi.saya].foto.map((_, i) => ({ orang: sesi.saya, idx: i })), keHias, keHias);
+    return;
+  }
   if (!confirm('Ulang semua foto dari awal?')) return;
   sesi.orang.forEach(o => o.foto.fill(null));
   sesi.waktu = null;
@@ -670,6 +749,7 @@ async function keHasil() {
   tampil('hasil');
   gambarHasil(true);
   blobHasil = kanvasStrip(b, t, sesi).then(keBlob);
+  if (bedaHp()) selesaiDiRuang();
 }
 
 /*
@@ -717,7 +797,7 @@ $('hasil-4r').addEventListener('click', async () => {
   unduh(await keBlob(await kanvas4R(BENTUK[s.bentuk], cariTemplate(s.tema), s)), namaBerkas('-4r'));
   catatanHasil('Versi cetak 4R (10×15 cm) tersimpan.');
 });
-$('hasil-lagi').addEventListener('click', () => { sesi = null; gambarDepan(); tampil('depan'); });
+$('hasil-lagi').addEventListener('click', () => { lepasRuang(); sesi = null; gambarDepan(); tampil('depan'); });
 new ResizeObserver(() => { if (layar === 'hasil') gambarHasil(false); }).observe($('hasil-tampil'));
 
 /* ================= Tab Template ================= */
@@ -818,6 +898,537 @@ for (const [id, k] of Object.entries(ISIAN_ATUR)) {
   $(id).addEventListener('input', () => { atur[k] = $(id).value; simpanAtur(atur); });
 }
 
+/* ================= Beda HP: ruang Firestore ================= */
+// Firebase baru dimuat di sini (Beda HP dipilih atau link ruang dibuka). Kode ruang diingat di HP dan di
+// alamat (#ruang=KODE), uid Anonymous diingat Firebase, jadi refresh atau membuka link lagi melanjutkan ruangnya.
+
+const KUNCI_RUANG = 'akai-ito:ruang';
+const SISI = ['kiri', 'kanan'];
+// { kode, sisi, data, selisih (jam server − jam HP), pp, jamSiap, henti, tunda (tulisan yang belum dikirim), versi, diambil }
+let ruang = null;
+
+const bedaHp = () => !!(ruang && sesi && sesi.ruang === ruang.kode);
+const jamServer = () => Date.now() + (ruang?.selisih || 0);
+const penuh = oi => sesi.orang[oi].foto.every(Boolean);
+/** Jeda sampai jepret serentak: hitung mundur pembuat ruang + 1 detik buat sampai ke HP pasangan (baris pertama +1 detik buka kamera). */
+const jedaSerentak = baris => (Math.max(3, ruang.data.hitung || 3) + 1 + (baris === 0 ? 1 : 0)) * 1000;
+
+function simpanKodeRuang(kode) {
+  try {
+    if (kode) localStorage.setItem(KUNCI_RUANG, kode); else localStorage.removeItem(KUNCI_RUANG);
+  } catch {
+    // mode privat: ruang tetap jalan, hanya tidak diingat setelah halaman ditutup
+  }
+}
+
+function kodeDariLink() {
+  const m = /^#ruang=([^&]*)/.exec(location.hash);
+  if (!m) return null;
+  try { return R.rapikanKode(decodeURIComponent(m[1])); } catch { return null; }
+}
+
+function hapusLinkRuang() {
+  if (kodeDariLink() !== null) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function sesiDariRuang(kode, d, sisi) {
+  const n = posePerOrang(BENTUK[d.bentuk]);
+  return {
+    mode: 'berdua', bentuk: d.bentuk, tema: d.tema, filter: d.filter || 'asli', teks: { ...(d.teks || {}) },
+    cara: 'beda-hp',
+    orang: SISI.map(s => ({ nama: d.orang?.[s]?.nama || '', kota: d.orang?.[s]?.kota || '', sisi: s, foto: Array(n).fill(null) })),
+    pose: d.pose, waktu: null, ruang: kode, tanpaKamera: false, saya: SISI.indexOf(sisi),
+  };
+}
+
+async function buatRuangBaru() {
+  const sisi = atur.sisiSaya;
+  if (siapaSibuk || !(sisi === 'kiri' ? namaKiri() : namaKanan())) return;
+  siapaSibuk = true;
+  galatSiapa = '';
+  gambarSiapa();
+  const bentukId = atur.bentukBerdua, t = templateUntuk(bentukId);
+  const orang = {
+    kiri: { nama: namaKiri(), kota: atur.kotaKiri.trim(), siap: sisi === 'kiri' },
+    kanan: { nama: namaKanan(), kota: atur.kotaKanan.trim(), siap: sisi === 'kanan' },
+  };
+  try {
+    const { kode, data } = await R.buatRuang({
+      sisi, orang, bentuk: bentukId, tema: t.id, filter: t.foto?.filter || 'asli',
+      pose: acakPoseBerdua(posePerOrang(BENTUK[bentukId])), hitung: atur.hitung, cara: 'serentak',
+    });
+    siapaSibuk = false;
+    await masukKeRuang(kode, sisi, data);
+  } catch (e) {
+    console.warn('buat ruang:', e);
+    siapaSibuk = false;
+    galatSiapa = 'Ruang belum bisa dibuat. Cek internet lalu coba lagi.';
+    if (layar === 'siapa') gambarSiapa();
+  }
+}
+
+/** Orang ini sudah anggota ruang: dengarkan ruang dan fotonya, ukur jam, lalu ke layar ruang. */
+async function masukKeRuang(kode, sisi, data) {
+  lepasRuang();
+  const r = { kode, sisi, data, selisih: 0, pp: null, henti: null, tunda: new Map(), waktuTunda: 0, versi: {}, diambil: {} };
+  ruang = r;
+  sesi = sesiDariRuang(kode, data, sisi);
+  simpanKodeRuang(kode);
+  history.replaceState(null, '', `${location.pathname}${location.search}#ruang=${kode}`);
+  r.jamSiap = R.ukurJam(kode, sisi).then(h => {
+    if (!h) throw new Error('jam server tidak terbaca');
+    r.selisih = h.selisih;
+    r.pp = h.pp;
+    console.debug('[jam]', JSON.stringify(h));
+  }).catch(e => console.warn('jam:', e)); // gagal: pakai jam HP apa adanya
+  const henti = await R.pantau(kode, d => padaRuang(r, d), p => padaFoto(r, p));
+  if (ruang !== r) { henti(); return; }
+  r.henti = henti;
+  keRuang();
+}
+
+function lepasRuang() {
+  if (ruang) {
+    kirimTunda(ruang);
+    ruang.henti?.();
+  }
+  ruang = null;
+  simpanKodeRuang(null);
+  hapusLinkRuang();
+}
+
+const tandaStrip = d => JSON.stringify([d.tema, d.filter, d.teks, d.orang?.kiri?.nama, d.orang?.kiri?.kota, d.orang?.kanan?.nama, d.orang?.kanan?.kota]);
+
+function padaRuang(r, d) {
+  if (ruang !== r || !bedaHp()) return;
+  if (!d) { ruangHilang(); return; }
+  if (!Object.values(d.anggota || {}).includes(r.sisi)) return; // salinan lama dari sebelum HP ini bergabung
+  const lama = r.data;
+  r.data = d;
+  // isi strip ikut ruang, kecuali tulisan yang baru diketik di HP ini dan belum terkirim
+  SISI.forEach((s, i) => {
+    if (!r.tunda.has(`orang.${s}.nama`)) sesi.orang[i].nama = d.orang?.[s]?.nama || '';
+    sesi.orang[i].kota = d.orang?.[s]?.kota || '';
+  });
+  sesi.tema = d.tema;
+  sesi.filter = d.filter || 'asli';
+  for (const [k, v] of Object.entries(d.teks || {})) if (!r.tunda.has(`teks.${k}`)) sesi.teks[k] = v;
+  if (layar === 'ruang') {
+    // pasangan menekan Mulai bareng: HP ini ikut ke kamera
+    if (!lama.dimulai && d.dimulai && d.cara === 'serentak' && !penuh(sesi.saya)) mulaiFotoBeda();
+    else gambarRuang();
+  } else if (layar === 'kamera') {
+    if (bilik.serentak) langkahSerentak(); else perbaruiKamera();
+  } else if (tandaStrip(lama) !== tandaStrip(d)) segarkanStrip();
+}
+
+/** Foto masuk dari ruang: foto pasangan (dan fotoku sendiri setelah refresh) dijadikan kanvas di sesi. */
+async function padaFoto(r, daftar) {
+  if (ruang !== r || !bedaHp()) return;
+  const n = posePerOrang(BENTUK[sesi.bentuk]);
+  let berubah = false;
+  await Promise.all(daftar.map(async p => {
+    const m = /^(kiri|kanan)-(\d)$/.exec(p.id);
+    if (!m || p.jenis === 'removed') return; // foto yang dihapus saat bersih-bersih tetap dipegang HP ini
+    const oi = SISI.indexOf(m[1]), b = Number(m[2]);
+    if (b >= n) return;
+    if (p.diambil) r.diambil[p.id] = p.diambil;
+    if (oi === sesi.saya && (p.menunggu || sesi.orang[oi].foto[b])) return; // fotoku: yang di HP ini yang dipakai
+    const v = (r.versi[p.id] || 0) + 1;
+    r.versi[p.id] = v;
+    let kanvas;
+    try { kanvas = await R.keKanvas(p.jpeg); } catch (e) { console.warn('foto rusak:', p.id, e); return; }
+    if (ruang !== r || r.versi[p.id] !== v || !bedaHp()) return; // sudah ada versi yang lebih baru
+    sesi.orang[oi].foto[b] = kanvas;
+    berubah = true;
+    console.debug('[terima]', p.id, p.jenis, p.jpeg.length, 'byte');
+  }));
+  if (ruang !== r || !bedaHp()) return;
+  // jam di strip = jepretan pertama menurut server, sama di dua HP
+  const waktu = Object.values(r.diambil);
+  if (waktu.length && sesi.waktu?.getTime() !== Math.min(...waktu)) { sesi.waktu = new Date(Math.min(...waktu)); berubah = true; }
+  if (!berubah) return;
+  if (layar === 'kamera') { if (bilik.serentak) langkahSerentak(); else perbaruiKamera(); }
+  else if (layar === 'ruang') { if (penuh(0) && penuh(1)) keHias(); else gambarRuang(); }
+  else segarkanStrip();
+}
+
+/** Strip berubah dari HP pasangan: gambar ulang Hias, Hasil, atau Unggah. */
+function segarkanStrip() {
+  if (layar === 'hias') {
+    // isian Tulisan yang sedang diketik tidak digambar ulang, supaya kursornya tidak loncat
+    if (tabHias === 'tulisan' && $('hias-baki').contains(document.activeElement)) siapkanHuruf(cariTemplate(sesi.tema)).then(gambarPratinjau);
+    else gambarHias();
+  } else if (layar === 'hasil' && stripTerakhir === sesi) {
+    gambarHasil(false);
+    blobHasil = kanvasStrip(BENTUK[sesi.bentuk], cariTemplate(sesi.tema), sesi).then(keBlob);
+  } else if (layar === 'unggah') gambarUnggah();
+}
+
+/** Ruang hilang (dihapus atau kedaluwarsa). Strip yang sudah jadi tetap bisa disimpan. */
+function ruangHilang() {
+  const kode = ruang.kode;
+  ruang.tunda.clear();
+  lepasRuang();
+  if (layar === 'hasil') return;
+  if (layar === 'hias' && penuh(0) && penuh(1)) { sesi.ruang = null; return; }
+  tutupKamera(video);
+  bilik.id++;
+  sesi = null;
+  keMasuk(kode, 'ditutup');
+}
+
+/* ---- tulis ke ruang ---- */
+
+function ubahRuangSegera(perubahan) {
+  if (bedaHp()) R.ubahRuang(ruang.kode, perubahan).catch(e => console.warn('ubah ruang:', e));
+}
+
+/** Tulisan dikirim setelah berhenti mengetik sebentar. */
+function tulisRuangNanti(kunci, nilai) {
+  if (!bedaHp()) return;
+  const r = ruang;
+  r.tunda.set(kunci, nilai);
+  clearTimeout(r.waktuTunda);
+  r.waktuTunda = setTimeout(() => kirimTunda(r), 500);
+}
+
+function kirimTunda(r) {
+  clearTimeout(r.waktuTunda);
+  if (!r.tunda.size) return;
+  const perubahan = Object.fromEntries(r.tunda);
+  r.tunda.clear();
+  R.ubahRuang(r.kode, perubahan).catch(e => console.warn('ubah ruang:', e));
+}
+
+/** Foto kolomku dikirim ke ruang (dikompres JPEG). Firestore mengulang sendiri kalau internet putus sebentar. */
+function kirimFotoku(idx, foto) {
+  if (!bedaHp()) return;
+  const r = ruang;
+  R.kirimFoto(r.kode, r.sisi, idx, foto, r.data.kedaluwarsa)
+    .then(byte => console.debug('[foto]', `${r.sisi}-${idx}`, byte, 'byte'))
+    .catch(e => console.warn('kirim foto:', e));
+}
+
+/** Sampai di Hasil. Yang terakhir sampai menghapus foto dan ruangnya; strip tetap di HP masing-masing. */
+function selesaiDiRuang() {
+  const r = ruang;
+  kirimTunda(r);
+  R.tandaiSelesai(r.kode, r.sisi).then(dihapus => {
+    console.debug('[selesai]', r.kode, dihapus ? 'ruang dihapus' : 'menunggu pasangan');
+    if (dihapus && ruang === r) lepasRuang();
+  }).catch(e => console.warn('selesai:', e));
+}
+
+/* ---- layar ruang (mockup D) ---- */
+
+let ruangSibuk = false;
+
+function keRuang() {
+  tutupKamera(video);
+  bilik.id++;
+  if (penuh(0) && penuh(1)) { keHias(); return; }
+  gambarRuang();
+  tampil('ruang');
+}
+
+function gambarRuang() {
+  const d = ruang.data, n = posePerOrang(BENTUK[sesi.bentuk]);
+  const kode = R.tampilKode(ruang.kode), tautan = `${location.origin}/#ruang=${ruang.kode}`;
+  $('ruang-kode').textContent = kode;
+  $('ruang-wa').href = `https://wa.me/?text=${encodeURIComponent(`Yuk foto berdua di Akai Ito! Buka link ini: ${tautan}\nKode ruang: ${kode}`)}`;
+  const hadir = new Set(Object.values(d.anggota || {}));
+  $('ruang-hadir').replaceChildren(...SISI.map((s, i) => {
+    const o = sesi.orang[i], li = document.createElement('li');
+    const ava = document.createElement('span'), teks = document.createElement('span'), status = document.createElement('span');
+    const nama = document.createElement('b'), ket = document.createElement('small');
+    ava.className = 'ava';
+    ava.textContent = (o.nama || (i === sesi.saya ? 'K' : 'P'))[0].toLocaleUpperCase('id-ID');
+    nama.textContent = i === sesi.saya ? `${o.nama || 'Kamu'} (kamu)` : o.nama || 'Pasanganmu';
+    ket.textContent = `Kolom ${s}${o.kota ? `, ${o.kota}` : ''}`;
+    const k = o.foto.filter(Boolean).length;
+    const [label, siap] = !hadir.has(s) ? ['Belum masuk', false]
+      : !d.dimulai ? ['Siap', true]
+      : k === n ? ['Selesai', true] : [`${k} dari ${n} foto`, false];
+    status.className = `status ${siap ? 'siap' : 'tunggu'}`;
+    status.textContent = label;
+    teks.append(nama, ket);
+    li.append(ava, teks, status);
+    return li;
+  }));
+  const serentak = d.cara === 'serentak';
+  $$('#ruang-cara button').forEach(b => { setAktif(b, b.dataset.cara === d.cara); b.disabled = !!d.dimulai; });
+  $('ruang-cara-ket').textContent = serentak
+    ? 'Hitung mundurnya jalan bareng di dua HP. Tiap habis jepret, foto pasangan langsung muncul.'
+    : 'Masing-masing foto kolomnya sendiri, kapan saja. Foto pasangan muncul di samping kamera.';
+  const namaDia = sesi.orang[1 - sesi.saya].nama || 'pasanganmu';
+  const adaFotoku = sesi.orang[sesi.saya].foto.some(Boolean);
+  const catatan = hadir.size < 2 ? `Tunggu ${namaDia} masuk dulu`
+    : penuh(sesi.saya) ? `Kolommu sudah penuh. Tunggu ${namaDia} selesai foto.` : '';
+  const btn = $('ruang-mulai');
+  btn.textContent = ruangSibuk ? 'Menyiapkan...'
+    : serentak ? (d.dimulai ? 'Lanjut foto bareng' : 'Mulai bareng')
+    : adaFotoku ? 'Lanjut giliranku' : 'Mulai giliranku';
+  btn.disabled = !!catatan || ruangSibuk;
+  $('ruang-catatan').textContent = catatan;
+  $('ruang-catatan').hidden = !catatan;
+}
+
+/** Ke kamera untuk kolomku. Serentak: semua baris mengikuti jadwal bersama; gantian: pose yang belum ada. */
+function mulaiFotoBeda() {
+  const saya = sesi.saya, foto = sesi.orang[saya].foto;
+  if (ruang.data.cara === 'serentak') {
+    keKamera(foto.map((_, i) => ({ orang: saya, idx: i })), keHias, keRuang, true);
+    return;
+  }
+  const kosong = foto.map((f, i) => ({ orang: saya, idx: i })).filter(s => !foto[s.idx]);
+  if (!kosong.length) { setelahKolomku(); return; }
+  keKamera(kosong, setelahKolomku, keRuang);
+}
+
+function setelahKolomku() {
+  if (penuh(0) && penuh(1)) keHias(); else keRuang();
+}
+
+$$('#ruang-cara button').forEach(b => b.addEventListener('click', () => {
+  if (!ruang || ruang.data.dimulai || ruang.data.cara === b.dataset.cara) return;
+  ruang.data = { ...ruang.data, cara: b.dataset.cara }; // langsung terlihat; pasangan melihatnya lewat ruang
+  gambarRuang();
+  ubahRuangSegera({ cara: b.dataset.cara });
+}));
+
+$('ruang-mulai').addEventListener('click', async () => {
+  if (!ruang || ruangSibuk) return;
+  const r = ruang, d = r.data;
+  if (d.cara === 'gantian' || d.dimulai) {
+    if (!d.dimulai) ubahRuangSegera({ dimulai: true });
+    mulaiFotoBeda();
+    return;
+  }
+  // serentak: jadwal baris pertama ditulis ke ruang; dua HP (termasuk HP ini) masuk kamera begitu melihatnya
+  ruangSibuk = true;
+  gambarRuang();
+  try {
+    await r.jamSiap;
+    await R.mulaiSerentak(r.kode, jamServer() + jedaSerentak(0));
+  } catch (e) {
+    console.warn('mulai serentak:', e);
+  }
+  ruangSibuk = false;
+  if (layar === 'ruang' && ruang === r) gambarRuang();
+});
+
+$('ruang-kembali').addEventListener('click', () => {
+  if (!ruang) return;
+  const kode = R.tampilKode(ruang.kode);
+  if (Object.keys(ruang.data.anggota || {}).length < 2) {
+    if (!confirm(`Tutup ruang ini? Kode ${kode} tidak bisa dipakai lagi.`)) return;
+    R.hapusRuang(ruang.kode).catch(e => console.warn('tutup ruang:', e));
+  } else if (!confirm(`Keluar dari ruang? Kamu bisa masuk lagi dengan kode ${kode}.`)) return;
+  lepasRuang();
+  sesi = null;
+  gambarDepan();
+  tampil('depan');
+});
+
+/* ---- serentak: dua HP jepret di detik yang sama ---- */
+
+/**
+ * Dipanggil setiap ada kabar dari ruang atau foto. Baris sekarang = foto pertama yang belum kupunya.
+ * Baris dijepret kalau pasangan sudah punya semua baris sebelumnya; jadwalnya (mulaiBaris, mulaiPada)
+ * ada di ruang. Jadwal belum ada atau sudah lewat (misalnya pasangan baru kembali): minta jadwal baru.
+ */
+function langkahSerentak() {
+  if (layar !== 'kamera' || !bilik.serentak || !bedaHp() || bilik.status === 'jepret') return;
+  const saya = sesi.saya, ku = sesi.orang[saya].foto, dia = sesi.orang[1 - saya].foto;
+  const namaDia = sesi.orang[1 - saya].nama || 'pasanganmu';
+  const tahan = pesan => { // belum ada yang dihitung mundur
+    bilik.id++;
+    bilik.status = 'diam';
+    bilik.target = 0;
+    bilik.pesan = pesan;
+    $('kam-hitung').textContent = '';
+    perbaruiKamera();
+  };
+  const r = ku.findIndex(f => !f);
+  if (r < 0) {
+    if (dia.every(Boolean)) { bilik.lanjut(); return; }
+    bilik.i = ku.length;
+    tahan(`Tunggu foto ${namaDia} sampai.`);
+    return;
+  }
+  bilik.i = r;
+  if (dia.slice(0, r).some(f => !f)) { tahan(`Tunggu foto ${namaDia} sampai.`); return; }
+  const d = ruang.data, target = d.mulaiPada?.toMillis?.() ?? 0;
+  if (d.mulaiBaris === r && target > jamServer() - 1500) {
+    if (bilik.status === 'hitung' && bilik.target === target) { perbaruiKamera(); return; }
+    bilik.pesan = `Jepret bareng ${namaDia}.`;
+    hitungSerentak(target, r);
+    return;
+  }
+  tahan('Menyamakan hitung mundur...');
+  if (bilik.minta === r) return;
+  bilik.minta = r;
+  R.mintaJadwal(ruang.kode, r, jamServer, jedaSerentak(r))
+    .catch(e => console.warn('jadwal:', e))
+    .finally(() => setTimeout(() => { bilik.minta = null; langkahSerentak(); }, 300));
+}
+
+/** Hitung mundur ke jam server `target`, dikoreksi selisih jam HP ini, lalu jepret. */
+function hitungSerentak(target, baris) {
+  const id = ++bilik.id;
+  bilik.status = 'hitung';
+  bilik.target = target;
+  perbaruiKamera();
+  const tik = () => {
+    if (id !== bilik.id || layar !== 'kamera') return;
+    const sisa = target - jamServer();
+    if (sisa > 0) {
+      $('kam-hitung').textContent = Math.ceil(sisa / 1000);
+      setTimeout(tik, sisa % 1000 || 1000);
+    } else if (video.videoWidth) {
+      console.debug('[serentak]', JSON.stringify({ baris, sasaran: target - ruang.selisih, jepret: Date.now(), selisih: ruang.selisih, pp: ruang.pp }));
+      jepret();
+    } else if (sisa > -1500) setTimeout(tik, 50); // kamera belum siap: tunggu sebentar
+    else { bilik.status = 'diam'; langkahSerentak(); }
+  };
+  tik();
+}
+
+/* ---- masuk ruang: lewat link atau kode ---- */
+
+const GALAT_RUANG = {
+  'tidak-ada': ['Ruangnya tidak ketemu', 'Cek lagi kodenya. Ruang juga hilang sendiri setelah strip kalian jadi.'],
+  kedaluwarsa: ['Ruangnya sudah kedaluwarsa', 'Ruang cuma bertahan dua hari. Minta pasanganmu bikin ruang baru.'],
+  penuh: ['Ruangnya sudah penuh', 'Dua kolom di ruang ini sudah dipakai. Kalau ini ruangmu, buka lagi dari HP yang tadi kamu pakai.'],
+  putus: ['Belum bisa tersambung', 'Cek internetmu, lalu coba lagi.'],
+  ditutup: ['Ruangnya sudah ditutup', 'Ruang ini sudah tidak ada. Bikin ruang baru dari Beranda kalau mau foto lagi.'],
+};
+const masuk = { kode: null, keadaan: 'ketik', galat: '', sibuk: false };
+
+/** galat: langsung tampilkan pesan itu; tanpa kode: ketik kode dulu. */
+function keMasuk(kode, galat) {
+  masuk.kode = kode || null;
+  tampil('masuk');
+  if (galat) aturMasuk('galat', galat);
+  else if (kode) periksaRuang(kode);
+  else { $('masuk-kode').value = ''; aturMasuk('ketik'); $('masuk-kode').focus(); }
+}
+
+function aturMasuk(keadaan, galat = '') {
+  Object.assign(masuk, { keadaan, galat });
+  $('masuk-ketik').hidden = keadaan !== 'ketik';
+  $('masuk-ruang').hidden = !(keadaan === 'memuat' || keadaan === 'gabung');
+  $('masuk-isian').hidden = keadaan !== 'gabung';
+  $('masuk-galat').hidden = keadaan !== 'galat';
+  if (masuk.kode) $('masuk-kode-teks').textContent = R.tampilKode(masuk.kode);
+  if (keadaan === 'galat') [$('masuk-galat-judul').textContent, $('masuk-galat-teks').textContent] = GALAT_RUANG[galat];
+  gambarTombolMasuk();
+}
+
+function gambarTombolMasuk() {
+  const btn = $('masuk-tombol'), k = masuk.keadaan;
+  let label = 'Buka ruang', catatan = '', bisa = true;
+  if (k === 'ketik') {
+    bisa = R.POLA_KODE.test(R.rapikanKode($('masuk-kode').value));
+    if (!bisa) catatan = 'Kodenya 6 huruf dan angka dari pasanganmu';
+  } else if (k === 'memuat') { label = 'Membuka ruang...'; bisa = false; }
+  else if (k === 'gabung') {
+    label = masuk.sibuk ? 'Masuk...' : 'Masuk ruang';
+    bisa = !!$('masuk-nama').value.trim() && !masuk.sibuk;
+    if (!$('masuk-nama').value.trim()) catatan = 'Isi namamu dulu';
+  } else label = masuk.galat === 'putus' ? 'Coba lagi' : masuk.galat === 'ditutup' ? 'Ke Beranda' : 'Masukkan kode lain';
+  btn.textContent = label;
+  btn.disabled = !bisa;
+  $('masuk-catatan').textContent = catatan;
+  $('masuk-catatan').hidden = !catatan;
+}
+
+async function periksaRuang(kode) {
+  masuk.kode = kode;
+  $('masuk-ajak').textContent = 'Membuka ruang...';
+  aturMasuk('memuat');
+  let h;
+  try {
+    h = await R.bukaRuang(kode);
+  } catch (e) {
+    console.warn('buka ruang:', e);
+    if (masuk.kode === kode && layar === 'masuk') aturMasuk('galat', 'putus');
+    return;
+  }
+  if (masuk.kode !== kode || layar !== 'masuk') return;
+  if (h.status === 'anggota') {
+    try { await masukKeRuang(kode, h.sisi, h.data); } catch (e) { console.warn(e); aturMasuk('galat', 'putus'); }
+    return;
+  }
+  if (h.status !== 'bisa-gabung') { aturMasuk('galat', h.status); return; }
+  const o = h.data.orang?.[h.sisi] || {}, pembuat = h.data.orang?.[R.lawan(h.sisi)]?.nama;
+  $('masuk-ajak').textContent = `${pembuat || 'Pasanganmu'} mengajakmu foto berdua.`;
+  $('masuk-sisi').textContent = `Kamu di kolom ${h.sisi}`;
+  $('masuk-nama').value = o.nama || '';
+  $('masuk-kota').value = o.kota || '';
+  aturMasuk('gabung');
+}
+
+async function gabungRuang() {
+  const nama = $('masuk-nama').value.trim(), kota = $('masuk-kota').value.trim(), kode = masuk.kode;
+  if (!nama || masuk.sibuk) return;
+  masuk.sibuk = true;
+  gambarTombolMasuk();
+  try {
+    const h = await R.gabung(kode, { nama, kota });
+    masuk.sibuk = false;
+    if (h.status === 'anggota') await masukKeRuang(kode, h.sisi, h.data);
+    else aturMasuk('galat', h.status);
+  } catch (e) {
+    console.warn('gabung:', e);
+    masuk.sibuk = false;
+    if (layar === 'masuk') aturMasuk('galat', 'putus');
+  }
+}
+
+$('masuk-kode').addEventListener('input', gambarTombolMasuk);
+$('masuk-kode').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('masuk-tombol').disabled) $('masuk-tombol').click(); });
+$('masuk-nama').addEventListener('input', gambarTombolMasuk);
+$('masuk-tombol').addEventListener('click', () => {
+  const k = masuk.keadaan;
+  if (k === 'ketik') periksaRuang(R.rapikanKode($('masuk-kode').value));
+  else if (k === 'gabung') gabungRuang();
+  else if (k === 'galat') {
+    if (masuk.galat === 'putus' && masuk.kode && !sdkTermuat()) { // impor yang gagal bisa diingat browser
+      history.replaceState(null, '', `${location.pathname}${location.search}#ruang=${masuk.kode}`);
+      location.reload();
+    } else if (masuk.galat === 'putus' && masuk.kode) periksaRuang(masuk.kode);
+    else if (masuk.galat === 'ditutup') { gambarDepan(); tampil('depan'); }
+    else { $('masuk-kode').value = ''; aturMasuk('ketik'); }
+  }
+});
+$('masuk-kembali').addEventListener('click', () => {
+  masuk.kode = null;
+  if (!ruang) hapusLinkRuang();
+  gambarDepan();
+  tampil('depan');
+});
+
+/** Ruang yang diingat HP ini (refresh, atau aplikasi dibuka lagi): lanjutkan kalau masih ada. */
+async function lanjutkanRuangTersimpan() {
+  let kode = null;
+  try { kode = localStorage.getItem(KUNCI_RUANG); } catch { /* mode privat */ }
+  if (!kode) return;
+  try {
+    const h = await R.bukaRuang(kode);
+    if (h.status !== 'anggota') { simpanKodeRuang(null); return; }
+    if (layar === 'depan' && !ruang) await masukKeRuang(kode, h.sisi, h.data);
+  } catch (e) {
+    console.warn('lanjutkan ruang:', e); // tanpa internet: dicoba lagi lain kali
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  const kode = kodeDariLink();
+  if (kode && kode !== ruang?.kode) keMasuk(kode);
+});
+
 /* ================= bar bawah dan mulai ================= */
 
 $$('#bar [data-tab]').forEach(b => b.addEventListener('click', () => {
@@ -834,5 +1445,9 @@ async function mulai() {
   await Promise.all(TEMPLATE.map(siapkanHuruf));
   gambarDepan();
   tampil('depan');
+  // link ruang dari WhatsApp, atau ruang yang belum selesai di HP ini
+  const kode = kodeDariLink();
+  if (kode) keMasuk(kode);
+  else lanjutkanRuangTersimpan();
 }
 mulai();

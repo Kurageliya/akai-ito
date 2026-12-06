@@ -17,6 +17,32 @@
 .mini-dua span:nth-child(odd) { background-color: #BBAA9B; }
 .mini-dua::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1.5px; margin-left: -.75px; background: var(--merah); }
 
+/* ---------- beda HP: ruang dan masuk ruang (mockup layar D) ---------- */
+.punya-kode { display: block; margin: 10px auto 0; }
+.kode { text-align: center; }
+.kode label { font: 700 13px Nunito; color: var(--redup); }
+.kode strong { display: block; margin: 2px 0 4px; font: 800 40px/1.1 Nunito; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.kode span { display: block; font-size: 12.5px; color: var(--redup); overflow-wrap: anywhere; }
+.kode .isian { margin-top: 6px; text-align: center; font: 800 32px/1.1 Nunito; letter-spacing: .06em; text-transform: uppercase; }
+.kode .isian::placeholder { font-weight: 800; color: #CDBFB2; }
+a.tombol-garis { color: inherit; text-decoration: none; }
+.hadir-kartu { padding-block: 4px; }
+.hadir { margin: 0; padding: 0; list-style: none; }
+.hadir li { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.hadir li + li { border-top: 1px solid var(--garis); }
+.hadir li > span:nth-child(2) { min-width: 0; }
+.hadir b { display: block; font: 700 15px/1.2 Nunito; overflow-wrap: anywhere; }
+.hadir small { display: block; font-size: 12.5px; color: var(--redup); }
+.ava { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--tekan); display: grid; place-items: center; font: 800 14px Nunito; }
+.status { margin-left: auto; padding: 4px 10px; border-radius: 999px; font: 700 12px Nunito; white-space: nowrap; }
+.status.siap { background: var(--teks); color: #fff; }
+.status.tunggu { background: var(--tekan); color: var(--redup); }
+.layar > .ket-saklar { margin: -2px 0 0; }
+.saklar button:disabled { cursor: default; }
+.isian-ruang { display: flex; flex-direction: column; gap: 8px; }
+.isian-ruang label { font: 700 12px Nunito; color: var(--redup); }
+.pesan-ruang p { font-size: 14px; line-height: 1.5; color: var(--redup); }
+
 /* ---------- kamera ---------- */
 .kamera-layar { position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 12px; padding: 24px 12px 16px; background: var(--gelap); color: var(--latar); overflow: hidden; }
 .kamera-layar .atas { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
@@ -40,6 +66,9 @@
 .rana::after { content: ""; width: 58px; height: 58px; border-radius: 50%; background: var(--merah); transition: background-color .12s ease-out; }
 .rana:active { transform: scale(.96); }
 .rana:active::after { background: var(--merah-tua); }
+/* serentak: jepretnya mengikuti hitung mundur bersama, tombolnya abu */
+.rana:disabled { cursor: default; transform: none; border-color: rgba(246, 238, 230, .3); }
+.rana:disabled::after { background: rgba(246, 238, 230, .16); }
 .kamera-layar .ket { text-align: center; font-size: 12.5px; color: rgba(246, 238, 230, .7); margin: -4px 0 0; }
 .kilat { position: absolute; inset: 0; z-index: 10; background: #fff; opacity: 0; pointer-events: none; }
 .kilat.nyala { animation: kilat .38s ease-out; }
@@ -92,6 +121,7 @@
 .slot .nama-kol { font: 700 12px Nunito; color: var(--redup); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot button { aspect-ratio: var(--rasio, 4 / 3); border-radius: 6px; background: var(--latar) center/cover no-repeat; border: 1.5px dashed #CDBFB2; display: grid; place-items: center; color: var(--redup); font: 700 13px Nunito; }
 .slot button.terisi { border: 0; }
+.slot button:disabled { cursor: default; border-style: solid; } /* beda HP: kolom pasangan, diisi dari HP-nya */
 
 /* ---------- hias ---------- */
 .layar.hias, .layar.hasil { height: 100vh; height: 100dvh; }

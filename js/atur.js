@@ -6,6 +6,7 @@ export const BAWAAN = {
   hitung: 3, jedaAntarPose: 1.5, cermin: true, kamera: 'user', idePose: true, otomatis: true,
   namaKiri: '', namaKanan: '', kotaKiri: '', kotaKanan: '',
   mode: 'berdua', bentukSendiri: 'strip4', bentukBerdua: 'berdua6', template: '',
+  cara: 'satu-hp', sisiSaya: 'kiri', // berdua: satu HP atau beda HP; di beda HP, kolom milik HP ini
 };
 
 export function muatAtur() {
