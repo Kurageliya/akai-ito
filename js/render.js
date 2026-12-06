@@ -960,7 +960,7 @@ function segel(ctx, l, { daerah, s }) {
   ctx.fill(new Path2D('M25 32 C 16 25, 18 17, 25 21 C 32 17, 34 25, 25 32 Z'));
 }
 
-// Pita (Renda dan Kamera instan), satuan SVG tema.html: viewBox -30 -18 60 45, titik (0,0) = simpul pita.
+// Pita kamera (Kamera instan), satuan SVG tema.html: viewBox -30 -18 60 45, titik (0,0) = simpul pita.
 const PITA = ['M-3 4 L-14 24 L-8 22 L-5 27 Z', 'M3 4 L14 24 L8 22 L5 27 Z',
   'M0 0 C-10 -14 -27 -13 -25 0 C-27 13 -10 14 0 0 Z', 'M0 0 C10 -14 27 -13 25 0 C27 13 10 14 0 0 Z'];
 function gambarPita(ctx, warna, garis) {
@@ -973,14 +973,6 @@ function gambarPita(ctx, warna, garis) {
   for (const p of [...PITA.map(d => new Path2D(d)), tengah]) { ctx.fill(p); ctx.stroke(p); }
   ctx.lineWidth = 1;
   ctx.stroke(new Path2D('M-19 -5 C-14 -6 -8 -4 -4 -1 M19 -5 C14 -6 8 -4 4 -1'));
-}
-
-function pita(ctx, l, { daerah, s }) {
-  const [x, y] = titik(l, daerah, s), k = (l.lebar * s) / 60;
-  ctx.translate(x, y);
-  if (l.putar) ctx.rotate(l.putar * Math.PI / 180);
-  ctx.scale(k, k);
-  gambarPita(ctx, l.warna, l.garis);
 }
 
 /** Renda putih di pinggir kiri dan kanan kanvas (Renda dan pita). */
@@ -1298,9 +1290,12 @@ function kolomTeks(ctx, l, { daerah, s, tata, panel }) {
   }
 }
 
-/** Selotip di atas foto yang (baris + kolom) genap, atau foto pertama saja; ikut miring bersama fotonya. */
+/** Foto ini diberi selotip? Foto pertama saja (pertama), atau foto yang (baris + kolom) genap mulai baris dariBaris. */
+const adaSelotip = (l, sel) => (l.pertama ? !sel.i : !((sel.baris + sel.kolom) % 2) && sel.baris >= (l.dariBaris || 0));
+
+/** Selotip di atas foto yang dipilih adaSelotip; ikut miring bersama fotonya. */
 function selotip(ctx, l, { sel, s }) {
-  if (l.pertama ? sel.i : (sel.baris + sel.kolom) % 2) return;
+  if (!adaSelotip(l, sel)) return;
   const w = sel.w * l.lebar, h = l.tinggi * s;
   ctx.save();
   putarSel(ctx, sel);
@@ -1419,7 +1414,6 @@ const LAPISAN = {
   catatan,
   piringan,
   segel,
-  pita,
   renda,
   kamera,
   hiasan,
@@ -1439,8 +1433,9 @@ const LAPISAN = {
 /* ---------- zona tulisan ---------- */
 // Kotak tulisan dan hiasan lapisan yang tidak boleh ditutup elemen 'atas' (elemen.js). Tulisan diukur dari ukuran
 // hurufnya yang penuh dan selebar daerahnya, bukan dari isinya, supaya elemen tidak berpindah waktu nama diketik di
-// Hias. Baru jenis lapisan yang dipakai template berelemen (Coretan, Scrapbook marun) yang punya zona; lapisan lain
-// boleh ditimpa, jadi template berelemen yang memakai lapisan lain perlu menambah zonanya di sini.
+// Hias. Baru jenis lapisan yang dipakai template berelemen (Coretan, Scrapbook marun, Klasik, Klise 35 mm, Kraft, Renda
+// dan pita) yang punya zona; lapisan lain boleh ditimpa, jadi template berelemen yang memakai lapisan lain perlu menambah
+// zonanya di sini.
 
 const kotak = (x, y, w, h) => ({ x, y, w, h });
 
@@ -1454,6 +1449,17 @@ function tinggiTumpuk(daftar, s, mode) {
 const pitaTeks = (d, y, h, uk) => kotak(d.x, y - 0.25 * uk, d.w, h + 0.5 * uk);
 
 const ZONA = {
+  teks(l, { daerah: d, s }) {
+    const uk = l.ukuran * s, h = uk * (l.garis || 1) * (l.maksBaris || 1);
+    const y = l.y === 'tengah' || l.y == null ? d.y + (d.h - h) / 2
+      : d.y + l.y * s + (l.kotakTinggi ? (l.kotakTinggi * s - h) / 2 : 0);
+    return [pitaTeks(d, y, h, uk)];
+  },
+  'dua-nama'(l, { daerah: d, s }) {
+    const uk = l.ukuran * s, sub = l.bawah ? Math.min(l.bawah.ukuran * s, uk) : 0;
+    const h = sub && d.h >= (1.3 * uk + sub) * 1.3 ? 1.3 * uk + sub : uk;
+    return [pitaTeks(d, d.y + (d.h - h) / 2, h, uk)];
+  },
   'nama-kolom': (l, { tata, s }) => tata.panel.map(p => {
     const d = p[l.dari || 'kaki'], uk = l.ukuran * s, y = d.y + (l.y != null ? l.y * s : d.h / 2);
     const w = p.kartu.w * (l.maksLebar || 0.9);
@@ -1464,13 +1470,17 @@ const ZONA = {
     const y = l.dariBawah != null ? d.y + d.h - l.dariBawah * s - h : l.y != null ? d.y + l.y * s : d.y + (d.h - h) / 2;
     return [pitaTeks({ x: d.x + (d.w - w) / 2, w }, y, h, Math.max(...l.baris.map(b => b.ukuran)) * s)];
   },
+  'label-bulat'(l, { daerah: d, s, mode }) {
+    const [pa, , pb] = l.pad.map(v => v * s), h = tinggiTumpuk(l.baris, s, mode) + pa + pb, w = Math.min(l.maksLebar * s, d.w);
+    return [kotak(d.x + (d.w - w) / 2, d.y + (d.h - h) / 2, w, h)];
+  },
   catatan(l, { daerah: d, s, mode, tata }) {
     const w = Math.min(l.lebar * s, tata.W * 0.86), [pa, , pb] = l.pad.map(v => v * s);
     const h = tinggiTumpuk(l.baris, s, mode) + pa + pb, [cx, bawah] = titik(l, d, s), m = 0.04 * w; // m: kertasnya miring
     return [kotak(cx - w / 2 - m, bawah - h - m, w + 2 * m, h + 2 * m)];
   },
   selotip(l, { sel, s }) {
-    if (l.pertama ? sel.i : (sel.baris + sel.kolom) % 2) return [];
+    if (!adaSelotip(l, sel)) return [];
     const w = sel.w * l.lebar, m = 0.08 * w; // m: selotipnya miring
     return [kotak(sel.x + sel.w * l.kiri - m, sel.y - l.naik * s - m, w + 2 * m, l.tinggi * s + 2 * m)];
   },
