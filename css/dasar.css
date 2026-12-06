@@ -94,9 +94,9 @@ h1, h2, p { margin: 0; }
 
 /* ---------- tombol ---------- */
 .tombol { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; padding: 8px 16px; border: var(--tebal) solid var(--garis); border-radius: 16px; background: var(--merah); color: #fff; font: 400 var(--t2)/1.15 var(--jua); text-align: center; text-decoration: none; transition: background-color .12s ease-out, transform .12s ease-out; }
-.tombol:active:not(:disabled) { background: var(--merah-tua); box-shadow: none; transform: translateY(1px); }
-.tombol:disabled { background: var(--tipis); border-color: var(--tipis); color: var(--redup); box-shadow: none; }
-.tombol.putih { background: var(--kertas); color: var(--garis); box-shadow: none; }
+.tombol:active:not(:disabled) { background: var(--merah-tua); transform: translateY(1px); }
+.tombol:disabled { background: var(--tipis); border-color: var(--tipis); color: var(--redup); }
+.tombol.putih { background: var(--kertas); color: var(--garis); }
 .tombol.putih:active:not(:disabled) { background: var(--pilih); }
 .tombol.sedang { min-height: 50px; font-size: var(--t3); }
 .tombol svg { width: 24px; height: 24px; }
