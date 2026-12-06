@@ -8,7 +8,8 @@
 // bertanya dulu, dan sesi yang belum jadi strip disimpan di IndexedDB (dimuat ulang: lanjut di Hias).
 import { BENTUK, posePerOrang } from './bentuk.js';
 import { TEMPLATE, LABEL_TEKS, cariTemplate, cocokUntuk } from './template/index.js';
-import { renderStrip, siapkanHuruf, isi, isianSesi, teksBawaan } from './render.js';
+import { renderStrip, siapkanHuruf, isi, isianSesi, teksBawaan, benihBaru, benihDari } from './render.js';
+import { siapkanElemen, elemenSiap } from './elemen.js';
 import { FILTER_PILIHAN, NAMA_FILTER } from './filter.js';
 import { acakPoseBerdua, acakPoseSendiri } from './pose.js';
 import { KOTA } from './kota.js';
@@ -67,12 +68,18 @@ function templateUntuk(bentukId) {
   return daftar.find(t => t.id === atur.template) || daftar.find(t => t.id === 'kraft') || daftar[0];
 }
 
+// gambar kecil di Beranda dan pemilih tema: satu benih per halaman, jadi pola acaknya tidak berganti tiap digambar ulang
+const BENIH_CONTOH = benihBaru();
+
 /** Sesi tanpa foto, untuk gambar kecil template di Beranda dan pemilih tema. */
 function sesiContoh(bentukId) {
   const orang = [{ nama: namaKiri(), kota: atur.kotaKiri, foto: [] }];
   if (BENTUK[bentukId].berdua) orang.push({ nama: namaKanan(), kota: atur.kotaKanan, foto: [] });
-  return { mode: atur.mode, bentuk: bentukId, teks: {}, filter: null, orang };
+  return { mode: atur.mode, bentuk: bentukId, teks: {}, filter: null, orang, benih: BENIH_CONTOH };
 }
+
+/** Huruf dan gambar elemen template ini siap, sebelum strip digambar (seperti kanvasStrip di simpan.js). */
+const siapkanStrip = (t, s) => Promise.all([siapkanHuruf(t), siapkanElemen(t, s)]);
 
 /** Gambar strip ke kanvas berukuran w×h px CSS (tajam di layar retina). opsi diteruskan ke renderStrip. */
 function gambarKeKanvas(kanvas, w, h, bentuk, template, s, opsi) {
@@ -87,12 +94,22 @@ function gambarKeKanvas(kanvas, w, h, bentuk, template, s, opsi) {
   return renderStrip(ctx, bentuk, template, s, opsi);
 }
 
-/** Strip kecil setinggi `tinggi` px, dibatasi lebar `lebarMaks`. */
+const GAMBAR_KECIL = new WeakMap(); // kanvas → cara menggambar isinya yang terakhir
+
+/**
+ * Strip kecil setinggi `tinggi` px, dibatasi lebar `lebarMaks`. Tidak menunggu gambar elemen: kalau belum dimuat,
+ * strip digambar tanpa elemen dulu, lalu digambar ulang setelah siap (kalau kanvasnya belum dipakai gambar lain).
+ */
 function gambarKecil(kanvas, bentuk, template, s, tinggi, lebarMaks = Infinity) {
   const [W, H] = bentuk.kanvas;
   let h = tinggi, w = (h * W) / H;
   if (w > lebarMaks) { w = lebarMaks; h = (w * H) / W; }
-  return gambarKeKanvas(kanvas, w, h, bentuk, template, s);
+  const gambar = () => gambarKeKanvas(kanvas, w, h, bentuk, template, s);
+  GAMBAR_KECIL.set(kanvas, gambar);
+  if (!elemenSiap(template, s)) {
+    siapkanElemen(template, s).then(() => { if (GAMBAR_KECIL.get(kanvas) === gambar && kanvas.isConnected) gambar(); });
+  }
+  return gambar();
 }
 
 /** Strip sebesar mungkin di dalam `wadah`. */
@@ -120,6 +137,7 @@ function buatSesi() {
   return {
     mode: atur.mode, bentuk: bentukId, tema: t.id, filter: t.foto?.filter || 'asli', teks: {},
     cara: 'satu-hp', orang, pose: berdua ? acakPoseBerdua(n) : [], waktu: null, ruang: null, tanpaKamera: false,
+    benih: benihBaru(), // pola acak strip ini (petak, miring foto, goyang bingkai Coretan); tetap waktu template diganti
   };
 }
 
@@ -244,7 +262,7 @@ function lupakanSesi() {
 async function keDataSesi(s) {
   return {
     versi: 1, mode: s.mode, bentuk: s.bentuk, tema: s.tema, filter: s.filter, teks: { ...s.teks }, cara: s.cara,
-    pose: s.pose, waktu: s.waktu ? s.waktu.getTime() : null, tanpaKamera: !!s.tanpaKamera, disimpan: Date.now(),
+    pose: s.pose, waktu: s.waktu ? s.waktu.getTime() : null, tanpaKamera: !!s.tanpaKamera, benih: s.benih, disimpan: Date.now(),
     orang: await Promise.all(s.orang.map(async o => ({
       nama: o.nama, kota: o.kota, sisi: o.sisi, foto: await Promise.all(o.foto.map(f => (f ? blobFoto(f) : null))),
     }))),
@@ -272,7 +290,7 @@ async function dariDataSesi(d) {
   return {
     mode: d.mode, bentuk: d.bentuk, tema: cariTemplate(d.tema).id, filter: d.filter || 'asli', teks: d.teks || {},
     cara: d.cara || 'satu-hp', orang, pose: d.pose || [], waktu: d.waktu ? new Date(d.waktu) : null, ruang: null,
-    tanpaKamera: !!d.tanpaKamera,
+    tanpaKamera: !!d.tanpaKamera, benih: Number.isInteger(d.benih) ? d.benih : benihBaru(), // sesi lama: belum punya benih
   };
 }
 
@@ -513,6 +531,7 @@ const layarKamera = layarEl('kamera');
 
 /** Foto semua pose dari awal: berdua, orang kiri dulu lalu gantian. */
 function mulaiFoto() {
+  siapkanElemen(cariTemplate(sesi.tema), sesi); // dimuat selagi foto, supaya Hias tidak menunggu
   const n = posePerOrang(BENTUK[sesi.bentuk]);
   const antrean = Array.from({ length: n }, (_, i) => ({ orang: 0, idx: i }));
   keKamera(antrean, sesi.mode === 'berdua' ? keGantian : keHias, null);
@@ -998,7 +1017,7 @@ async function keHias() {
 }
 
 async function gambarHias() {
-  await siapkanHuruf(cariTemplate(sesi.tema));
+  await siapkanStrip(cariTemplate(sesi.tema), sesi);
   if (layar !== 'hias' || !sesi) return;
   gambarPratinjau();
   gambarBaki();
@@ -1217,7 +1236,7 @@ async function keHasil() {
   $('hasil-n2').hidden = !berdua;
   $('hasil-tanggal').textContent = TANGGAL.format(s.waktu || new Date());
   $('hasil-gambar').alt = berdua ? `Strip foto ${n1} dan ${n2}, tema ${t.nama}` : `Strip foto ${n1}, tema ${t.nama}`;
-  await siapkanHuruf(t); // sebelum layar tampil, supaya strip tidak sempat terlihat diam sebelum naik
+  await siapkanStrip(t, s); // sebelum layar tampil, supaya strip tidak sempat terlihat diam sebelum naik
   tampil('hasil');
   gambarHasil(true);
   buatGambarHasil();
@@ -1485,6 +1504,7 @@ function sesiDariRuang(kode, d, sisi) {
     cara: 'beda-hp',
     orang: SISI.map(s => ({ nama: d.orang?.[s]?.nama || '', kota: d.orang?.[s]?.kota || '', sisi: s, foto: Array(n).fill(null) })),
     pose: d.pose, waktu: null, ruang: kode, tanpaKamera: false, saya: SISI.indexOf(sisi),
+    benih: benihDari(kode), // dari kode ruang: dua HP dapat pola acak yang sama tanpa kolom baru di Firestore
   };
 }
 
@@ -1604,7 +1624,7 @@ async function padaFoto(r, daftar) {
 function segarkanStrip() {
   if (layar === 'hias') {
     // isian Tulisan yang sedang diketik tidak digambar ulang, supaya kursornya tidak loncat
-    if (tabHias === 'tulisan' && $('hias-baki').contains(document.activeElement)) siapkanHuruf(cariTemplate(sesi.tema)).then(gambarPratinjau);
+    if (tabHias === 'tulisan' && $('hias-baki').contains(document.activeElement)) siapkanStrip(cariTemplate(sesi.tema), sesi).then(gambarPratinjau);
     else gambarHias();
   } else if (layar === 'hasil' && stripTerakhir === sesi) {
     gambarHasil(false);

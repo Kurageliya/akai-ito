@@ -220,6 +220,7 @@ export const POSE_BERDUA = [
     { nama: 'Bima', sisi: 'kanan', foto: [...] },
   ],                                            // sendiri: satu orang
   pose: ['hati', 'tos', 'sandar', 'tunjuk'],    // satu per baris, diacak di awal
+  benih: 3552596967,                            // pola acak template (Coretan); beda HP: dari kode ruang
   ruang: null | 'KX742',
 }
 ```

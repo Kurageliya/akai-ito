@@ -1,9 +1,10 @@
 // Simpan PNG resolusi cetak, bagikan (Web Share dengan file), versi cetak 4R.
 import { renderStrip, siapkanHuruf } from './render.js';
+import { siapkanElemen } from './elemen.js';
 
 /** Strip ukuran penuh (ukuran kanvas bentuk, 300 dpi). */
 export async function kanvasStrip(bentuk, template, sesi) {
-  await siapkanHuruf(template);
+  await Promise.all([siapkanHuruf(template), siapkanElemen(template, sesi)]);
   const c = document.createElement('canvas');
   [c.width, c.height] = bentuk.kanvas;
   renderStrip(c.getContext('2d'), bentuk, template, sesi);

@@ -4,6 +4,7 @@
 import { BENTUK, posePerOrang } from './bentuk.js';
 import { terapkanFilter } from './filter.js';
 import { infoKota, jarakKm, teksJarak, jamDi, zonaDi, tanggalDi } from './kota.js';
+import { letakElemen, gambarElemen, gayaKolom, kotakTeks, kotakKanvas, gambarUbin } from './elemen.js';
 
 export const MERAH = '#D63A2B';
 const PENGGANTI = '#C9BBAE'; // kotak foto yang belum terisi (gambar kecil di Beranda)
@@ -149,17 +150,32 @@ export function renderStrip(ctx, bentuk, template, sesi, opsi = {}) {
   const filter = sesi.filter || t.foto?.filter || 'asli';
   const miring = t.foto?.miring;
   tata.sel.forEach((sel, i) => { sel.i = i; sel.putar = miring ? miring[i % miring.length] : 0; });
+  if (t.foto?.miringAcak) { // tiap foto miring acak ± miringAcak derajat, dari benih sesi
+    const r = acak(benihDari(`${sesi.benih >>> 0}/${t.id}/miring`));
+    tata.sel.forEach(sel => { sel.putar = (2 * r() - 1) * t.foto.miringAcak; });
+  }
   const lapisan = (t.lapisan || []).filter(l => !l.mode || l.mode === mode);
   const isiLapisan = { tata, data, s, t, mode };
 
   ctx.save();
-  ctx.fillStyle = t.latar.warna;
-  ctx.fillRect(0, 0, W, H);
-  if (t.latar.pola) POLA[t.latar.pola]?.(ctx, W, H, s, t.latar);
+  if (t.gayaKolom) latarKolom(ctx, t, tata, bentuk, sesi.benih);
+  else {
+    ctx.fillStyle = t.latar.warna;
+    ctx.fillRect(0, 0, W, H);
+    if (t.latar.pola) POLA[t.latar.pola]?.(ctx, W, H, s, t.latar, sesi.benih);
+  }
   if (t.kartu) tata.panel.forEach(p => gambarKartu(ctx, p.kartu, t, s));
   // lapisan "belakang" digambar di bawah foto (mesin arcade, jendela, karcis), sisanya di atas
   gambarLapisan(ctx, lapisan.filter(l => l.belakang), isiLapisan);
-  tata.sel.forEach(sel => gambarSel(ctx, sel, t, s, sesi.orang[sel.orang]?.foto?.[sel.idx], filter, opsi.pucat));
+  // elemen (elemen.js): 'bawah' di bawah foto, 'atas' di atas foto tapi di bawah semua tulisan
+  if (t.elemen) {
+    const biasa = lapisan.filter(l => l.di !== 'elemen'), menempel = lapisan.filter(l => l.di === 'elemen');
+    tata.elemen = letakElemen(t, tata, bentuk, zonaTulisan(biasa, isiLapisan),
+      el => zonaTulisan(menempel.filter(l => l.elemen === el.dasar), { ...isiLapisan, elemen: [el] }));
+    gambarElemen(ctx, tata.elemen.letak, 'bawah');
+  }
+  tata.sel.forEach(sel => gambarSel(ctx, sel, t, s, sesi.orang[sel.orang]?.foto?.[sel.idx], filter, opsi.pucat, sesi.benih));
+  if (tata.elemen) gambarElemen(ctx, tata.elemen.letak, 'atas');
   gambarLapisan(ctx, lapisan.filter(l => !l.belakang), isiLapisan);
 
   if (t.latar.tepi) {
@@ -180,12 +196,32 @@ function gambarLapisan(ctx, daftar, { tata, data, s, t, mode }) {
     if (!gambar) continue;
     ctx.save();
     if (l.di === 'kanvas') gambar(ctx, l, { tata, data, s, t, mode, daerah: { x: 0, y: 0, w: W, h: H } });
-    else if (l.di === 'foto') tata.sel.forEach(sel => gambar(ctx, l, { tata, data, s, t, mode, sel }));
-    else {
-      tata.panel.forEach((p, i) => gambar(ctx, l, { tata, s, t, mode, panel: p, ke: i, daerah: p[l.di], data: dataPanel(data, p, i) }));
+    else if (l.di === 'foto') tata.sel.forEach(sel => gambar(ctx, warnaiKolom(l, t, sel.orang), { tata, data, s, t, mode, sel }));
+    else if (l.di === 'elemen') { // di dalam elemen bernama l.elemen (balon awan Coretan), ikut miring bersama gambarnya
+      for (const el of tata.elemen?.letak || []) {
+        if (el.dasar !== l.elemen) continue;
+        ctx.save();
+        ctx.translate(el.x, el.y);
+        if (el.putar) ctx.rotate(el.putar * Math.PI / 180);
+        gambar(ctx, warnaiKolom(l, t, el.kolom), { tata, s, t, mode, daerah: kotakTeks(el),
+          data: el.kolom == null ? data : dataPanel(data, { orang: el.kolom }, el.kolom) });
+        ctx.restore();
+      }
+    } else {
+      tata.panel.forEach((p, i) => gambar(ctx, warnaiKolom(l, t, p.orang), { tata, s, t, mode, panel: p, ke: i, daerah: p[l.di], data: dataPanel(data, p, i) }));
     }
     ctx.restore();
   }
+}
+
+/** Warna tulisan di kolom k: gayaKolom[k].warna memetakan warna asli ke warna di kolom itu (Coretan: kolom papan kapur). */
+const warnaKolom = (t, k, w) => (k == null ? w : gayaKolom(t, k).warna?.[w] ?? w);
+
+/** Lapisan dengan warna kolom k (warna, alas, dan warna tiap baris tumpukan). Tanpa peta warna: lapisan itu sendiri. */
+function warnaiKolom(l, t, k) {
+  if (k == null || !gayaKolom(t, k).warna) return l;
+  const w = v => warnaKolom(t, k, v);
+  return { ...l, warna: w(l.warna), alas: w(l.alas), ...(l.baris && { baris: l.baris.map(b => ({ ...b, warna: w(b.warna) })) }) };
 }
 
 /** Isian per kartu: {ke} (1, 2, ...); susunan kolom juga {nama} {kota} {jam} {zona} {kursi} milik orang di kartu itu. */
@@ -272,7 +308,8 @@ function jalurAwan(x, y, w, h) {
   return p;
 }
 
-function gambarSel(ctx, sel, t, s, foto, filter, pucat) {
+function gambarSel(ctx, sel, t, s, foto, filter, pucat, benih) {
+  if (t.foto?.bingkai?.gaya === 'coret') { selCoret(ctx, sel, t, s, foto, filter, pucat, benih); return; }
   ctx.save();
   putarSel(ctx, sel);
   let { x, y, w, h } = sel;
@@ -288,6 +325,12 @@ function gambarSel(ctx, sel, t, s, foto, filter, pucat) {
     x += tb[3]; y += tb[0]; w -= tb[1] + tb[3]; h -= tb[0] + tb[2];
   }
   if (awan) ctx.clip(jalurAwan(x, y, w, h));
+  isiFoto(ctx, x, y, w, h, foto, filter, pucat);
+  ctx.restore();
+}
+
+/** Foto (atau kotak pengganti) di kotak x, y, w, h, lalu lapisan pucat kalau perlu. */
+function isiFoto(ctx, x, y, w, h, foto, filter, pucat) {
   if (foto) {
     const m = ctx.getTransform(), sk = Math.hypot(m.a, m.b);
     ctx.drawImage(fotoSiap(foto, Math.max(1, Math.round(w * sk)), Math.max(1, Math.round(h * sk)), filter), x, y, w, h);
@@ -299,7 +342,66 @@ function gambarSel(ctx, sel, t, s, foto, filter, pucat) {
     ctx.fillStyle = PUCAT;
     ctx.fillRect(x, y, w, h);
   }
+}
+
+/**
+ * Bingkai coretan tangan (Coretan): garis tinta bergelombang selebar lebarGaris di pinggir luar kotak foto, alas
+ * (kertas putih) di antara garis dan foto. Tanpa alas, garisnya menempel ke foto. kapur: garis digores tiga kali
+ * tipis-tipis seperti kapur. Warna dan alas bisa beda per kolom (gayaKolom[k].bingkai); goyangnya dari benih sesi.
+ */
+function selCoret(ctx, sel, t, s, foto, filter, pucat, benih) {
+  const b = { ...t.foto.bingkai, ...gayaKolom(t, sel.orang).bingkai };
+  const tb = (Array.isArray(b.tebal) ? b.tebal : Array(4).fill(b.tebal)).map(v => v * s), lg = b.lebarGaris * s;
+  const { x, y, w, h } = sel;
+  const fx = x + tb[3], fy = y + tb[0], fw = w - tb[1] - tb[3], fh = h - tb[0] - tb[2];
+  const garis = b.alas ? { x: x + lg / 2, y: y + lg / 2, w: w - lg, h: h - lg } : { x: fx - lg / 2, y: fy - lg / 2, w: fw + lg, h: fh + lg };
+  const r = acak(benihDari(`${benih >>> 0}/${t.id}/bingkai/${sel.i}`));
+  ctx.save();
+  putarSel(ctx, sel);
+  if (b.alas) {
+    ctx.fillStyle = b.alas;
+    ctx.fillRect(garis.x, garis.y, garis.w, garis.h);
+  }
+  isiFoto(ctx, fx, fy, fw, fh, foto, filter, pucat);
+  ctx.strokeStyle = b.garis;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (b.kapur) { // tiga goresan dengan goyang sendiri-sendiri: tebal, sedang, tipis
+    for (const [tebal, alfa] of [[0.62, 0.9], [0.45, 0.75], [0.3, 0.6]]) {
+      ctx.globalAlpha = alfa;
+      ctx.lineWidth = lg * tebal;
+      ctx.stroke(jalurCoret(garis, r, s, 1.3));
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.lineWidth = lg;
+    ctx.stroke(jalurCoret(garis, r, s, 1.1));
+  }
   ctx.restore();
+}
+
+/** Persegi coretan tangan: empat garis sendiri-sendiri yang sedikit bergelombang dan kelewatan di sudutnya. */
+function jalurCoret({ x, y, w, h }, r, s, goyang) {
+  const p = new Path2D();
+  for (const [x0, y0, x1, y1] of [[x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]]) {
+    const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+    const lebih0 = (1 + 4 * r()) * s, lebih1 = (1 + 4 * r()) * s; // kelewatan di dua ujung
+    const a0 = (2 * r() - 1) * goyang * s, a1 = (2 * r() - 1) * goyang * s; // ujung bergeser tegak lurus garis
+    const gel = (0.5 + r()) * goyang * s, fase = r() * 2 * Math.PI, putaran = 1 + 2 * r();
+    const n = Math.max(3, Math.round(len / (24 * s))), titik = [];
+    for (let i = 0; i <= n; i++) {
+      const f = i / n, d = -lebih0 + f * (len + lebih0 + lebih1);
+      const o = a0 + (a1 - a0) * f + gel * Math.sin(fase + f * putaran * Math.PI) + (r() - 0.5) * 0.5 * s;
+      titik.push([x0 + ux * d - uy * o, y0 + uy * d + ux * o]);
+    }
+    p.moveTo(...titik[0]);
+    for (let i = 1; i < titik.length - 1; i++) {
+      const [ax, ay] = titik[i], [bx, by] = titik[i + 1];
+      p.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+    }
+    p.lineTo(...titik[titik.length - 1]);
+  }
+  return p;
 }
 
 function gambarKartu(ctx, k, t, s) {
@@ -329,6 +431,22 @@ function acak(benih) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// sesi.benih: angka acak satu sesi, tetap waktu template diganti (beda HP: dari kode ruang). Pola acak template
+// (petak grid-coret, miring foto, goyang bingkai coret) diturunkan darinya, jadi Hias, PNG, dan 4R sama.
+
+/** Benih untuk sesi baru. */
+export const benihBaru = () => crypto.getRandomValues(new Uint32Array(1))[0];
+
+/** Benih dari teks (FNV-1a 32 bit): kode ruang beda HP, atau benih sesi + nama bagian. */
+export function benihDari(teks) {
+  let h = 0x811C9DC5;
+  for (const c of String(teks)) {
+    h ^= c.codePointAt(0);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
 }
 
 /** Ubin serat kertas/kain: bintik halus satu warna dengan alfa acak. */
@@ -390,7 +508,68 @@ const POLA = {
     for (let y = 0; y < H; y += u) for (let x = 0; x < W; x += u) jalurHatiPiksel(ctx, x + l.geser * s, y + l.geser * s, l.piksel * s);
     ctx.fill();
   },
+  /**
+   * Kertas berpetak coretan tangan (Coretan): petak selebar l.kotak, garisnya sedikit bergoyang; sebagian petak
+   * (peluang l.peluang) diisi salah satu warna l.isi. Pilihan petak dan goyangnya dari benih sesi.
+   */
+  'grid-coret'(ctx, W, H, s, l, benih) {
+    const q = l.kotak * s, nx = Math.ceil(W / q), ny = Math.ceil(H / q), r = acak(benihDari(`${benih >>> 0}/petak`));
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        if (r() >= l.peluang) continue;
+        ctx.fillStyle = l.isi[Math.floor(r() * l.isi.length)];
+        ctx.fillRect(i * q, j * q, q, q);
+      }
+    }
+    const goyang = 0.9 * s, langkah = q / 2;
+    const garis = (n, panjang, titik) => {
+      for (let i = 1; i <= n; i++) {
+        const fase = r() * 2 * Math.PI, gel = (0.4 + 0.6 * r()) * goyang;
+        for (let d = 0; d <= panjang + langkah; d += langkah) {
+          const [x, y] = titik(i * q + gel * Math.sin(fase + d / (3 * q)) + (r() - 0.5) * 0.5 * goyang, d);
+          if (d) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+      }
+    };
+    ctx.strokeStyle = l.garis;
+    ctx.lineWidth = l.tebal * s;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    garis(nx, H, (a, d) => [a, d]);
+    garis(ny, W, (a, d) => [d, a]);
+    ctx.stroke();
+  },
+  /** papan tulis hitam dengan debu kapur halus (Coretan, kolom kanan) */
+  'papan-kapur': (ctx, W, H) => isiUbin(ctx, W, H, 'kapur', [236, 232, 222], 0.16, 17),
+  /** ubin gambar l.gambar (dimuat elemen.js) selebar l.ubin; selagi belum ada atau gagal dimuat: pola l.cadangan */
+  tekstur(ctx, W, H, s, l, benih) {
+    const img = gambarUbin(l);
+    if (!img) { POLA[l.cadangan]?.(ctx, W, H, s, l, benih); return; }
+    const k = (l.ubin * s) / img.naturalWidth, pola = ctx.createPattern(img, 'repeat');
+    pola.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+    ctx.fillStyle = pola;
+    ctx.fillRect(0, 0, W, H);
+  },
 };
+
+/** Latar per kolom (gayaKolom): strip berdua dibelah dua di tengah, tiap kolom latarnya sendiri; strip sendiri = kiri. */
+function latarKolom(ctx, t, { W, H, s }, bentuk, benih) {
+  const n = bentuk.berdua ? 2 : 1, w = W / n;
+  ctx.fillStyle = (gayaKolom(t, 0).latar || t.latar).warna; // satu warna dulu, supaya belahannya tidak tembus waktu diperkecil
+  ctx.fillRect(0, 0, W, H);
+  for (let k = 0; k < n; k++) {
+    const l = gayaKolom(t, k).latar || t.latar;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(k * w, 0, w, H);
+    ctx.clip();
+    ctx.translate(k * w, 0);
+    ctx.fillStyle = l.warna;
+    ctx.fillRect(0, 0, w, H);
+    if (l.pola) POLA[l.pola]?.(ctx, w, H, s, l, benih);
+    ctx.restore();
+  }
+}
 
 /* ---------- benang merah ---------- */
 
@@ -676,7 +855,7 @@ function kepalaKolom(ctx, l, { daerah, data, s, tata }) {
  * Teks di tiap kartu (susunan kolom), sejajar tengah fotonya: nama di bawah strip (Kamera instan, Klise 8 foto)
  * atau di papan nama (Arcade). Berdua: dua teksnya diikat satu simpul tepat di garis tengah, melintasi celah.
  */
-function namaKolom(ctx, l, { tata, data, s, mode }) {
+function namaKolom(ctx, l, { tata, data, s, t, mode }) {
   const ujung = [];
   let y = 0;
   tata.panel.forEach((p, i) => {
@@ -690,7 +869,7 @@ function namaKolom(ctx, l, { tata, data, s, mode }) {
     let w = lebarTeks(ctx, tx);
     const maks = p.kartu.w * (l.maksLebar || 0.9);
     if (w > maks) { uk *= maks / w; aturHuruf(ctx, l, uk); w = maks; }
-    ctx.fillStyle = l.warna;
+    ctx.fillStyle = warnaKolom(t, p.orang, l.warna);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     isiTeks(ctx, tx, cx, y);
@@ -1195,6 +1374,39 @@ function ikatLubang(ctx, l, { tata, s, t }) {
   ctx.stroke(new Path2D(simpul(0, 0)));
 }
 
+/** Lapisan di: 'foto' yang hanya di satu foto: l.foto = foto ke berapa di kolom orangnya (negatif dari bawah), l.orang = kolom. */
+function fotoIni(l, sel, tata) {
+  if (l.orang != null && sel.orang !== l.orang) return false;
+  if (l.foto == null) return true;
+  const n = tata.sel.filter(c => c.orang === sel.orang).length;
+  return sel.idx === (l.foto < 0 ? n + l.foto : l.foto);
+}
+
+/** Pusat label tag: jangkar di kotak foto + geser x, y (satuan template). */
+const titikTag = (l, sel, s) => [sel.x + l.jangkar[0] * sel.w + (l.x || 0) * s, sel.y + l.jangkar[1] * sel.h + (l.y || 0) * s];
+
+/**
+ * Label kecil miring di pinggir satu foto (Coretan: tanggal putih di kertas hitam). pisah: spasi di isinya diganti
+ * ini ("06 12 26" jadi "06.12.26"). pad: [atas-bawah, kiri-kanan].
+ */
+function tag(ctx, l, { sel, tata, data, s }) {
+  if (!fotoIni(l, sel, tata)) return;
+  let teks = isi(l.isi, data);
+  if (l.pisah) teks = teks.replace(/\s+/g, l.pisah);
+  if (!teks) return;
+  const uk = l.ukuran * s, [pa, ps] = l.pad.map(v => v * s);
+  aturHuruf(ctx, l, uk);
+  const w = ctx.measureText(teks).width + 2 * ps, h = uk + 2 * pa, [x, y] = titikTag(l, sel, s);
+  ctx.translate(x, y);
+  ctx.rotate((l.putar || 0) * Math.PI / 180);
+  ctx.fillStyle = l.alas;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.fillStyle = l.warna;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(teks, 0, 0);
+}
+
 const LAPISAN = {
   teks: (ctx, l, { daerah, data, s }) => tulis(ctx, l, isi(l.isi, data), daerah, s),
   garis: (ctx, l, { daerah, s }) => { ctx.fillStyle = l.warna; ctx.fillRect(daerah.x, daerah.y + l.y * s, daerah.w, l.tebal * s); },
@@ -1221,4 +1433,71 @@ const LAPISAN = {
   barcode,
   'info-tiket': infoTiket,
   'ikat-lubang': ikatLubang,
+  tag,
 };
+
+/* ---------- zona tulisan ---------- */
+// Kotak tulisan dan hiasan lapisan yang tidak boleh ditutup elemen 'atas' (elemen.js). Tulisan diukur dari ukuran
+// hurufnya yang penuh dan selebar daerahnya, bukan dari isinya, supaya elemen tidak berpindah waktu nama diketik di
+// Hias. Baru jenis lapisan yang dipakai template berelemen (Coretan, Scrapbook marun) yang punya zona; lapisan lain
+// boleh ditimpa, jadi template berelemen yang memakai lapisan lain perlu menambah zonanya di sini.
+
+const kotak = (x, y, w, h) => ({ x, y, w, h });
+
+/** Tinggi tumpukan baris (ukurTumpuk) kalau semua baris terisi penuh dengan huruf ukuran asli. */
+function tinggiTumpuk(daftar, s, mode) {
+  return daftar.filter(b => !b.mode || b.mode === mode)
+    .reduce((h, b, i) => h + b.ukuran * s * (b.garis || 1) * (b.nama ? 1 : b.maksBaris || 1) + (i ? (b.jarak || 0) * s : 0), 0);
+}
+
+/** Pita tulisan selebar daerah, setinggi h mulai dari y, ditambah ruang untuk huruf yang menjulur. */
+const pitaTeks = (d, y, h, uk) => kotak(d.x, y - 0.25 * uk, d.w, h + 0.5 * uk);
+
+const ZONA = {
+  'nama-kolom': (l, { tata, s }) => tata.panel.map(p => {
+    const d = p[l.dari || 'kaki'], uk = l.ukuran * s, y = d.y + (l.y != null ? l.y * s : d.h / 2);
+    const w = p.kartu.w * (l.maksLebar || 0.9);
+    return kotak(p.grid.x + p.grid.w / 2 - w / 2, y - 0.75 * uk, w, 1.5 * uk);
+  }),
+  tumpuk(l, { daerah: d, s, mode }) {
+    const h = tinggiTumpuk(l.baris, s, mode), w = l.maksLebar ? Math.min(l.maksLebar * s, d.w) : d.w;
+    const y = l.dariBawah != null ? d.y + d.h - l.dariBawah * s - h : l.y != null ? d.y + l.y * s : d.y + (d.h - h) / 2;
+    return [pitaTeks({ x: d.x + (d.w - w) / 2, w }, y, h, Math.max(...l.baris.map(b => b.ukuran)) * s)];
+  },
+  catatan(l, { daerah: d, s, mode, tata }) {
+    const w = Math.min(l.lebar * s, tata.W * 0.86), [pa, , pb] = l.pad.map(v => v * s);
+    const h = tinggiTumpuk(l.baris, s, mode) + pa + pb, [cx, bawah] = titik(l, d, s), m = 0.04 * w; // m: kertasnya miring
+    return [kotak(cx - w / 2 - m, bawah - h - m, w + 2 * m, h + 2 * m)];
+  },
+  selotip(l, { sel, s }) {
+    if (l.pertama ? sel.i : (sel.baris + sel.kolom) % 2) return [];
+    const w = sel.w * l.lebar, m = 0.08 * w; // m: selotipnya miring
+    return [kotak(sel.x + sel.w * l.kiri - m, sel.y - l.naik * s - m, w + 2 * m, l.tinggi * s + 2 * m)];
+  },
+  tag(l, { sel, tata, s }) { // lebar dari huruf monospace (0,6 em) × panjang tanggal, lalu kotak luarnya setelah miring
+    if (!fotoIni(l, sel, tata)) return [];
+    const uk = l.ukuran * s, [pa, ps] = l.pad.map(v => v * s), w = 0.6 * uk * (l.panjang || 8) + 2 * ps, h = uk + 2 * pa;
+    const [x, y] = titikTag(l, sel, s), a = Math.abs((l.putar || 0) * Math.PI / 180);
+    const ax = (w * Math.cos(a) + h * Math.sin(a)) / 2, ay = (w * Math.sin(a) + h * Math.cos(a)) / 2;
+    return [kotak(x - ax, y - ay, 2 * ax, 2 * ay)];
+  },
+};
+
+/**
+ * Semua zona tulisan dari lapisan strip ini, sama urutan dan daerahnya dengan gambarLapisan. Lapisan di: 'elemen'
+ * memakai elemen yang sudah ditaruh (`elemen`, bawaan tata.elemen); daerahnya kotak tulisan elemen setelah miring.
+ */
+function zonaTulisan(daftar, { tata, s, t, mode, elemen = tata.elemen?.letak || [] }) {
+  const { W, H } = tata, hasil = [];
+  for (const l of daftar) {
+    const zona = ZONA[l.jenis];
+    if (!zona) continue;
+    const isi = { tata, s, t, mode };
+    if (l.di === 'kanvas') hasil.push(...zona(l, { ...isi, daerah: { x: 0, y: 0, w: W, h: H } }));
+    else if (l.di === 'foto') tata.sel.forEach(sel => hasil.push(...zona(l, { ...isi, sel })));
+    else if (l.di === 'elemen') {
+      for (const el of elemen) if (el.dasar === l.elemen) hasil.push(...zona(l, { ...isi, daerah: kotakKanvas(el, kotakTeks(el)) }));
+    } else tata.panel.forEach(p => hasil.push(...zona(l, { ...isi, panel: p, daerah: p[l.di] })));
+  }
+  return hasil;
+}

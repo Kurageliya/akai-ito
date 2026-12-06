@@ -8,13 +8,14 @@ import renda from './renda.js';
 import klise from './klise.js';
 import kamera from './kamera.js';
 import awan from './awan.js';
+import coretan from './coretan.js';
 import y2k from './y2k.js';
 import arcade from './arcade.js';
 import gim from './gim.js';
 import karcis from './karcis.js';
 import koran from './koran.js';
 
-export const TEMPLATE = [klasik, kraft, teater, marun, renda, klise, kamera, awan, y2k, arcade, gim, karcis, koran];
+export const TEMPLATE = [klasik, kraft, teater, marun, renda, klise, kamera, awan, coretan, y2k, arcade, gim, karcis, koran];
 
 export const LABEL_TEKS = { judul: 'Tulisan', catatan: 'Catatan', namaKoran: 'Nama koran', berita: 'Judul berita' };
 

@@ -1,4 +1,5 @@
-Huruf di folder ini dipakai di bawah SIL Open Font License 1.1 (teks lisensi di bawah).
+Huruf di folder ini dipakai di bawah SIL Open Font License 1.1 (teks lisensi di bawah),
+kecuali permanent-marker.woff2 (Apache License 2.0, lihat APACHE.txt).
 Diambil dari Google Fonts, subset latin.
 
 vt323.woff2
