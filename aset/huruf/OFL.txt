@@ -20,6 +20,12 @@ figtree.woff2
   Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 courier-prime-bold.woff2
   Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
+bungee.woff2
+  Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+gaegu.woff2, gaegu-bold.woff2
+  Copyright 2018 The Gaegu Project Authors
+press-start-2p.woff2
+  Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
