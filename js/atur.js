@@ -7,6 +7,7 @@ export const BAWAAN = {
   namaKiri: '', namaKanan: '', kotaKiri: '', kotaKanan: '',
   mode: 'berdua', bentukSendiri: 'strip4', bentukBerdua: 'berdua6', template: '',
   cara: 'satu-hp', sisiSaya: 'kiri', // berdua: satu HP atau beda HP; di beda HP, kolom milik HP ini
+  petunjukHias: false, // "Ketuk foto untuk mengulangnya" sudah pernah ditampilkan
 };
 
 export function muatAtur() {

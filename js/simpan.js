@@ -61,6 +61,31 @@ export function bisaBagikan() {
   }
 }
 
+/**
+ * iPhone dan iPad: unduhan masuk ke app File, bukan ke Foto. Di sana "Simpan ke galeri" memakai lembar bagikan,
+ * yang punya pilihan "Simpan Gambar" ke Foto. HP Android dan laptop tetap mengunduh: unduhan Android masuk ke
+ * galeri, dan lembar bagikan Android biasanya tidak punya pilihan simpan.
+ */
+export function simpanLewatBagikan() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return ios && bisaBagikan();
+}
+
+/** Simpan ke galeri. Hasil: 'tersimpan' | 'diunduh' | 'batal' (lembar bagikan ditutup tanpa memilih). */
+export async function simpanGambar(blob, nama) {
+  if (simpanLewatBagikan()) {
+    try {
+      await navigator.share({ files: [new File([blob], nama, { type: blob.type || 'image/png' })] });
+      return 'tersimpan';
+    } catch (e) {
+      if (e.name === 'AbortError') return 'batal';
+      // lainnya (misalnya izin gestur habis): unduh saja
+    }
+  }
+  unduh(blob, nama);
+  return 'diunduh';
+}
+
 /** Bagikan lewat lembar bagikan HP; kalau tidak didukung, jatuh ke unduh. */
 export async function bagikan(blob, nama) {
   const berkas = new File([blob], nama, { type: 'image/png' });
