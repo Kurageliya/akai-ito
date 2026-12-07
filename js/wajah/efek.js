@@ -139,7 +139,7 @@ function putih(rias, tingkat) {
   };
 }
 
-const BULU_TIPIS = { jenis: 'natural', kuat: 0.3 };
+// bulu mata hanya di Lentik, Merona, Lipstik, dan Softlens
 const BULU_ALAMI = { jenis: 'natural', kuat: 0.5 };
 
 /**
@@ -151,7 +151,7 @@ const BULU_ALAMI = { jenis: 'natural', kuat: 0.5 };
  */
 export const RESEP = {
   asli: {},
-  halus: { rias: RIAS_HALUS, bulu: BULU_TIPIS },
+  halus: { rias: RIAS_HALUS },
   lentik: {
     rias: putih(RIAS_HALUS, 0.9),
     bulu: { jenis: 'natural', kuat: 1 },
@@ -185,12 +185,12 @@ export const RESEP = {
     varian: { cokelat: {}, abu: { lensa: { jenis: 'abu', kuat: 1 } }, hitam: { lensa: { jenis: 'hitam', kuat: 1 } } },
   },
   sejuk: {
-    rias: putih(RIAS_SEJUK, 0.6), bulu: BULU_ALAMI,
+    rias: putih(RIAS_SEJUK, 0.6),
     perona: { warna: PERONA_TIPIS, kuat: 0.3 },
     bibir: { warna: BIBIR_MERAH, kuat: 0.8 },
   },
   kilau: {
-    rias: RIAS_MERONA, kuatRias: 0.6, bulu: { jenis: 'natural', kuat: 0.4 },
+    rias: RIAS_MERONA, kuatRias: 0.6,
     perona: { warna: PERONA_MERONA, kuat: 0.6 },
     bibir: { warna: BIBIR_MERONA, kuat: 0.5 },
     kilau: { titik: KILAU, dasar: 0.45 },

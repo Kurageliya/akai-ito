@@ -46,16 +46,52 @@ export function kanvasBaru(w, h) {
   return [c, g];
 }
 
+const rantai = new WeakMap();
+
+/**
+ * Rantai perkecilan (seperti mipmap) untuk gambar atau kanvas: aslinya, lalu berulang kali separuhnya dengan
+ * penghalusan 'high', sampai sekitar 64 piksel lebarnya. Dibuat sekali per sumber. Gambar 900 piksel yang langsung
+ * digambar selebar 80 piksel hanya mengambil sebagian pikselnya, jadi garis halus (helai bulu mata, tepi bingkai) pecah
+ * jadi titik-titik; dari tingkat yang paling dekat ukurannya, perkecilan terakhirnya kurang dari separuh dan tetap halus.
+ */
+export function buatRantai(sumber) {
+  let tingkat = rantai.get(sumber);
+  if (tingkat) return tingkat;
+  let w = sumber.naturalWidth || sumber.width, h = sumber.naturalHeight || sumber.height, c = sumber;
+  tingkat = [{ c, w, h }];
+  while (w / 2 >= 64) {
+    const w2 = Math.round(w / 2), h2 = Math.max(1, Math.round(h / 2));
+    const [k, g] = kanvasBaru(w2, h2);
+    g.drawImage(c, 0, 0, w, h, 0, 0, w2, h2);
+    tingkat.push({ c: k, w: w2, h: h2 });
+    c = k; w = w2; h = h2;
+  }
+  rantai.set(sumber, tingkat);
+  return tingkat;
+}
+
+/**
+ * Tingkat terkecil dari rantai sumber yang lebarnya masih paling tidak `lebar` piksel (lebar gambar di layar).
+ * fx, fy: ukuran tingkat itu dibanding sumber aslinya, untuk mengubah koordinat potongan sumber ke tingkat itu.
+ */
+export function pilihTingkat(sumber, lebar) {
+  const t = buatRantai(sumber);
+  let i = 0;
+  while (i + 1 < t.length && t[i + 1].w >= lebar) i++;
+  return { c: t[i].c, w: t[i].w, h: t[i].h, fx: t[i].w / t[0].w, fy: t[i].h / t[0].h };
+}
+
 /**
  * Muat gambar potongan sekali: tabel { nama: { berkas, ... } }, folder di bawah aset/ar/. Hasil janji yang selalu
- * selesai; yang gagal dimuat tidak masuk `simpan`, jadi pemakainya memakai gambar cadangan buatan sendiri.
+ * selesai; yang gagal dimuat tidak masuk `simpan`, jadi pemakainya memakai gambar cadangan buatan sendiri. Rantai
+ * perkecilannya langsung dibuat di sini, bukan saat bingkai pertama digambar.
  */
 export function muatPotongan(folder, tabel, simpan) {
   return Promise.all(Object.entries(tabel).map(([nama, p]) => new Promise(selesai => {
     if (!p.berkas) return selesai();
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => { simpan[nama] = img; selesai(); };
+    img.onload = () => { buatRantai(img); simpan[nama] = img; selesai(); };
     img.onerror = () => { console.warn(`Gambar ${folder}/${p.berkas} tidak ada, pakai gambar cadangan.`); selesai(); };
     img.src = new URL(`../../aset/ar/${folder}/${p.berkas}`, import.meta.url).href;
   })));

@@ -4,7 +4,7 @@
 // Cara memasang potongan (letak, pasang) juga dipakai efek Totol (totol.js).
 
 import { rata, geser } from './titik.js';
-import { muatPotongan } from './bantu.js';
+import { muatPotongan, pilihTingkat } from './bantu.js';
 
 /**
  * Satu baris per potongan.
@@ -70,7 +70,7 @@ export function pasangPotongan(ctx, g, t, p, img, gambarVektor, naik = null) {
     ctx.clip();
   }
   ctx.translate(-p.titik[0] * w, -p.titik[1] * h - (naik || 0));
-  if (img) ctx.drawImage(img, 0, 0, w, h);
+  if (img) ctx.drawImage(pilihTingkat(img, w).c, 0, 0, w, h);
   else gambarVektor(ctx, w, h);
   ctx.restore();
 }

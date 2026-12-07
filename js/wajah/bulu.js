@@ -10,7 +10,7 @@
 // kerja dikalikan ('multiply') ke layar: putih tidak mengubah apa pun, bulu menggelapkan kulit di bawahnya.
 
 import { KELOPAK, KELOPAK_BAWAH } from './titik.js';
-import { acakBenih, kanvasKerja, kanvasBaru, muatPotongan, jepit } from './bantu.js';
+import { acakBenih, kanvasKerja, kanvasBaru, muatPotongan, jepit, buatRantai, pilihTingkat } from './bantu.js';
 
 /**
  * Satu baris per pita. berkas: di aset/ar/bulu-mata/, w/h: ukuran gambar.
@@ -36,14 +36,20 @@ export const PITA_BULU = {
 
 /** Tinta dibuat setengah ukuran gambar: masih lebih rapat dari bulu mata di layar, lebih ringan diperkecil. */
 const SKALA_TINTA = 0.5;
-const IRISAN = 28;
+const IRISAN = 20;
 
 const gambar = {};
 const tinta = {};
 let janji = null;
 
 export function siapkanBulu() {
-  if (!janji) janji = muatPotongan('bulu-mata', PITA_BULU, gambar).then(() => { for (const k in tinta) delete tinta[k]; });
+  if (!janji) {
+    janji = muatPotongan('bulu-mata', PITA_BULU, gambar).then(() => {
+      // tinta dan rantai perkecilannya dibuat sekarang, bukan saat bulu mata pertama digambar
+      for (const k in tinta) delete tinta[k];
+      for (const jenis in PITA_BULU) ambilTinta(jenis);
+    });
+  }
   return janji;
 }
 
@@ -67,6 +73,7 @@ function ambilTinta(jenis) {
   // panjang busur garis dasar, untuk memetakan kolom gambar ke tempat di kelopak
   const busur = [0];
   for (let i = 1; i < dasar.length; i++) busur.push(busur[i - 1] + Math.hypot(dasar[i][0] - dasar[i - 1][0], dasar[i][1] - dasar[i - 1][1]));
+  buatRantai(c); // pita digambar jauh lebih kecil dari tintanya: tanpa rantai, helai yang bersilang pecah jadi titik
   return (tinta[jenis] = {
     sumber, c, w, h, dasar, busur, total: busur[busur.length - 1], tinggi: p.tinggi * SKALA_TINTA, panjang: p.panjang,
   });
@@ -119,38 +126,42 @@ function pita(ctx, t, g, tn, m, kuat) {
   // tinggi helai mengikuti lebar mata, bukan panjang pita: helai tidak menjulang ke alis, kelopak tetap terlihat
   const sy = ((tn.panjang * ew) / tn.tinggi) * (0.6 + 0.4 * kedip) * (0.8 + 0.2 * kuat);
 
-  // satu matriks per irisan: dasar pita di kolom itu -> kelopak, arah naik pita -> tegak lurus kelopak ke atas, dimiringkan
-  // ke arah sudut luar (makin ke luar makin condong, seperti bulu mata yang dilentikkan)
-  const irisan = [];
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (let j = 0; j < IRISAN; j++) {
-    const xa = (tn.w * j) / IRISAN, xb = (tn.w * (j + 1)) / IRISAN;
-    const A = diDasar(tn, xa), B = diDasar(tn, xb), M = diDasar(tn, (xa + xb) / 2);
-    const LA = diKelopak(P, busur, A.s / tn.total), LB = diKelopak(P, busur, B.s / tn.total);
-    const um = M.s / tn.total, LM = diKelopak(P, busur, um);
-    let Tx = LB[0] - LA[0], Ty = LB[1] - LA[1];
+  // rangka: di tiap titik garis dasar tinta (IRISAN + 1 titik) dibuat garis tegak lurus dasar (arah naik helai di
+  // gambar), lalu garis itu dipetakan ke layar: titik dasar ke kelopak, naik tegak lurus kelopak ke atas dan dimiringkan
+  // ke arah sudut luar (makin ke luar makin condong, seperti bulu mata yang dilentikkan). Tiap irisan di antara dua garis
+  // dibelah dua segitiga; segitiga bersebelahan berbagi titik sudut, jadi gambar menyambung tanpa patah di batas irisan
+  // (helai yang melintasi batas tidak terputus-putus jadi titik).
+  const naik = tn.h, turun = tn.h * 0.1; // panjang garis di tinta di atas dan di bawah dasar
+  const langkah = tn.w / IRISAN;
+  const kolom = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, skala = 0;
+  for (let j = 0; j <= IRISAN; j++) {
+    const D = diDasar(tn, langkah * j), u = D.s / tn.total;
+    // arah naik di tinta: tegak lurus garis dasar yang dihaluskan
+    const Dp = diDasar(tn, D.x + langkah), Dm = diDasar(tn, D.x - langkah);
+    let tx = Dp.x - Dm.x, ty = Dp.y - Dm.y;
+    const lt = Math.hypot(tx, ty) || 1;
+    tx /= lt; ty /= lt;
+    const nx = ty, ny = -tx;
+    const L = diKelopak(P, busur, u);
+    // arah kelopak dihaluskan (beda garis bersebelahan kecil); T menunjuk ke sudut dalam, jadi -T ke sudut luar
+    const h1 = diKelopak(P, busur, u + 0.08), h0 = diKelopak(P, busur, u - 0.08);
+    let Tx = h1[0] - h0[0], Ty = h1[1] - h0[1];
     const lT = Math.hypot(Tx, Ty) || 1;
     Tx /= lT; Ty /= lT;
-    let tsx = B.x - A.x, tsy = B.y - A.y;
-    const lS = Math.hypot(tsx, tsy) || 1;
-    tsx /= lS; tsy /= lS;
-    const nsx = tsy, nsy = -tsx; // naik di gambar
-    const sx = lT / lS;
-    // arah naik di layar dari kelopak yang dihaluskan (beda irisan bersebelahan kecil, helai tidak patah)
-    const h1 = diKelopak(P, busur, um + 0.08), h0 = diKelopak(P, busur, um - 0.08);
-    let Nx = -(h1[1] - h0[1]), Ny = h1[0] - h0[0];
-    const lN = Math.hypot(Nx, Ny) || 1;
-    Nx /= lN; Ny /= lN;
+    let Nx = -Ty, Ny = Tx;
     if (Nx * ax + Ny * ay < 0) { Nx = -Nx; Ny = -Ny; }
-    // T menunjuk ke sudut dalam, jadi -T ke sudut luar
-    const miring = 0.45 * Math.pow(jepit(1 - um), 1.5);
-    Nx -= miring * Tx; Ny -= miring * Ty;
-    const a = sx * Tx * tsx + sy * Nx * nsx, b = sx * Ty * tsx + sy * Ny * nsx;
-    const c = sx * Tx * tsy + sy * Nx * nsy, d = sx * Ty * tsy + sy * Ny * nsy;
-    const e = LM[0] - (a * M.x + c * M.y), f = LM[1] - (b * M.x + d * M.y);
-    irisan.push([a, b, c, d, e, f, xa, xb, sx]);
-    for (const [px, py] of [[xa, 0], [xb, 0], [xa, tn.h], [xb, tn.h]]) {
-      const X = a * px + c * py + e, Y = b * px + d * py + f;
+    const miring = 0.45 * Math.pow(jepit(1 - u), 1.5);
+    Nx = (Nx - miring * Tx) * sy; Ny = (Ny - miring * Ty) * sy;
+    kolom.push({
+      L,
+      tAtas: [D.x + nx * naik, D.y + ny * naik], tBawah: [D.x - nx * turun, D.y - ny * turun],
+      atas: [L[0] + Nx * naik, L[1] + Ny * naik], bawah: [L[0] - Nx * turun, L[1] - Ny * turun],
+    });
+    skala = Math.max(skala, Math.hypot(Nx, Ny));
+    if (j > 0) skala = Math.max(skala, Math.hypot(L[0] - kolom[j - 1].L[0], L[1] - kolom[j - 1].L[1]) / Math.hypot(D.x - kolom[j - 1].tx, D.y - kolom[j - 1].ty));
+    kolom[j].tx = D.x; kolom[j].ty = D.y;
+    for (const [X, Y] of [kolom[j].atas, kolom[j].bawah]) {
       if (X < x0) x0 = X; if (X > x1) x1 = X;
       if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
     }
@@ -165,11 +176,13 @@ function pita(ctx, t, g, tn, m, kuat) {
   kg.fillStyle = '#fff';
   kg.fillRect(0, 0, bw, bh);
   kg.globalCompositeOperation = 'darken';
-  for (const [a, b, c, d, e, f, xa, xb, sx] of irisan) {
-    const o = Math.max(1, 1.5 / sx); // tumpang 1,5 piksel layar di tiap sambungan
-    const sa = Math.max(0, xa - o), sb = Math.min(tn.w, xb + o);
-    kg.setTransform(a, b, c, d, e - x0, f - y0);
-    kg.drawImage(tn.c, sa, 0, sb - sa, tn.h, sa, 0, sb - sa, tn.h);
+  // tingkat rantai perkecilan yang paling dekat ukuran pita di layar
+  const lv = pilihTingkat(tn.c, skala * tn.w);
+  const geser = p => [p[0] - x0, p[1] - y0];
+  for (let j = 0; j < IRISAN; j++) {
+    const a = kolom[j], b = kolom[j + 1];
+    segitiga(kg, lv, [a.tAtas, b.tAtas, b.tBawah], [geser(a.atas), geser(b.atas), geser(b.bawah)]);
+    segitiga(kg, lv, [a.tAtas, b.tBawah, a.tBawah], [geser(a.atas), geser(b.bawah), geser(a.bawah)]);
   }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -177,6 +190,41 @@ function pita(ctx, t, g, tn, m, kuat) {
   ctx.globalAlpha = jepit(Math.pow(kuat, 0.6));
   ctx.drawImage(K, 0, 0, bw, bh, x0, y0, bw, bh);
   ctx.restore();
+}
+
+/**
+ * Satu segitiga tinta (s: tiga titik, koordinat tinta) ke segitiga di kanvas kerja (d), dari tingkat rantai lv. Segitiga
+ * di layar diperbesar sedikit dari titik pusat dalamnya (tepi bergeser sekitar 0,75 piksel ke luar), jadi tepi yang
+ * dibagi dua segitiga tertutup penuh dan tidak ada garis terang di sambungan; di dekat tepi itu pemetaan kedua segitiga
+ * sama, jadi tumpangannya tidak tampak.
+ */
+function segitiga(kg, lv, s, d) {
+  const [x0, y0] = [s[0][0] * lv.fx, s[0][1] * lv.fy], [xa, ya] = [s[1][0] * lv.fx, s[1][1] * lv.fy];
+  const [xb, yb] = [s[2][0] * lv.fx, s[2][1] * lv.fy];
+  const [u0, v0] = d[0], [u1, v1] = d[1], [u2, v2] = d[2];
+  const det = (xa - x0) * (yb - y0) - (xb - x0) * (ya - y0);
+  if (Math.abs(det) < 1e-6) return;
+  const a = ((u1 - u0) * (yb - y0) - (u2 - u0) * (ya - y0)) / det;
+  const c = ((u2 - u0) * (xa - x0) - (u1 - u0) * (xb - x0)) / det;
+  const b = ((v1 - v0) * (yb - y0) - (v2 - v0) * (ya - y0)) / det;
+  const dd = ((v2 - v0) * (xa - x0) - (v1 - v0) * (xb - x0)) / det;
+  // diperbesar dari pusat dalam (incenter) supaya tiap tepi bergeser 0,75 piksel
+  const p = Math.hypot(u2 - u1, v2 - v1), q = Math.hypot(u2 - u0, v2 - v0), r = Math.hypot(u1 - u0, v1 - v0);
+  const keliling = p + q + r, luas = Math.abs((u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0)) / 2;
+  if (keliling < 1e-6 || luas < 1e-6) return;
+  const ix = (p * u0 + q * u1 + r * u2) / keliling, iy = (p * v0 + q * v1 + r * v2) / keliling;
+  const k = 1 + 0.75 / ((2 * luas) / keliling);
+  kg.save();
+  kg.setTransform(1, 0, 0, 1, 0, 0);
+  kg.beginPath();
+  for (const [u, v] of d) kg.lineTo(ix + (u - ix) * k, iy + (v - iy) * k);
+  kg.closePath();
+  kg.clip();
+  kg.setTransform(a, b, c, dd, u0 - a * x0 - c * y0, v0 - b * x0 - dd * y0);
+  // hanya kolom tinta di sekitar segitiga ini
+  const sa = Math.max(0, Math.min(x0, xa, xb) - 2), sb = Math.min(lv.w, Math.max(x0, xa, xb) + 2);
+  if (sb > sa) kg.drawImage(lv.c, sa, 0, sb - sa, lv.h, sa, 0, sb - sa, lv.h);
+  kg.restore();
 }
 
 // ---------- pita buatan (cadangan kalau gambar gagal dimuat) ----------
