@@ -260,8 +260,8 @@ export function statusGambar(efek) {
  * Gambar hiasan untuk semua wajah (warna seluruh layar, kulit halus, dan masker kilau sudah dari rias.js).
  * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen, pose: matriks pose kepala atau null }],
  * kekuatan: 0..1, waktu: detik (kelip), opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi),
- * opsi.peta: potongan video untuk kanvas ini (lacak.js petaCover; kacamata 3D, kilap lipstik), opsi.sumber: bingkai
- * videonya (kilap lipstik).
+ * opsi.peta: potongan video untuk kanvas ini (lacak.js petaCover; kacamata 3D, kilap lipstik, softlens), opsi.sumber:
+ * bingkai videonya (kilap lipstik, softlens).
  */
 export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {}) {
   const r = resepUntuk(efek, varian);
@@ -279,7 +279,7 @@ export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {})
     if (g.s < 24) continue; // terlalu kecil untuk dihias
     if (r.perona) perona(ctx, t, g, r.perona.warna, r.perona.kuat * k);
     if (r.bibir) bibir(ctx, t, g, r.bibir.warna, r.bibir.kuat * k, opsi);
-    if (r.lensa) gambarLensa(ctx, t, g, r.lensa.jenis, r.lensa.kuat * k);
+    if (r.lensa) gambarLensa(ctx, t, g, r.lensa.jenis, r.lensa.kuat * k, opsi);
     if (r.bulu) gambarBulu(ctx, t, g, r.bulu.jenis, r.bulu.kuat * k);
     if (r.kilau) taburan(ctx, t, g, r.kilau.titik, r.kilau.dasar + (1 - r.kilau.dasar) * k, waktu);
     if (r.anjing) gambarAnjing(ctx, g, t, lidahDari(w, waktu, opsi.beku));
