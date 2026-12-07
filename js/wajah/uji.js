@@ -1,6 +1,7 @@
 // Halaman uji efek wajah: kamera depan, pelacak wajah, efek langsung, dan jepret resolusi penuh.
 // Untuk mengecek di HP sungguhan apakah pelacakan lancar dan efek mana yang disukai. Belum ditautkan dari aplikasi.
-// ?titik=1,10,152 menggambar titik jaring wajah (dan nomor titik yang disebut) untuk menyetel letak.
+// ?titik=1,10,152 menggambar titik jaring wajah (dan nomor titik yang disebut) untuk menyetel letak; ?titik=3d juga
+// menggambar proyeksi model wajah kanonik lewat matriks pose (cek kamera kacamata 3D), galatnya di data-galat3d.
 // ?efek=kilau memilih efek awal, ?varian=tebal pilihan awalnya.
 // Efek: rias seluruh layar lewat WebGL (rias.js), lalu hiasan 2D di atasnya (efek.js). Tanpa WebGL hanya hiasan 2D.
 
@@ -9,11 +10,13 @@ import { simpanGambar } from '../simpan.js';
 import { muatPelacak, Penghalus, petaCover, gambarBingkai, keKanvas, nilaiBentuk } from './lacak.js';
 import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut, siapkanGambar, statusGambar } from './efek.js';
 import { buatRias } from './rias.js';
+import { titik3d } from './kacamata3d.js';
 
 const $ = id => document.getElementById(id);
 const akar = $('uji'), video = $('video'), kanvas = $('kanvas'), ctx = kanvas.getContext('2d');
 const param = new URLSearchParams(location.search);
-const TITIK = param.has('titik') ? param.get('titik').split(',').filter(Boolean).map(Number) : null;
+const TITIK = param.has('titik') ? param.get('titik').split(',').filter(s => /^\d+$/.test(s)).map(Number) : null;
+const TITIK3D = !!param.get('titik')?.split(',').includes('3d');
 const BATAS_LAMBAT = 35; // ms rata-rata; di atas ini deteksi tiap dua bingkai
 // ?delegasi=CPU memaksa CPU (untuk membandingkan dengan GPU)
 const DELEGASI = param.get('delegasi')?.toUpperCase() === 'CPU' ? ['CPU'] : ['GPU', 'CPU'];
@@ -41,7 +44,7 @@ const k = {
   mulut: 0,
   msRias: 0,     // biaya rias WebGL per bingkai (diukur tiap 30 bingkai, termasuk menunggu GPU)
 };
-if (TITIK) window.__uji = k; // untuk alat uji
+if (TITIK || TITIK3D) window.__uji = k; // untuk alat uji
 
 const rias = buatRias();
 akar.dataset.rias = rias ? 'webgl' : 'tidak';
@@ -299,7 +302,7 @@ function langkah() {
   const wajah = k.wajah.map(w => {
     let t = k.kanvasTitik.get(w.id);
     if (!t) { t = new Float32Array(478 * 2); k.kanvasTitik.set(w.id, t); }
-    return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t) };
+    return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t), pose: w.pose };
   });
   if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
   // biaya rias diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
@@ -313,9 +316,17 @@ function langkah() {
   }
   k.mulut = wajah[0] ? bukaMulut(wajah[0]) : 0;
   const t1 = performance.now();
-  gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000);
+  gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000, { peta, sumber: video });
   if (ukur) akar.dataset.msHias = (performance.now() - t1).toFixed(1);
   if (TITIK) gambarTitik(ctx, wajah, TITIK);
+  if (TITIK3D) {
+    const galat = titik3d(ctx, wajah, peta);
+    akar.dataset.galat3d = galat.map(g => [
+      `mentah ${g.rata.toFixed(1)}/${g.maks.toFixed(1)}`, `kunci ${g.rataKunci.toFixed(1)}/${g.maksKunci.toFixed(1)}`,
+      `fov ${g.fov} (${g.galatFov.toFixed(1)}; 63: ${g.galat63.toFixed(1)})`,
+      `video px ${g.perTitik}`, `skala ${g.skala.toFixed(3)}`, `lebar ${g.lebar.toFixed(2)}`,
+    ].join(' ')).join(' ; ');
+  }
 
   k.hitung++;
   if (ms - k.awalFps >= 1000) {
@@ -398,11 +409,14 @@ async function buatFoto(p) {
   foto.height = tinggi;
   const fctx = foto.getContext('2d');
   const peta = petaCover(vw, vh, lebar, tinggi, true);
-  const wajah = h.faceLandmarks.map((lm, i) => ({ id: `foto-${i}`, jawOpen: nilaiBentuk(h, i, 'jawOpen'), t: keKanvas(lm, peta) }));
+  const wajah = h.faceLandmarks.map((lm, i) => ({
+    id: `foto-${i}`, jawOpen: nilaiBentuk(h, i, 'jawOpen'), t: keKanvas(lm, peta),
+    pose: h.facialTransformationMatrixes?.[i]?.data || null,
+  }));
   lukisBingkai(fctx, mentah, peta, wajah, waktu);
-  await siapkanGambar();
+  await siapkanGambar(k.efek);
   const varian = varianDari(k.efek);
-  gambarEfek(fctx, wajah, k.efek, varian, k.kekuatan, waktu, { beku: true });
+  gambarEfek(fctx, wajah, k.efek, varian, k.kekuatan, waktu, { beku: true, peta, sumber: mentah });
 
   const blob = await new Promise(r => foto.toBlob(r, 'image/jpeg', 0.92));
   berhenti();

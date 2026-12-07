@@ -1,24 +1,23 @@
-// Kacamata: bingkai depan (gambar dari Gemini, lubang lensa kosong) dipasang di wajah, ditambah gagang pendek yang
-// digambar sendiri. Lebar luar bingkai hampir selebar wajah setinggi mata (`lebar` per bingkai, kali ukuran wajah s),
-// jembatannya di batang hidung (titik 168 diproyeksikan ke garis mata), pusat lensa sedikit di bawah garis mata, jadi
-// tepi atasnya sampai ke bawah alis dan lensanya lapang menampung mata. Miring ikut garis mata; tinggi bingkai ikut
-// lebar wajah (tidak mengecil saat menoleh); tiap belahan (dibelah di tengah jembatan) selebar bagian mata di sisi itu
-// dari batang hidung, jadi saat menoleh belahan yang menjauh ikut menyempit.
-// Gagang: batang meruncing dari engsel (sudut atas luar bingkai) ke luar dan sedikit menurun ke arah telinga, hanya
-// sebagian jalan, ujungnya membulat; digambar sebelum bingkai supaya engselnya tertutup bingkai. Saat menoleh, gagang di
-// sisi yang menjauh memendek lalu hilang (tertutup kepala), gagang di sisi yang mendekat memanjang.
-// Kalau gambar gagal dimuat, digambar bingkai vektor sederhana.
+// Kacamata: tabel bingkai (gambar dari Gemini, lubang lensa kosong) dan pemuatnya. Biasanya kacamata digambar sebagai
+// benda 3D (kacamata3d.js: bingkai bertebal, gagang sampai telinga, pose kepala dari pelacak). Berkas ini juga menyimpan
+// jalur 2D lama sebagai cadangan kalau three.js atau matriks pose tidak ada: hanya bingkai depan, tanpa gagang.
+// Jalur 2D: lebar luar bingkai hampir selebar wajah setinggi mata (`lebar` per bingkai, kali ukuran wajah s), jembatannya
+// di batang hidung (titik 168 diproyeksikan ke garis mata), pusat lensa sedikit di bawah garis mata, jadi tepi atasnya
+// sampai ke bawah alis dan lensanya lapang menampung mata. Miring ikut garis mata; tinggi bingkai ikut lebar wajah (tidak
+// mengecil saat menoleh); tiap belahan (dibelah di tengah jembatan) selebar bagian mata di sisi itu dari batang hidung,
+// jadi saat menoleh belahan yang menjauh ikut menyempit.
+// Kalau gambar gagal dimuat, dipakai bingkai vektor sederhana (2D maupun 3D).
 
 import { rata } from './titik.js';
-import { kanvasBaru, muatPotongan, pilihTingkat, rgba, jepit } from './bantu.js';
+import { kanvasBaru, muatPotongan, pilihTingkat } from './bantu.js';
 
 /**
  * Satu baris per bingkai. berkas: di aset/ar/kacamata/, w/h: ukuran gambar. Semua posisi pecahan 0..1 gambar, diukur
  * dari alfa: lensa: pusat lubang lensa kiri dan kanan; luar: tepi kiri dan kanan bingkai; engsel: pangkal gagang kiri
  * dan kanan (di sudut atas luar, sedikit ke dalam supaya tertutup bingkai). lebar: ukuran bingkai, lebar luarnya
  * dibanding lebar wajah setinggi mata (satu angka per bingkai untuk disetel). turun: pusat lensa di bawah garis mata
- * sejauh ini (lebar wajah). gagang: warna batang, tepi (sisi bawah yang lebih gelap), kilap (0..1, kilau di sisi atas),
- * tebal (pecahan tinggi gambar, seperti tebal bingkai di engsel).
+ * sejauh ini (lebar wajah). gagang (3D): warna batang, tepi (sisi bawah yang lebih gelap), kilap (0..1, seberapa
+ * mengilap), tebal (pecahan tinggi gambar, seperti tebal bingkai di engsel).
  */
 export const BINGKAI = {
   hitam: {
@@ -40,11 +39,6 @@ export const BINGKAI = {
 
 /** Jarak dua tengah mata dibanding lebar wajah (titik.js ukurWajah: s) untuk wajah yang menghadap lurus. */
 const RASIO_MATA = 0.45;
-/**
- * Gagang: dari engsel ke luar, menurun SUDUT_GAGANG (radian) dari garis mata ke arah telinga, sepanjang PANJANG_GAGANG
- * (lebar wajah) untuk wajah yang menghadap lurus; tidak sampai ke telinga.
- */
-const SUDUT_GAGANG = 0.21, PANJANG_GAGANG = 0.15;
 
 const gambar = {};
 const cadangan = {};
@@ -59,11 +53,16 @@ export function jumlahGambarKacamata() {
   return Object.keys(gambar).length;
 }
 
-/** Kacamata untuk satu wajah. */
+/** Gambar bingkai depan untuk jenis ini: gambar asli kalau termuat, kalau tidak bingkai vektor cadangan. */
+export function sumberBingkai(jenis) {
+  return gambar[jenis] || bingkaiCadangan(jenis);
+}
+
+/** Kacamata 2D (cadangan) untuk satu wajah: bingkai depan saja. */
 export function gambarKacamata(ctx, t, g, jenis) {
   const b = BINGKAI[jenis];
   if (!b) return;
-  const img = gambar[jenis] || bingkaiCadangan(jenis);
+  const img = sumberBingkai(jenis);
   // tengah mata di kiri dan kanan layar
   let kiri = rata(t, [33, 133]), kanan = rata(t, [263, 362]);
   if ((kanan[0] - kiri[0]) * g.ex[0] + (kanan[1] - kiri[1]) * g.ex[1] < 0) [kiri, kanan] = [kanan, kiri];
@@ -89,21 +88,6 @@ export function gambarKacamata(ctx, t, g, jenis) {
   const ox = jx + vx * b.turun * g.s, oy = jy + vy * b.turun * g.s;
   const peta = sx => [ux * sx, uy * sx, vx * sy, vy * sy, ox - ux * sx * xj - vx * sy * yj, oy - uy * sx * xj - vy * sy * yj];
 
-  // gagang dulu, bingkai menutup pangkalnya
-  const cos = Math.cos(SUDUT_GAGANG), sin = Math.sin(SUDUT_GAGANG);
-  for (const [sx, dSisi, arah, engsel] of [[sxKiri, dKiri, -1, b.engsel[0]], [sxKanan, dKanan, 1, b.engsel[1]]]) {
-    // sisi yang menjauh (belahannya menyempit) memendek lalu hilang di balik kepala; sisi yang mendekat memanjang
-    const r = (2 * dSisi) / lebarLuar;
-    const nampak = r < 1 ? jepit((r - 0.6) / 0.4) : 1 + 0.8 * Math.min(r - 1, 0.6);
-    if (nampak < 0.05) continue;
-    const [a, bb, c, dd, e, ff] = peta(sx);
-    const ex = engsel[0] * b.w, ey = engsel[1] * b.h;
-    const A = [a * ex + c * ey + e, bb * ex + dd * ey + ff];
-    const L = PANJANG_GAGANG * g.s * nampak;
-    const B = [A[0] + (ux * arah * cos + vx * sin) * L, A[1] + (uy * arah * cos + vy * sin) * L];
-    gagang(ctx, A, B, b.gagang.tebal * b.h * sy, [-vx, -vy], b.gagang);
-  }
-
   // bingkai dari tingkat rantai perkecilan yang paling dekat ukuran di layar (skala terbesar kedua belahan)
   const lv = pilihTingkat(img, Math.max(sxKiri, sxKanan, sy) * b.w);
   ctx.save();
@@ -112,38 +96,6 @@ export function gambarKacamata(ctx, t, g, jenis) {
     ctx.setTransform(a / lv.fx, bb / lv.fx, c / lv.fy, dd / lv.fy, e, ff);
     ctx.drawImage(lv.c, x0 * lv.fx, 0, (x1 - x0) * lv.fx, lv.h, x0 * lv.fx, 0, (x1 - x0) * lv.fx, lv.h);
   }
-  ctx.restore();
-}
-
-/**
- * Satu gagang: batang dari A ke B, setebal `tebal` di A dan menipis ke ujung yang membulat. atas: arah atas wajah,
- * untuk menaruh kilau di sisi atas dan bayang di sisi bawah.
- */
-function gagang(ctx, A, B, tebal, atas, gg) {
-  let dx = B[0] - A[0], dy = B[1] - A[1];
-  const L = Math.hypot(dx, dy);
-  if (L < 1 || tebal < 0.5) return;
-  dx /= L; dy /= L;
-  const nx = dy, ny = -dx; // diputar ke kanan dari arah batang: busur ujung lewat depan batang
-  const t0 = Math.max(0.6, tebal / 2), t1 = Math.max(0.5, tebal * 0.36);
-  const sisi = nx * atas[0] + ny * atas[1] >= 0 ? 1 : -1; // n mengarah ke atas wajah?
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.beginPath();
-  ctx.moveTo(A[0] + nx * t0, A[1] + ny * t0);
-  ctx.lineTo(B[0] + nx * t1, B[1] + ny * t1);
-  const sudut = Math.atan2(ny, nx);
-  ctx.arc(B[0], B[1], t1, sudut, sudut + Math.PI, false);
-  ctx.lineTo(A[0] - nx * t0, A[1] - ny * t0);
-  ctx.closePath();
-  // melintang batang: kilau di sisi atas, warna di tengah, lebih gelap di sisi bawah
-  const terang = gg.warna.map(v => Math.round(v + (255 - v) * gg.kilap));
-  const gr = ctx.createLinearGradient(A[0] + nx * t0 * sisi, A[1] + ny * t0 * sisi, A[0] - nx * t0 * sisi, A[1] - ny * t0 * sisi);
-  gr.addColorStop(0, rgba(terang, 1));
-  gr.addColorStop(0.4, rgba(gg.warna, 1));
-  gr.addColorStop(1, rgba(gg.tepi, 1));
-  ctx.fillStyle = gr;
-  ctx.fill();
   ctx.restore();
 }
 
@@ -157,7 +109,7 @@ function bingkaiCadangan(jenis) {
   const pusat = b.lensa.map(([x, y]) => [x * b.w, y * b.h]);
   g.lineJoin = 'round';
   g.lineCap = 'round';
-  // potongan dari tepi lensa (x0, y0) sampai engsel sisi i, supaya gagang tersambung ke bingkai
+  // potongan dari tepi lensa (x0, y0) sampai engsel sisi i, supaya gagang 3D tersambung ke bingkai
   const ujung = (i, x0, y0) => {
     g.beginPath();
     g.moveTo(x0, y0);

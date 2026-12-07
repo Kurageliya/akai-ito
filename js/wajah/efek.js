@@ -1,15 +1,17 @@
 // Efek wajah: resep tiap efek dan pilihannya (varian). Bagian `rias` diolah WebGL untuk seluruh layar (rias.js: kulit
 // halus, kulit putih, warna, cahaya, masker kilau), lalu hiasan digambar di kanvas 2D di atasnya, per wajah: perona,
-// bibir atau lipstik, softlens, bulu mata (bulu.js), kilau, stiker (anak anjing, totol), kacamata.
+// bibir atau lipstik, softlens, bulu mata (bulu.js), kilau, stiker (anak anjing, totol), kacamata (3D lewat
+// kacamata3d.js, cadangan 2D di kacamata.js).
 // Hiasan tanpa ctx.filter (tidak bisa diandalkan di Safari iPhone): tepi lembut = gambar kecil yang diperbesar,
 // gradasi radial, dan mode campur (color, soft-light, multiply, screen).
 
 import { BIBIR_LUAR, BIBIR_DALAM, PIPI, xy, rata, ukurWajah, poligon, jalur } from './titik.js';
 import { SEGITIGA_PIPI, SEGITIGA_HIDUNG } from './jangkar.js';
-import { acakBenih, kanvasKerja, rgba, jepit } from './bantu.js';
+import { acakBenih, kanvasKerja, kanvasBaca, rgba, jepit } from './bantu.js';
 import { gambarAnjing, siapkanAnjing, jumlahGambarAnjing } from './anjing.js';
 import { gambarTotol, siapkanTotol, jumlahGambarTotol } from './totol.js';
 import { gambarKacamata, siapkanKacamata, jumlahGambarKacamata } from './kacamata.js';
+import { gambarKacamata3d, muatTiga, siap3d, status3d } from './kacamata3d.js';
 import { gambarBulu, siapkanBulu, jumlahGambarBulu } from './bulu.js';
 import { gambarLensa } from './lensa.js';
 import { RIAS_NETRAL } from './rias.js';
@@ -59,11 +61,11 @@ const BIBIR_PERSIK = { rona: [224, 112, 100], lunak: [244, 134, 114] };
 const BIBIR_MERAH = { rona: [204, 62, 84], lunak: [230, 82, 100] };
 
 /**
- * Lipstik satin: warna lebih menutup dari pewarna bibir biasa (lapis 'color' lebih pekat dan sedikit 'multiply'),
- * tepi tetap memudar, dan kilap lembut di tengah bibir bawah.
+ * Lipstik: warna lebih menutup dari pewarna bibir biasa (lapis 'color' lebih pekat dan sedikit 'multiply'), tepi tetap
+ * memudar, dan sedikit kilap basah yang mengikuti tekstur bibir (kilapBibir; kilap = kekuatannya pada kekuatan 100).
  */
 const lipstik = (rona, lunak) => ({
-  rona, lunak, tepi: 0.02, rata: true, kilap: 0.3,
+  rona, lunak, tepi: 0.02, rata: true, kilap: 1.4,
   lapis: [['color', rona, 0.46], ['soft-light', lunak, 0.34], ['multiply', lunak, 0.1]],
 });
 const LIPSTIK_MAWAR = lipstik([196, 72, 98], [226, 98, 120]);
@@ -235,16 +237,19 @@ export function riasUntuk(efek, varian, kekuatan) {
   return hasil;
 }
 
-/** Muat semua gambar efek (stiker, kacamata, bulu mata). Selalu selesai; yang gagal memakai gambar cadangan. */
-export function siapkanGambar() {
-  return Promise.all([siapkanAnjing(), siapkanTotol(), siapkanKacamata(), siapkanBulu()]);
+/**
+ * Muat semua gambar efek (stiker, kacamata, bulu mata). Selalu selesai; yang gagal memakai gambar cadangan.
+ * efek = 'kacamata': tunggu juga three.js untuk kacamata 3D (untuk foto; tampilan langsung memuatnya sendiri).
+ */
+export function siapkanGambar(efek) {
+  return Promise.all([siapkanAnjing(), siapkanTotol(), siapkanKacamata(), siapkanBulu(), efek === 'kacamata' ? muatTiga() : null]);
 }
 
 /** Keterangan gambar untuk statistik uji: berapa gambar asli yang termuat untuk efek ini, atau ''. */
 export function statusGambar(efek) {
   if (efek === 'anjing') return `stiker ${jumlahGambarAnjing()}/4`;
   if (efek === 'totol') return `stiker ${jumlahGambarTotol()}/3`;
-  if (efek === 'kacamata') return `bingkai ${jumlahGambarKacamata()}/3`;
+  if (efek === 'kacamata') return `bingkai ${jumlahGambarKacamata()}/3 · ${status3d()}`;
   if (efek === 'lentik') return `bulu ${jumlahGambarBulu()}/2`;
   return '';
 }
@@ -253,13 +258,19 @@ export function statusGambar(efek) {
 
 /**
  * Gambar hiasan untuk semua wajah (warna seluruh layar, kulit halus, dan masker kilau sudah dari rias.js).
- * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen }], kekuatan: 0..1, waktu: detik (kelip),
- * opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi).
+ * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen, pose: matriks pose kepala atau null }],
+ * kekuatan: 0..1, waktu: detik (kelip), opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi),
+ * opsi.peta: potongan video untuk kanvas ini (lacak.js petaCover; kacamata 3D, kilap lipstik), opsi.sumber: bingkai
+ * videonya (kilap lipstik).
  */
 export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {}) {
   const r = resepUntuk(efek, varian);
   if (!r || !wajah.length) return;
   const k = jepit(kekuatan);
+  // kacamata 3D kalau three.js sudah siap dan wajahnya punya pose; selama memuat (atau kalau gagal) bingkai 2D
+  if (r.kacamata) muatTiga();
+  const pakai3d = !!(r.kacamata && opsi.peta && siap3d());
+  const kaca3d = [];
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -267,13 +278,20 @@ export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {})
     const t = w.t, g = ukurWajah(t);
     if (g.s < 24) continue; // terlalu kecil untuk dihias
     if (r.perona) perona(ctx, t, g, r.perona.warna, r.perona.kuat * k);
-    if (r.bibir) bibir(ctx, t, g, r.bibir.warna, r.bibir.kuat * k);
+    if (r.bibir) bibir(ctx, t, g, r.bibir.warna, r.bibir.kuat * k, opsi);
     if (r.lensa) gambarLensa(ctx, t, g, r.lensa.jenis, r.lensa.kuat * k);
     if (r.bulu) gambarBulu(ctx, t, g, r.bulu.jenis, r.bulu.kuat * k);
     if (r.kilau) taburan(ctx, t, g, r.kilau.titik, r.kilau.dasar + (1 - r.kilau.dasar) * k, waktu);
     if (r.anjing) gambarAnjing(ctx, g, t, lidahDari(w, waktu, opsi.beku));
     if (r.totol) gambarTotol(ctx, g, t);
-    if (r.kacamata) gambarKacamata(ctx, t, g, r.kacamata);
+    if (r.kacamata) {
+      if (pakai3d && w.pose) kaca3d.push({ t, g, pose: w.pose });
+      else gambarKacamata(ctx, t, g, r.kacamata);
+    }
+  }
+  // semua wajah dalam satu gambar 3D (kacamata tetap lapis terakhir)
+  if (kaca3d.length && !gambarKacamata3d(ctx, kaca3d, r.kacamata, opsi.peta)) {
+    for (const w of kaca3d) gambarKacamata(ctx, w.t, w.g, r.kacamata);
   }
   ctx.restore();
 }
@@ -330,10 +348,10 @@ function perona(ctx, t, g, warna, kuat) {
 
 /**
  * Warna bibir: topeng bibir (luar dikurangi mulut) digambar kecil lalu diperbesar, jadi tepinya memudar tanpa garis.
- * Pewarna biasa lebih pekat di tengah; lipstik (warna.rata) hampir rata sampai tepi dan diberi kilap lembut di tengah
- * bibir bawah. 'color' mengganti rona bibir tanpa menggelapkannya, soft-light menambah segar, multiply menutup.
+ * Pewarna biasa lebih pekat di tengah; lipstik (warna.rata) hampir rata sampai tepi dan diberi kilap basah di atasnya
+ * (kilapBibir). 'color' mengganti rona bibir tanpa menggelapkannya, soft-light menambah segar, multiply menutup.
  */
-function bibir(ctx, t, g, warna, kuat) {
+function bibir(ctx, t, g, warna, kuat, opsi) {
   if (kuat <= 0.01) return;
   const W = ctx.canvas.width, H = ctx.canvas.height;
   const [x0, y0, bw, bh] = kotak(t, BIBIR_LUAR, g.s * 0.04, W, H);
@@ -369,33 +387,142 @@ function bibir(ctx, t, g, warna, kuat) {
     ctx.globalAlpha = jepit(a * kuat);
     ctx.drawImage(L, 0, 0, bw, bh, x0, y0, bw, bh);
   });
-  if (warna.kilap) kilapBibir(ctx, t, g, M, w2, h2, x0, y0, bw, bh, lebarMulut, warna.kilap * kuat);
+  if (warna.kilap) kilapBibir(ctx, t, x0, y0, bw, bh, warna, warna.kilap * kuat, opsi);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
 }
 
-/** Kilap lipstik: sorot lonjong lembut di tengah bibir bawah, dipotong topeng bibir, ditambahkan dengan 'screen'. */
-function kilapBibir(ctx, t, g, M, w2, h2, x0, y0, bw, bh, lebarMulut, kuat) {
+/** Lebar gambar kerja kilap bibir (piksel): cukup untuk garis-garis bibir di layar HP, tetap murah dihitung per bingkai. */
+const KILAP_LEBAR = 120;
+/**
+ * Tampilan langsung: tekstur kilap dibaca ulang dari video tiap sekian bingkai. Membaca bingkai video ke memori biasa
+ * adalah bagian termahal (sekitar 3 ms per baca di laptop uji); di antaranya tekstur lama dipakai lagi di kotak bibir
+ * yang sekarang (garis bibir hampir tidak berubah dalam sepersepuluh detik). Foto selalu membaca ulang.
+ */
+const KILAP_SEGAR = 3;
+const teksturLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wajah yang sama di tampilan langsung)
+
+/**
+ * Kilap lipstik basah: sorot putih lembut (sedikit warna lipstik) yang mengikuti tekstur bibir sungguhan, ditambahkan
+ * dengan 'screen' sesudah warna lipstik (jadi tidak tertelan warnanya).
+ * - Tekstur: teksturBibir dari bingkai video (opsi.sumber); tanpa video hanya sorot lembutnya.
+ * - Letak: paling kuat di bagian penuh atas-tengah bibir bawah, memudar ke sudut mulut, dan lebih kecil serta lebih
+ *   lemah di dua puncak bibir atas.
+ * - Hanya di dalam topeng bibir (tepi luar dikurangi tepi dalam yang sedikit diperbesar), jadi tidak pernah jatuh di gigi
+ *   atau rongga mulut saat mulut terbuka.
+ */
+function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
   if (kuat <= 0.01) return;
-  // tengah bibir bawah: antara tepi dalam (14) dan tepi luar (17), sedikit ke atas
-  const kx = t[28] + (t[34] - t[28]) * 0.42, ky = t[29] + (t[35] - t[29]) * 0.42;
-  const tebal = Math.hypot(t[34] - t[28], t[35] - t[29]);
-  const rx = lebarMulut * 0.2, ry = Math.max(1, tebal * 0.26);
-  const [L, lg] = kanvasKerja('bibir-kilap', bw, bh);
-  lg.drawImage(M, 0, 0, w2, h2, 0, 0, bw, bh);
-  lg.globalCompositeOperation = 'source-in';
-  lg.translate(kx - x0, ky - y0);
-  lg.rotate(g.sudut);
-  lg.scale(1, ry / rx);
-  const gr = lg.createRadialGradient(0, 0, 0, 0, 0, rx);
-  gr.addColorStop(0, 'rgba(255, 246, 246, 1)');
-  gr.addColorStop(0.4, 'rgba(255, 246, 246, 0.55)');
-  gr.addColorStop(1, 'rgba(255, 246, 246, 0)');
-  lg.fillStyle = gr;
-  lg.fillRect(-rx, -rx, rx * 2, rx * 2);
+  const gw = Math.max(8, Math.min(KILAP_LEBAR, Math.round(bw))), s = gw / bw, gh = Math.max(4, Math.round(bh * s));
+  const [K, kg] = kanvasBaca('bibir-kilap', gw, gh);
+
+  // topeng bibir di ukuran kerja
+  kg.fillStyle = '#fff';
+  kg.beginPath();
+  jalur(kg, poligon(t, BIBIR_LUAR, 1.0), x0, y0, s);
+  jalur(kg, poligon(t, BIBIR_DALAM, 1.08), x0, y0, s);
+  kg.fill('evenodd');
+  const gambar = kg.getImageData(0, 0, gw, gh);
+  const d = gambar.data;
+
+  // tekstur: baca ulang kalau sudah KILAP_SEGAR bingkai atau kotak bibir berubah banyak, selain itu pakai yang lama
+  let tk = null;
+  if (opsi.peta && opsi.sumber) {
+    tk = teksturLalu.get(t);
+    if (opsi.beku || !tk || ++tk.umur >= KILAP_SEGAR || tk.gw !== gw || Math.abs(tk.gh - gh) > gh * 0.15) {
+      tk = { v: teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi), gw, gh, umur: 0 };
+      if (!opsi.beku) teksturLalu.set(t, tk);
+    }
+  }
+
+  // letak sorot (piksel kanvas): sepanjang mulut (61 -> 291) dan tegak lurusnya
+  const ux = t[582] - t[122], uy = t[583] - t[123], lm = Math.hypot(ux, uy) || 1;
+  const ex = ux / lm, ey = uy / lm;
+  const antara = (a, b, f) => [t[a * 2] + (t[b * 2] - t[a * 2]) * f, t[a * 2 + 1] + (t[b * 2 + 1] - t[a * 2 + 1]) * f];
+  const jarak = (a, b) => Math.hypot(t[b * 2] - t[a * 2], t[b * 2 + 1] - t[a * 2 + 1]);
+  const tebalAtas = (jarak(37, 82) + jarak(267, 312)) / 2;
+  const sorot = [
+    { c: antara(14, 17, 0.38), a: lm * 0.27, b: Math.max(1, jarak(14, 17) * 0.3), w: 1 },     // bibir bawah
+    { c: antara(37, 82, 0.45), a: lm * 0.085, b: Math.max(1, tebalAtas * 0.28), w: 0.5 },    // puncak kiri
+    { c: antara(267, 312, 0.45), a: lm * 0.085, b: Math.max(1, tebalAtas * 0.28), w: 0.5 },  // puncak kanan
+  ];
+  // putih lembut dengan sedikit warna lipstik
+  const cr = Math.round(255 * 0.86 + warna.rona[0] * 0.14), cg = Math.round(255 * 0.86 + warna.rona[1] * 0.14);
+  const cb = Math.round(255 * 0.86 + warna.rona[2] * 0.14);
+  for (let j = 0; j < gh; j++) {
+    const Y = y0 + (j + 0.5) / s;
+    const baris = tk ? Math.min(tk.gh - 1, Math.floor((j * tk.gh) / gh)) * tk.gw : 0;
+    for (let i = 0; i < gw; i++) {
+      const o = j * gw + i, m = d[o * 4 + 3] / 255;
+      let a = 0;
+      if (m > 0) {
+        const X = x0 + (i + 0.5) / s;
+        let w = 0;
+        for (const q of sorot) {
+          const dx = X - q.c[0], dy = Y - q.c[1];
+          const du = (dx * ex + dy * ey) / q.a, dv = (dy * ex - dx * ey) / q.b;
+          const e = du * du + dv * dv;
+          if (e < 9) w = Math.max(w, q.w * Math.exp(-e));
+        }
+        a = m * w * (tk ? tk.v[baris + Math.min(tk.gw - 1, Math.floor((i * tk.gw) / gw))] : 0.45);
+      }
+      d[o * 4] = cr; d[o * 4 + 1] = cg; d[o * 4 + 2] = cb;
+      d[o * 4 + 3] = Math.round(jepit(a * kuat) * 255);
+    }
+  }
+  kg.putImageData(gambar, 0, 0);
   ctx.globalCompositeOperation = 'screen';
-  ctx.globalAlpha = jepit(kuat);
-  ctx.drawImage(L, 0, 0, bw, bh, x0, y0, bw, bh);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(K, 0, 0, gw, gh, x0, y0, bw, bh);
+}
+
+/**
+ * Tekstur kilap (bobot 0..1 per piksel kerja) dari bingkai video, bukan dari kanvas, supaya kanvas tidak perlu dibaca
+ * balik dari GPU: bibir di video dicermin dan dipotong seperti kanvas, diperkecil ke kanvas kerja kg. Garis-garis bibir
+ * yang lebih terang dari sekitarnya (terang dikurangi buramnya, lalu sedikit dihaluskan supaya jadi guratan basah, bukan
+ * bintik derau) dan bagian yang lebih terang dari rata-rata bibir (d: topeng bibir) menangkap cahaya.
+ */
+function teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi) {
+  const p = opsi.peta, n = gw * gh;
+  const vx = (p.cermin ? p.lebar - (x0 + bw) : x0) / p.k + p.sx, vy = y0 / p.k + p.sy;
+  kg.clearRect(0, 0, gw, gh);
+  kg.setTransform(p.cermin ? -1 : 1, 0, 0, 1, p.cermin ? gw : 0, 0);
+  kg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, gw, gh);
+  kg.setTransform(1, 0, 0, 1, 0, 0);
+  const v = kg.getImageData(0, 0, gw, gh).data;
+  const terang = new Float32Array(n);
+  for (let i = 0; i < n; i++) terang[i] = (0.299 * v[i * 4] + 0.587 * v[i * 4 + 1] + 0.114 * v[i * 4 + 2]) / 255;
+  const buram = buramKotak(terang, gw, gh, Math.max(1, Math.round(gw / 30)));
+  let jumlah = 0, bobot = 0;
+  for (let i = 0; i < n; i++) { const m = d[i * 4 + 3] / 255; jumlah += buram[i] * m; bobot += m; }
+  const rata2 = bobot > 0 ? jumlah / bobot : 0.5;
+  const beda = new Float32Array(n);
+  for (let i = 0; i < n; i++) beda[i] = terang[i] - buram[i];
+  const garis = buramKotak(beda, gw, gh, 1);
+  for (let i = 0; i < n; i++) {
+    garis[i] = (0.35 + 0.65 * jepit(garis[i] * 16)) * (0.4 + 0.6 * jepit(0.5 + (buram[i] - rata2) * 4));
+  }
+  return garis;
+}
+
+/** Buram kotak terpisah (mendatar lalu tegak) dengan jari-jari r piksel. */
+function buramKotak(v, w, h, r) {
+  const a = new Float32Array(w * h), b = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      let s = 0, n = 0;
+      for (let k = Math.max(0, i - r); k <= Math.min(w - 1, i + r); k++) { s += v[j * w + k]; n++; }
+      a[j * w + i] = s / n;
+    }
+  }
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      let s = 0, n = 0;
+      for (let k = Math.max(0, j - r); k <= Math.min(h - 1, j + r); k++) { s += a[k * w + i]; n++; }
+      b[j * w + i] = s / n;
+    }
+  }
+  return b;
 }
 
 // ---------- kilau ----------

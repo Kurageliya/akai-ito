@@ -35,6 +35,29 @@ export function kanvasKerja(nama, w, h) {
   return [c, g];
 }
 
+const baca = {};
+
+/**
+ * Kanvas kerja kecil yang pikselnya dibaca tiap bingkai (getImageData): tepat w x h, dikosongkan, di memori biasa
+ * (willReadFrequently), jadi membacanya tidak menunggu GPU dan tidak memperlambat kanvas lain.
+ */
+export function kanvasBaca(nama, w, h) {
+  let c = baca[nama];
+  if (!c) {
+    c = baca[nama] = document.createElement('canvas');
+    c.g = c.getContext('2d', { willReadFrequently: true });
+  }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.g;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, w, h);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  return [c, g];
+}
+
 /** Kanvas baru seukuran w x h (untuk gambar yang dibuat sekali). */
 export function kanvasBaru(w, h) {
   const c = document.createElement('canvas');
