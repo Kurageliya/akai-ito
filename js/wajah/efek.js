@@ -141,7 +141,7 @@ function putih(rias, tingkat) {
   };
 }
 
-// bulu mata hanya di Lentik, Merona, Lipstik, dan Softlens
+// bulu mata hanya di Lentik, Merona, dan Lipstik (Softlens tanpa bulu mata: lensa saja lebih bersih)
 const BULU_ALAMI = { jenis: 'natural', kuat: 0.5 };
 
 /**
@@ -181,7 +181,7 @@ export const RESEP = {
     },
   },
   softlens: {
-    rias: putih(RIAS_HALUS, 0.45), bulu: BULU_ALAMI,
+    rias: putih(RIAS_HALUS, 0.45),
     bibir: { warna: BIBIR_ALAMI, kuat: 0.4 },
     lensa: { jenis: 'cokelat', kuat: 1 },
     varian: { cokelat: {}, abu: { lensa: { jenis: 'abu', kuat: 1 } }, hitam: { lensa: { jenis: 'hitam', kuat: 1 } } },
