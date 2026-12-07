@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<title>Uji efek wajah · Akai Ito</title>
+<link rel="preload" href="aset/huruf/jua.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="aset/huruf/gothic-a1-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/dasar.css">
+<link rel="stylesheet" href="css/layar.css">
+<link rel="stylesheet" href="css/uji-wajah.css">
+<script type="module" src="js/wajah/uji.js"></script>
+</head>
+<body>
+
+<!-- Halaman uji: efek wajah langsung di kamera, untuk dicoba di HP sungguhan. Belum ditautkan dari aplikasi. -->
+<main class="uji" id="uji">
+  <header class="atas">
+    <span></span>
+    <h1 class="judul-atas">Uji efek wajah</h1>
+    <span></span>
+  </header>
+
+  <div class="jendela" id="jendela">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="kanvas" role="img" aria-label="Kamera depan dengan efek"></canvas>
+    <p class="chip status" id="status" aria-live="polite" hidden></p>
+    <div class="pesan panel" id="pesan" role="alert" hidden>
+      <h2 id="pesan-judul"></h2>
+      <p id="pesan-teks"></p>
+      <button type="button" class="tombol putih sedang" id="pesan-tombol">Coba lagi</button>
+    </div>
+    <div class="kilat" id="kilat"></div>
+  </div>
+
+  <p class="statistik" id="statistik"><span id="stat-atas">&nbsp;</span><span id="stat-bawah">&nbsp;</span></p>
+
+  <div class="efek-baris" id="efek" role="radiogroup" aria-label="Efek"></div>
+
+  <div class="kekuatan">
+    <label for="kekuatan">Kekuatan</label>
+    <input type="range" id="kekuatan" min="0" max="100" step="1" value="60">
+    <output id="kekuatan-nilai" for="kekuatan">60</output>
+  </div>
+
+  <div class="kontrol"><button type="button" class="rana" id="rana" aria-label="Jepret" disabled><span></span></button></div>
+</main>
+
+<section class="uji hasil" id="hasil" hidden>
+  <header class="atas">
+    <span></span>
+    <h1 class="judul-atas">Fotonya</h1>
+    <span></span>
+  </header>
+  <div class="hasil-foto"><img id="hasil-gambar" alt=""></div>
+  <p class="statistik" id="hasil-info"></p>
+  <div class="kaki">
+    <button type="button" class="tombol" id="hasil-simpan">Simpan foto</button>
+    <button type="button" class="tautan" id="hasil-lagi">Foto lagi</button>
+  </div>
+</section>
+
+</body>
+</html>

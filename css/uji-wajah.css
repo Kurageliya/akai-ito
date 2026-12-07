@@ -1,0 +1,43 @@
+/* Halaman uji efek wajah (uji-wajah.html). Memakai token dan komponen dasar.css, rana dan kilat dari layar.css. */
+
+.uji { height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; }
+
+/* ---------- jendela bidik: video di bawah, kanvas (video + efek) di atasnya ---------- */
+.jendela { position: relative; flex: 1; min-height: 0; border: var(--tebal) solid var(--garis); border-radius: 3px; overflow: hidden; background: var(--kiri); }
+.jendela video, .jendela canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jendela video { object-fit: cover; transform: scaleX(-1); }
+.jendela .status { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 2; width: fit-content; margin: 0 auto; white-space: normal; text-align: center; }
+.pesan { position: absolute; left: 14px; right: 14px; top: 50%; z-index: 3; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 14px; text-align: center; }
+.pesan h2 { font: 400 var(--t3)/1.25 var(--jua); color: var(--garis); }
+.pesan p { margin-bottom: 6px; font: 500 var(--t4)/1.45 var(--badan); color: var(--teks); overflow-wrap: anywhere; }
+.pesan .tombol[hidden] { display: none; }
+
+/* ---------- angka uji ---------- */
+.statistik { margin: 6px 0 2px; text-align: center; font: 500 12px/1.4 var(--badan); color: var(--redup); font-variant-numeric: tabular-nums; }
+#statistik span { display: block; height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- pilihan efek: satu baris, digeser ---------- */
+.efek-baris { display: flex; gap: 8px; margin: 0 -16px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; }
+.efek-baris::-webkit-scrollbar { display: none; }
+.efek-baris button { flex: none; min-height: 44px; padding: 0 16px; border: 2px solid var(--garis); border-radius: 999px; background: var(--kertas); font: 800 13px/1.2 var(--badan); color: var(--garis); white-space: nowrap; transition: background-color .15s ease-out; }
+.efek-baris button[aria-checked="true"] { background: var(--pilih); box-shadow: inset 0 0 0 1px var(--garis); }
+.efek-baris button:active { transform: translateY(1px); }
+
+/* ---------- kekuatan ---------- */
+.kekuatan { --isi: 60%; display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 4px; }
+.kekuatan label { flex: none; }
+.kekuatan output { flex: none; width: 2.2em; text-align: right; font: 400 var(--t3)/1 var(--jua); color: var(--garis); font-variant-numeric: tabular-nums; }
+.kekuatan input { flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.kekuatan input:disabled { opacity: .45; cursor: default; }
+.kekuatan input::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--garis) var(--isi), var(--tipis) var(--isi)); }
+.kekuatan input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: var(--tebal) solid var(--garis); border-radius: 50%; background: var(--kertas); }
+.kekuatan input::-moz-range-track { height: 6px; border-radius: 999px; background: var(--tipis); }
+.kekuatan input::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--garis); }
+.kekuatan input::-moz-range-thumb { width: 21px; height: 21px; border: var(--tebal) solid var(--garis); border-radius: 50%; background: var(--kertas); }
+
+.uji .kontrol { padding-top: 6px; }
+
+/* ---------- hasil foto ---------- */
+.hasil-foto { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-top: 4px; }
+.hasil-foto img { max-width: 100%; max-height: 100%; border: var(--tebal) solid var(--garis); border-radius: 3px; object-fit: contain; }
+.hasil .statistik { min-height: 0; margin: 8px 0 0; }
