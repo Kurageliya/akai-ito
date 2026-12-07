@@ -9,7 +9,9 @@
 //     berbeda (mata, alis, bibir, rambut) tidak ikut dirata-rata, jadi tetap tajam tanpa perlu dilubangi. Kuatnya
 //     ditimbang peluang warna kulit (YCbCr, ambang lebar dan lembut) kali wilayah lonjong besar di sekitar wajah yang
 //     memudar sangat pelan, jadi tidak ada tepi topeng dan dinding, kasur, atau baju tidak ikut halus.
-//     Lalu warna dan cahaya untuk seluruh layar.
+//     Kulit putih memakai bobot yang sama (bibir dikecualikan lewat lonjong lembut di mulut, supaya tidak pucat).
+//     Lalu warna dan cahaya untuk seluruh layar, dan masker kilau (efek Totol): titik halus berkelip yang menempel
+//     di wajah, ditimbang peluang kulit dan lonjong wajah yang memudar, tidak di mata, alis, dan bibir.
 
 import { ukurWajah, rata } from './titik.js';
 
@@ -69,6 +71,11 @@ uniform vec2 uUkuran;
 uniform float uJumlah;
 uniform vec4 uWajah[2];   // pusat x, y (piksel, dari atas), 1/sumbu lebar, 1/sumbu tinggi
 uniform vec3 uArah[2];    // cos, sin miring kepala, jari-jari halus (piksel)
+uniform vec4 uBibir[2];   // lonjong bibir: pusat x, y, 1/sumbu lebar, 1/sumbu tinggi (searah miring kepala)
+uniform vec4 uTopeng[2];  // lonjong masker kilau: pusat x, y, 1/sumbu lebar, 1/sumbu tinggi
+uniform float uPutih;     // kulit putih 0..1
+uniform float uMasker;    // masker kilau 0..1
+uniform float uWaktu;     // detik, untuk kelip
 uniform float uHalus;
 uniform float uRentang;   // 1 / (2 sigma^2) untuk beda warna
 uniform float uAngkat;
@@ -92,6 +99,45 @@ float peluangKulit(vec3 c) {
   return (1.0 - smoothstep(0.9, 2.0, length(d))) * smoothstep(0.05, 0.16, y);
 }
 
+// kulit putih: terang naik dengan bahu lembut (bayangan ikut terangkat, sorotan hampir tetap, tekstur tersisa),
+// rona ditarik ke merah muda netral (kuning dan belang merah berkurang, warna kulit lebih rata)
+vec3 putihkan(vec3 c, float a) {
+  float y = dot(c, vec3(0.299, 0.587, 0.114));
+  vec2 ch = vec2((c.b - y) * 0.564, (c.r - y) * 0.713);
+  ch = mix(ch, vec2(-0.035, 0.09), 0.42 * a);
+  y += a * 0.62 * y * pow(1.0 - y, 1.4);
+  return clamp(vec3(y + 1.402 * ch.y, y - 0.344136 * ch.x - 0.714136 * ch.y, y + 1.772 * ch.x), 0.0, 1.0);
+}
+
+// acak per sel tanpa sin (tetap layak di presisi menengah)
+float acak(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// masker kilau: dua kisi yang menempel di wajah (koordinat wajah), ukuran sel berbeda dan bergeser satu sama lain
+// supaya tidak tampak berbaris; sebagian sel berisi satu titik putih/perak/hangat di tempat acak dalam selnya, yang
+// berkelip dengan fase sendiri. jarang: bagian sel yang kosong, besar: jari-jari titik terbesar (pecahan sel).
+vec3 titikKilau(vec3 x, vec2 f, float jarang, float besar, float a) {
+  vec2 id = floor(f);
+  float h = acak(id);
+  if (h < jarang) return x;
+  vec2 pos = fract(f) - besar - (1.0 - 2.0 * besar) * vec2(acak(id + 3.1), acak(id + 7.7));
+  float r = length(pos) / (besar * (0.55 + 0.45 * acak(id + 1.7)));
+  float titik = 1.0 - smoothstep(0.35, 1.0, r);
+  float kelip = 0.5 + 0.5 * sin(uWaktu * (2.0 + 4.0 * acak(id + 5.3)) + 6.2832 * h);
+  float k = clamp(titik * (0.55 + 0.9 * kelip * kelip) * a, 0.0, 1.0);
+  float w = acak(id + 9.1);
+  vec3 warna = w < 0.55 ? vec3(1.0) : (w < 0.8 ? vec3(0.88, 0.91, 1.0) : vec3(1.0, 0.95, 0.84));
+  return mix(x, warna, k);
+}
+
+vec3 taburKilau(vec3 x, vec2 lok, float sel, float a) {
+  x = titikKilau(x, lok / sel, 0.25, 0.24, a);
+  return titikKilau(x, lok / (sel * 1.7) + vec2(0.37, 0.61), 0.6, 0.31, a);
+}
+
 vec3 warnai(vec3 x, float angkat, float pk) {
   x = clamp(x * uKali, 0.0, 1.0);
   x += angkat * x * sqrt(x) * (1.0 - x);   // terang di tengah, hitam dan putih hampir tetap
@@ -111,12 +157,26 @@ void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uUkuran;
   float wil = 0.0;
   float jari = 0.0;
+  float bib = 0.0;
+  float top = 0.0;
+  vec2 lok = vec2(0.0);
+  float sel = 1.0;
   for (int i = 0; i < 2; i++) {
     if (float(i) >= uJumlah) break;
+    vec2 ca = uArah[i].xy;
     vec2 d = p - uWajah[i].xy;
-    vec2 q = vec2(d.x * uArah[i].x + d.y * uArah[i].y, d.y * uArah[i].x - d.x * uArah[i].y) * uWajah[i].zw;
+    vec2 q = vec2(d.x * ca.x + d.y * ca.y, d.y * ca.x - d.x * ca.y) * uWajah[i].zw;
     float w = 1.0 - smoothstep(0.55, 1.2, length(q));
     if (w > wil) { wil = w; jari = uArah[i].z; }
+    vec2 db = p - uBibir[i].xy;
+    vec2 qb = vec2(db.x * ca.x + db.y * ca.y, db.y * ca.x - db.x * ca.y) * uBibir[i].zw;
+    bib = max(bib, 1.0 - smoothstep(0.75, 1.25, length(qb)));
+    if (uMasker > 0.0) {
+      vec2 dt = p - uTopeng[i].xy;
+      vec2 rt = vec2(dt.x * ca.x + dt.y * ca.y, dt.y * ca.x - dt.x * ca.y);
+      float wt = 1.0 - smoothstep(0.72, 1.04, length(rt * uTopeng[i].zw));
+      if (wt > top) { top = wt; lok = rt; sel = max(3.0, 0.026 / uTopeng[i].z); }
+    }
   }
   float pk = peluangKulit(c);
   float wk = wil * pk;
@@ -137,15 +197,18 @@ void main() {
     // sebagian tekstur asli disisakan (tidak licin seperti plastik)
     c = mix(c, jumlah / bobot, min(0.85, wk * uHalus));
   }
+  // bibir hanya ikut sedikit: tetap berwarna, tidak gelap sendiri di kulit yang memutih
+  if (uPutih > 0.0) c = putihkan(c, uPutih * wk * (1.0 - 0.65 * bib));
   vec3 x = warnai(c, uAngkat + uAngkatKulit * wk, pk);
   vec3 g = warnai(texture2D(uCahaya, vUv).rgb, uAngkat, pk);
   x = 1.0 - (1.0 - x) * (1.0 - g * uCahayaA);
+  if (uMasker > 0.0 && top > 0.0) x = taburKilau(x, lok, sel, uMasker * top * sqrt(pk) * (1.0 - bib));
   gl_FragColor = vec4(x, 1.0);
 }`;
 
 /** Nilai netral: rias yang tidak mengubah apa pun. */
 export const RIAS_NETRAL = {
-  halus: 0, angkat: 0, angkatKulit: 0, hitam: 0, kontras: 1, sat: 1, satKulit: 1, ungu: 0, cahaya: 0,
+  halus: 0, angkat: 0, angkatKulit: 0, hitam: 0, kontras: 1, sat: 1, satKulit: 1, ungu: 0, cahaya: 0, putih: 0,
   kali: [1, 1, 1], bayang: [0, 0, 0], terang: [0, 0, 0],
 };
 
@@ -209,10 +272,11 @@ export class Rias {
   /**
    * Gambar satu bingkai ke this.canvas (ukuran peta.lebar x peta.tinggi).
    * sumber: video atau kanvas; peta: petaCover untuk ukuran keluaran ini; wajah: [{ t }] titik dalam piksel kanvas
-   * tampilan, skala: piksel rias per piksel kanvas tampilan; r: nilai rias (lihat RIAS_NETRAL).
+   * tampilan, skala: piksel rias per piksel kanvas tampilan; r: nilai rias (lihat RIAS_NETRAL, ditambah r.masker
+   * untuk masker kilau); waktu: detik, untuk kelip masker.
    * Hasil: false kalau tidak bisa (konteks hilang), lalu pemanggil menggambar video biasa.
    */
-  gambar(sumber, peta, wajah, skala, r) {
+  gambar(sumber, peta, wajah, skala, r, waktu = 0) {
     if (this.hilang || this.gl.isContextLost()) return false;
     const gl = this.gl, W = peta.lebar, H = peta.tinggi;
     this.aturUkuran(W, H);
@@ -256,23 +320,36 @@ export class Rias {
     this.u1('layar', 'uCermin', cermin);
     this.u2('layar', 'uUkuran', [W, H]);
     const dataWajah = new Float32Array(8), dataArah = new Float32Array(6);
+    const dataBibir = new Float32Array(8), dataTopeng = new Float32Array(8);
     let n = 0;
     for (const w of wajah) {
       if (n >= 2) break;
-      const g = ukurWajah(w.t);
+      const t = w.t, g = ukurWajah(t);
       const s = g.s * skala, tinggi = g.tinggi * skala;
       if (s < 12) continue;
       // wilayah: lonjong besar dari dahi sampai leher, telinga ikut; pusat sedikit di bawah tengah dahi-dagu
-      const [mx, my] = rata(w.t, [10, 152]);
+      const [mx, my] = rata(t, [10, 152]);
       const cx = mx * skala + g.ey[0] * tinggi * 0.1, cy = my * skala + g.ey[1] * tinggi * 0.1;
       dataWajah.set([cx, cy, 1 / (s * 0.66), 1 / (tinggi * 0.8)], n * 4);
       dataArah.set([g.ex[0], g.ex[1], Math.max(2.5, Math.min(22, s * 0.04))], n * 3);
+      // bibir: tengah bibir atas-bawah (0, 17), lebar sudut ke sudut (61-291), tinggi 0-17
+      const [bx, by] = rata(t, [0, 17]);
+      const lebarMulut = Math.hypot(t[582] - t[122], t[583] - t[123]) * skala;
+      const tinggiBibir = Math.hypot(t[34] - t[0], t[35] - t[1]) * skala;
+      dataBibir.set([bx * skala, by * skala, 1 / Math.max(2, lebarMulut * 0.56), 1 / Math.max(2, tinggiBibir * 0.6, s * 0.05)], n * 4);
+      // masker kilau: lonjong wajah dari dahi atas sampai dagu, pipi ke pipi
+      dataTopeng.set([mx * skala, my * skala, 1 / (s * 0.5), 1 / (tinggi * 0.56)], n * 4);
       n++;
     }
     const p = this.prog.layar;
     gl.uniform4fv(p.u('uWajah'), dataWajah);
     gl.uniform3fv(p.u('uArah'), dataArah);
+    gl.uniform4fv(p.u('uBibir'), dataBibir);
+    gl.uniform4fv(p.u('uTopeng'), dataTopeng);
     this.u1('layar', 'uJumlah', n);
+    this.u1('layar', 'uPutih', r.putih || 0);
+    this.u1('layar', 'uMasker', r.masker || 0);
+    this.u1('layar', 'uWaktu', waktu % 1000);
     this.u1('layar', 'uHalus', r.halus);
     this.u1('layar', 'uRentang', 1 / (2 * 0.075 * 0.075));
     this.u1('layar', 'uAngkat', r.angkat);

@@ -1,8 +1,10 @@
 // Efek "Anak anjing": telinga di kepala, hidung di ujung hidung, lidah keluar kalau mulut terbuka.
 // Gambar dari aset/ar/anjing/*.webp; kalau gagal dimuat, digambar ulang dengan vektor sederhana di kotak yang sama.
 // Semua letak dan ukuran ada di satu tabel di bawah: ganti gambar = ganti berkas, lalu sesuaikan `titik`.
+// Cara memasang potongan (letak, pasang) juga dipakai efek Totol (totol.js).
 
 import { rata, geser } from './titik.js';
+import { muatPotongan } from './bantu.js';
 
 /**
  * Satu baris per potongan.
@@ -25,14 +27,7 @@ let janji = null;
 
 /** Muat semua gambar sekali. Selesai juga kalau ada yang gagal (yang gagal memakai vektor). */
 export function siapkanAnjing() {
-  if (janji) return janji;
-  janji = Promise.all(Object.entries(POTONGAN_ANJING).map(([nama, p]) => new Promise(selesai => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => { gambar[nama] = img; selesai(); };
-    img.onerror = () => { console.warn(`Gambar ${p.berkas} tidak ada, pakai gambar vektor.`); selesai(); };
-    img.src = new URL(`../../aset/ar/anjing/${p.berkas}`, import.meta.url).href;
-  })));
+  if (!janji) janji = muatPotongan('anjing', POTONGAN_ANJING, gambar);
   return janji;
 }
 
@@ -45,7 +40,7 @@ export function jumlahGambarAnjing() {
  * Pasang satu potongan di wajah. naik > 0: gambar digeser naik sejauh itu (piksel) dan dipotong di garis
  * jangkarnya, jadi hanya bagian di bawah jangkar yang terlihat (lidah yang keluar dari mulut).
  */
-function letak(g, t, p) {
+export function letak(g, t, p) {
   if (p.jangkar !== 'kepala') return geser(g, rata(t, p.jangkar), p.dx * (p.sisi || 1), p.dy);
   // tengah kepala: titik tengah 234-454, dinaikkan sepanjang sumbu wajah sampai setinggi titik 10
   const [ax, ay] = rata(t, [234, 454]);
@@ -59,7 +54,11 @@ function letak(g, t, p) {
 }
 
 function pasang(ctx, g, t, nama, gambarVektor, naik = null) {
-  const p = POTONGAN_ANJING[nama];
+  pasangPotongan(ctx, g, t, POTONGAN_ANJING[nama], gambar[nama], gambarVektor, naik);
+}
+
+/** Pasang potongan p (baris tabel seperti POTONGAN_ANJING) dengan gambar img, atau gambarVektor kalau img kosong. */
+export function pasangPotongan(ctx, g, t, p, img, gambarVektor, naik = null) {
   const [x, y] = letak(g, t, p);
   const w = p.lebar * g.s, h = w * p.h / p.w;
   ctx.save();
@@ -71,7 +70,6 @@ function pasang(ctx, g, t, nama, gambarVektor, naik = null) {
     ctx.clip();
   }
   ctx.translate(-p.titik[0] * w, -p.titik[1] * h - (naik || 0));
-  const img = gambar[nama];
   if (img) ctx.drawImage(img, 0, 0, w, h);
   else gambarVektor(ctx, w, h);
   ctx.restore();

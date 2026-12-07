@@ -1,15 +1,14 @@
 // Halaman uji efek wajah: kamera depan, pelacak wajah, efek langsung, dan jepret resolusi penuh.
 // Untuk mengecek di HP sungguhan apakah pelacakan lancar dan efek mana yang disukai. Belum ditautkan dari aplikasi.
 // ?titik=1,10,152 menggambar titik jaring wajah (dan nomor titik yang disebut) untuk menyetel letak.
-// ?efek=kilau memilih efek awal.
+// ?efek=kilau memilih efek awal, ?varian=tebal pilihan awalnya.
 // Efek: rias seluruh layar lewat WebGL (rias.js), lalu hiasan 2D di atasnya (efek.js). Tanpa WebGL hanya hiasan 2D.
 
 import { bisaKamera, bukaKamera, tutupKamera } from '../kamera.js';
 import { simpanGambar } from '../simpan.js';
 import { muatPelacak, Penghalus, petaCover, gambarBingkai, keKanvas, nilaiBentuk } from './lacak.js';
-import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut } from './efek.js';
+import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut, siapkanGambar, statusGambar } from './efek.js';
 import { buatRias } from './rias.js';
-import { siapkanAnjing, jumlahGambarAnjing } from './anjing.js';
 
 const $ = id => document.getElementById(id);
 const akar = $('uji'), video = $('video'), kanvas = $('kanvas'), ctx = kanvas.getContext('2d');
@@ -21,6 +20,7 @@ const DELEGASI = param.get('delegasi')?.toUpperCase() === 'CPU' ? ['CPU'] : ['GP
 
 const k = {
   efek: EFEK.some(e => e.id === param.get('efek')) ? param.get('efek') : 'halus',
+  varian: {},    // pilihan terakhir per efek (yang belum dipilih = pilihan pertama)
   kekuatan: 0.6,
   pelacak: null,
   memuat: false,
@@ -64,7 +64,40 @@ function pilihEfek(id) {
   for (const b of baris.children) b.setAttribute('aria-checked', String(b.dataset.efek === id));
   $('kekuatan').disabled = id === 'asli';
   akar.dataset.efek = id;
+  isiVarian();
 }
+
+// pilihan kecil efek yang aktif (warna, bentuk), seperti bulatan di atas baris efek Instagram
+const barisVarian = $('varian');
+const varianDari = id => {
+  const daftar = EFEK.find(e => e.id === id).varian;
+  return daftar ? (daftar.some(v => v.id === k.varian[id]) ? k.varian[id] : daftar[0].id) : '';
+};
+
+function isiVarian() {
+  const daftar = EFEK.find(e => e.id === k.efek).varian || [];
+  barisVarian.replaceChildren(...daftar.map(v => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.varian = v.id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(v.id === varianDari(k.efek)));
+    b.style.setProperty('--warna', v.warna);
+    b.append(Object.assign(document.createElement('span'), { className: 'contoh' }), v.label);
+    b.addEventListener('click', () => pilihVarian(v.id));
+    return b;
+  }));
+  barisVarian.hidden = !daftar.length;
+  akar.dataset.varian = varianDari(k.efek);
+}
+
+function pilihVarian(id) {
+  k.varian[k.efek] = id;
+  for (const b of barisVarian.children) b.setAttribute('aria-checked', String(b.dataset.varian === id));
+  akar.dataset.varian = id;
+}
+
+if (param.has('varian')) k.varian[k.efek] = param.get('varian');
 pilihEfek(k.efek);
 baris.querySelector('[aria-checked="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 
@@ -112,7 +145,8 @@ function perbaruiStatistik() {
   if (!rias) bawah.push('tanpa WebGL');
   else if (k.msRias) bawah.push(`rias ${angka(k.msRias, 1)} ms`);
   if (k.efek === 'anjing' && k.wajah.length) bawah.push(`mulut ${angka(k.mulut, 2)}`);
-  if (k.efek === 'anjing') bawah.push(`stiker ${jumlahGambarAnjing()}/4`);
+  const gambar = statusGambar(k.efek);
+  if (gambar) bawah.push(gambar);
   $('stat-atas').textContent = atas.join(' · ') || ' ';
   $('stat-bawah').textContent = bawah.join(' · ') || ' ';
   akar.dataset.fps = Math.round(k.fps);
@@ -173,7 +207,7 @@ async function muat() {
   const jam = setInterval(() => status(`Menyiapkan pelacak wajah... ${Math.floor((performance.now() - k.muatSejak) / 1000)} dtk`), 250);
   status('Menyiapkan pelacak wajah... 0 dtk');
   try {
-    const [p] = await Promise.all([muatPelacak({ jumlahWajah: 2, delegasi: DELEGASI }), siapkanAnjing()]);
+    const [p] = await Promise.all([muatPelacak({ jumlahWajah: 2, delegasi: DELEGASI }), siapkanGambar()]);
     k.pelacak = p;
     akar.dataset.pelacak = 'siap';
     akar.dataset.delegasi = p.delegasi;
@@ -270,7 +304,7 @@ function langkah() {
   if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
   // biaya rias diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
   const ukur = k.bingkai % 30 === 0, t0 = performance.now();
-  const lewatGl = lukisBingkai(ctx, video, peta, wajah);
+  const lewatGl = lukisBingkai(ctx, video, peta, wajah, ms / 1000);
   if (ukur) {
     if (lewatGl) rias.tunggu();
     k.msRias = lewatGl ? performance.now() - t0 : 0;
@@ -278,7 +312,9 @@ function langkah() {
     if (lewatGl) akar.dataset.rias = 'webgl';
   }
   k.mulut = wajah[0] ? bukaMulut(wajah[0]) : 0;
-  gambarEfek(ctx, wajah, k.efek, k.kekuatan, ms / 1000);
+  const t1 = performance.now();
+  gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000);
+  if (ukur) akar.dataset.msHias = (performance.now() - t1).toFixed(1);
   if (TITIK) gambarTitik(ctx, wajah, TITIK);
 
   k.hitung++;
@@ -306,13 +342,13 @@ function langkah() {
  * kanvas, jadi biayanya mengikuti kamera, bukan layar; foto memakai jalur yang sama di ukuran penuh.
  * Hasil: true kalau lewat WebGL.
  */
-function lukisBingkai(c, sumber, peta, wajah) {
-  const r = riasUntuk(k.efek, k.kekuatan);
+function lukisBingkai(c, sumber, peta, wajah, waktu) {
+  const r = riasUntuk(k.efek, varianDari(k.efek), k.kekuatan);
   if (rias && r) {
     const gw = Math.max(1, Math.min(peta.lebar, Math.round(peta.sw)));
     const gh = Math.max(1, Math.round((gw * peta.tinggi) / peta.lebar));
     const pg = petaCover(peta.vw, peta.vh, gw, gh, peta.cermin);
-    if (rias.gambar(sumber, pg, wajah, gw / peta.lebar, r)) {
+    if (rias.gambar(sumber, pg, wajah, gw / peta.lebar, r, waktu)) {
       c.drawImage(rias.canvas, 0, 0, gw, gh, 0, 0, peta.lebar, peta.tinggi);
       return true;
     }
@@ -363,17 +399,19 @@ async function buatFoto(p) {
   const fctx = foto.getContext('2d');
   const peta = petaCover(vw, vh, lebar, tinggi, true);
   const wajah = h.faceLandmarks.map((lm, i) => ({ id: `foto-${i}`, jawOpen: nilaiBentuk(h, i, 'jawOpen'), t: keKanvas(lm, peta) }));
-  lukisBingkai(fctx, mentah, peta, wajah);
-  await siapkanAnjing();
-  gambarEfek(fctx, wajah, k.efek, k.kekuatan, waktu, { beku: true });
+  lukisBingkai(fctx, mentah, peta, wajah, waktu);
+  await siapkanGambar();
+  const varian = varianDari(k.efek);
+  gambarEfek(fctx, wajah, k.efek, varian, k.kekuatan, waktu, { beku: true });
 
   const blob = await new Promise(r => foto.toBlob(r, 'image/jpeg', 0.92));
   berhenti();
   if (k.foto) URL.revokeObjectURL(k.foto.url);
-  k.foto = { blob, url: URL.createObjectURL(blob), efek: k.efek };
+  k.foto = { blob, url: URL.createObjectURL(blob), efek: k.efek, varian };
   const img = $('hasil-gambar');
   img.src = k.foto.url;
-  const label = EFEK.find(e => e.id === k.efek).label;
+  const e = EFEK.find(x => x.id === k.efek);
+  const label = e.label + (varian ? ` ${e.varian.find(v => v.id === varian).label}` : '');
   img.alt = `Foto dengan efek ${label}`;
   $('hasil-info').textContent = `${lebar}×${tinggi} · ${wajah.length} wajah · ${label}${k.efek === 'asli' ? '' : ` · kekuatan ${Math.round(k.kekuatan * 100)}`}`;
   $('hasil-simpan').textContent = 'Simpan foto';
@@ -384,7 +422,8 @@ async function buatFoto(p) {
 $('hasil-simpan').addEventListener('click', async () => {
   if (!k.foto) return;
   const d = new Date(), dua = n => String(n).padStart(2, '0');
-  const nama = `akai-ito-wajah-${k.foto.efek}-${dua(d.getHours())}${dua(d.getMinutes())}${dua(d.getSeconds())}.jpg`;
+  const efek = k.foto.efek + (k.foto.varian ? `-${k.foto.varian}` : '');
+  const nama = `akai-ito-wajah-${efek}-${dua(d.getHours())}${dua(d.getMinutes())}${dua(d.getSeconds())}.jpg`;
   const hasil = await simpanGambar(k.foto.blob, nama);
   if (hasil !== 'batal') $('hasil-simpan').textContent = 'Tersimpan';
 });
