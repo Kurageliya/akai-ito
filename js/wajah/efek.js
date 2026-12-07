@@ -1,267 +1,35 @@
-// Efek wajah langsung di kanvas: video sudah digambar, lalu efek di atasnya, per wajah.
-// Tanpa ctx.filter (tidak bisa diandalkan di Safari iPhone). Kabur = diperkecil lalu diperbesar lagi,
-// tepi lembut = topeng kecil yang diperbesar, ditambah gradasi radial dan mode campur (soft-light, screen, multiply).
+// Efek wajah: resep tiap efek. Bagian `rias` diolah WebGL untuk seluruh layar (rias.js: kulit halus, warna, cahaya),
+// lalu hiasan kecil digambar di kanvas 2D di atasnya, per wajah: perona, warna bibir, garis mata dan bulu mata,
+// kilau, anak anjing. Hiasan tanpa ctx.filter (tidak bisa diandalkan di Safari iPhone): tepi lembut = gambar kecil
+// yang diperbesar, gradasi radial, dan mode campur (color, soft-light).
 
-import { OVAL, MATA_33, MATA_263, ALIS_33, ALIS_263, BIBIR_LUAR, BIBIR_DALAM, PIPI, xy, rata, ukurWajah, poligon, jalur } from './titik.js';
-import { SEGITIGA_PIPI, SEGITIGA_HIDUNG, SEGITIGA_BINTIK } from './jangkar.js';
+import { KELOPAK, BIBIR_LUAR, BIBIR_DALAM, PIPI, xy, rata, ukurWajah, poligon, jalur } from './titik.js';
+import { SEGITIGA_PIPI, SEGITIGA_HIDUNG } from './jangkar.js';
 import { gambarAnjing } from './anjing.js';
+import { RIAS_NETRAL } from './rias.js';
 
 export const EFEK = [
   { id: 'asli', label: 'Asli' },
-  { id: 'cerah', label: 'Wajah cerah' },
-  { id: 'merona', label: 'Pipi merona' },
+  { id: 'halus', label: 'Halus' },
+  { id: 'lentik', label: 'Lentik' },
+  { id: 'merona', label: 'Merona' },
+  { id: 'sejuk', label: 'Sejuk' },
   { id: 'kilau', label: 'Kilau' },
-  { id: 'bintik', label: 'Bintik manis' },
-  { id: 'persik', label: 'Persik' },
   { id: 'anjing', label: 'Anak anjing' },
 ];
 
-/**
- * Gambar efek untuk semua wajah.
- * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen }], kekuatan: 0..1, waktu: detik (kelip),
- * opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi).
- */
-export function gambarEfek(ctx, wajah, efek, kekuatan, waktu, opsi = {}) {
-  if (efek === 'asli' || !wajah.length) return;
-  const k = Math.max(0, Math.min(1, kekuatan));
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  for (const w of wajah) {
-    const t = w.t, g = ukurWajah(t);
-    if (g.s < 24) continue; // terlalu kecil untuk dihias
-    switch (efek) {
-      case 'cerah':
-        kulit(ctx, t, g, 0.9 * k, k);
-        break;
-      case 'merona':
-        kulit(ctx, t, g, 0.45 * k, 0.55 * k);
-        perona(ctx, t, g, MERONA, k);
-        break;
-      case 'kilau':
-        kulit(ctx, t, g, 0.4 * k, 0.5 * k);
-        perona(ctx, t, g, MERAH_MUDA, 0.6 * k);
-        taburan(ctx, t, g, KILAU, 0.45 + 0.55 * k, waktu);
-        break;
-      case 'bintik':
-        kulit(ctx, t, g, 0.35 * k, 0.45 * k);
-        perona(ctx, t, g, PERSIK, 0.65 * k);
-        taburan(ctx, t, g, BINTIK, k, waktu);
-        break;
-      case 'persik':
-        kulit(ctx, t, g, 0.5 * k, 0.55 * k);
-        perona(ctx, t, g, PERSIK, k);
-        bibir(ctx, t, g, k);
-        break;
-      case 'anjing':
-        taburan(ctx, t, g, KILAU_ANJING, 0.4 + 0.6 * k, waktu);
-        gambarAnjing(ctx, g, t, lidahDari(w, waktu, opsi.beku));
-        break;
-    }
-  }
-  ctx.restore();
-}
+const jepit = v => Math.max(0, Math.min(1, v));
 
-// ---------- kanvas kerja (dipakai ulang, hanya membesar) ----------
+// ---------- warna hiasan ----------
 
-const kerja = {};
-function kanvas(nama, w, h) {
-  let c = kerja[nama];
-  if (!c) c = kerja[nama] = document.createElement('canvas');
-  if (c.width < w || c.height < h) {
-    c.width = Math.max(c.width, Math.ceil(w / 32) * 32);
-    c.height = Math.max(c.height, Math.ceil(h / 32) * 32);
-  }
-  const g = c.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, c.width, c.height);
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = 'high';
-  return [c, g];
-}
+/** rona: warna untuk mode 'color' (memberi rona tanpa menggelapkan), lunak: untuk soft-light (segar). */
+const PERONA_TIPIS = { rona: [232, 132, 142], lunak: [255, 146, 154], ukuran: 1 };
+const PERONA_MERONA = { rona: [232, 118, 136], lunak: [255, 126, 142], ukuran: 1.05 };
+const BIBIR_ALAMI = { rona: [222, 116, 128], lunak: [240, 128, 140] };
+const BIBIR_MERONA = { rona: [222, 94, 116], lunak: [244, 112, 134] };
+const BIBIR_MERAH = { rona: [204, 62, 84], lunak: [230, 82, 100] };
 
-/** Kotak pembatas beberapa titik, diperlebar `pinggir` piksel, dijepit ke kanvas. */
-function kotak(t, daftar, pinggir, W, H) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const i of daftar) {
-    const x = t[i * 2], y = t[i * 2 + 1];
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  x0 = Math.max(0, Math.floor(x0 - pinggir)); y0 = Math.max(0, Math.floor(y0 - pinggir));
-  x1 = Math.min(W, Math.ceil(x1 + pinggir)); y1 = Math.min(H, Math.ceil(y1 + pinggir));
-  return [x0, y0, x1 - x0, y1 - y0];
-}
-
-// ---------- kulit: halus + cerah ----------
-
-/** Ukuran potongan topeng kulit. keras: untuk mengambil warna kulit; lembut: tepinya masuk ke dalam kulit. */
-const TOPENG = {
-  keras: { oval: 0.95, mata: 1.2, alis: 1.25, bibir: 1.12 },
-  lembut: { oval: 0.9, mata: 1.45, alis: 1.45, bibir: 1.28 },
-};
-
-/** Path kulit wajah: oval dikurangi mata, alis, dan bibir (isi dengan 'evenodd'). */
-function jalurKulit(c, t, ukuran, ox, oy, k) {
-  const u = TOPENG[ukuran];
-  c.beginPath();
-  jalur(c, poligon(t, OVAL, u.oval, rata(t, [1, 6, 168])), ox, oy, k);
-  for (const m of [MATA_33, MATA_263]) jalur(c, poligon(t, m, u.mata), ox, oy, k);
-  for (const a of [ALIS_33, ALIS_263]) jalur(c, poligon(t, a, u.alis), ox, oy, k);
-  jalur(c, poligon(t, BIBIR_LUAR, u.bibir), ox, oy, k);
-}
-
-/**
- * Kulit lebih halus (pori samar, mata/alis/bibir tetap tajam) dan sedikit lebih terang-hangat.
- * Kabur dihitung dari kulit saja: piksel bukan kulit dibuat transparan dulu, dan karena kanvas menyimpan warna
- * dikali alfa, rata-rata saat diperkecil hanya mengambil warna kulit (tidak ada bayangan gelap di sekitar mata).
- */
-function kulit(ctx, t, g, halus, cerah) {
-  if (halus <= 0.01 && cerah <= 0.01) return;
-  const W = ctx.canvas.width, H = ctx.canvas.height;
-  const [x0, y0, bw, bh] = kotak(t, OVAL, g.s * 0.04, W, H);
-  if (bw < 8 || bh < 8) return;
-  const r = Math.min(0.5, 320 / Math.max(bw, bh));
-  const w2 = Math.ceil(bw * r), h2 = Math.ceil(bh * r);
-
-  // topeng lembut, kecil sekali lalu diperbesar = tepi bergradasi (sekitar 3% lebar wajah)
-  const km = Math.min(1, 1 / (g.s * 0.03));
-  const wm = Math.max(4, Math.ceil(bw * km)), hm = Math.max(4, Math.ceil(bh * km));
-  const [M, mg] = kanvas('topeng', wm, hm);
-  mg.fillStyle = '#fff';
-  jalurKulit(mg, t, 'lembut', x0, y0, km);
-  mg.fill('evenodd');
-
-  if (halus > 0.01) {
-    const [S, sg] = kanvas('kulit', w2, h2);
-    sg.drawImage(ctx.canvas, x0, y0, bw, bh, 0, 0, w2, h2);
-    sg.globalCompositeOperation = 'destination-in';
-    sg.fillStyle = '#fff';
-    jalurKulit(sg, t, 'keras', x0, y0, r);
-    sg.fill('evenodd');
-    // kabur sekitar 2,2% lebar wajah: dua kali diperkecil, dua kali diperbesar
-    const kb = Math.min(1, 1 / (g.s * 0.022));
-    const w4 = Math.max(2, Math.round(bw * kb)), h4 = Math.max(2, Math.round(bh * kb));
-    const w3 = Math.min(w2, w4 * 2), h3 = Math.min(h2, h4 * 2);
-    const [A, ag] = kanvas('kabur-a', w3, h3);
-    ag.drawImage(S, 0, 0, w2, h2, 0, 0, w3, h3);
-    const [B, bg] = kanvas('kabur-b', w4, h4);
-    bg.drawImage(A, 0, 0, w3, h3, 0, 0, w4, h4);
-    ag.clearRect(0, 0, A.width, A.height);
-    ag.drawImage(B, 0, 0, w4, h4, 0, 0, w3, h3);
-    sg.globalCompositeOperation = 'copy';
-    sg.drawImage(A, 0, 0, w3, h3, 0, 0, w2, h2);
-    sg.globalCompositeOperation = 'destination-in';
-    sg.drawImage(M, 0, 0, wm, hm, 0, 0, w2, h2);
-    ctx.globalAlpha = Math.min(1, halus);
-    ctx.drawImage(S, 0, 0, w2, h2, x0, y0, bw, bh);
-  }
-
-  if (cerah > 0.01) {
-    // terang-hangat: lapisan putih kekuningan lewat topeng lembut, soft-light untuk cahaya, screen untuk mengangkat
-    const [L, lg] = kanvas('cahaya', w2, h2);
-    lg.drawImage(M, 0, 0, wm, hm, 0, 0, w2, h2);
-    lg.globalCompositeOperation = 'source-in';
-    lg.fillStyle = '#FFE8DA';
-    lg.fillRect(0, 0, w2, h2);
-    ctx.globalCompositeOperation = 'soft-light';
-    ctx.globalAlpha = Math.min(1, cerah * 0.75);
-    ctx.drawImage(L, 0, 0, w2, h2, x0, y0, bw, bh);
-    ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = Math.min(1, cerah * 0.16);
-    ctx.drawImage(L, 0, 0, w2, h2, x0, y0, bw, bh);
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
-}
-
-// ---------- perona pipi ----------
-
-/** Warna perona: multiply memberi warna di kulit, soft-light menambah segar. */
-const MERONA = { kali: [246, 158, 160], lunak: [255, 118, 124], ukuran: 1 };
-const MERAH_MUDA = { kali: [248, 172, 176], lunak: [255, 132, 146], ukuran: 0.95 };
-const PERSIK = { kali: [248, 160, 128], lunak: [255, 128, 92], ukuran: 1 };
-
-const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
-
-/**
- * Perona di tulang pipi, diukur dari mata di sisi itu: pusat di bawah mata agak ke luar, lonjong, sumbu panjangnya
- * condong naik ke pelipis. Lebarnya mengikuti lebar mata (menyempit di pipi yang menjauh), tingginya lebar wajah.
- */
-function perona(ctx, t, g, warna, kuat) {
-  if (kuat <= 0.01) return;
-  const naik = 0.3; // radian ke arah pelipis
-  for (const sisi of PIPI) {
-    const [ax, ay] = xy(t, sisi.mata[0]), [bx, by] = xy(t, sisi.mata[1]);
-    const ew = Math.hypot(bx - ax, by - ay) || 1;
-    const lx = (ax - bx) / ew, ly = (ay - by) / ew; // ke luar (dari sudut dalam ke sudut luar)
-    const mx = (ax + bx) / 2, my = (ay + by) / 2;
-    const cx = mx + g.ey[0] * 0.19 * g.s + lx * 0.28 * ew, cy = my + g.ey[1] * 0.19 * g.s + ly * 0.28 * ew;
-    const dx = lx * Math.cos(naik) - g.ey[0] * Math.sin(naik), dy = ly * Math.cos(naik) - g.ey[1] * Math.sin(naik);
-    const rx = 0.95 * ew * warna.ukuran, ry = 0.115 * g.s * warna.ukuran;
-    for (const [mode, w, a] of [['multiply', warna.kali, 0.58], ['soft-light', warna.lunak, 0.4]]) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(Math.atan2(dy, dx));
-      ctx.scale(1, ry / rx);
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-      gr.addColorStop(0, rgba(w, a * kuat));
-      gr.addColorStop(0.45, rgba(w, a * kuat * 0.62));
-      gr.addColorStop(1, rgba(w, 0));
-      ctx.globalCompositeOperation = mode;
-      ctx.fillStyle = gr;
-      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
-      ctx.restore();
-    }
-  }
-}
-
-// ---------- bibir (persik) ----------
-
-/** Bibir bergradasi ala Korea: pekat di tengah, memudar ke sudut; mulut (bibir dalam) tidak diwarnai. */
-function bibir(ctx, t, g, kuat) {
-  if (kuat <= 0.01) return;
-  const W = ctx.canvas.width, H = ctx.canvas.height;
-  const [x0, y0, bw, bh] = kotak(t, BIBIR_LUAR, g.s * 0.03, W, H);
-  if (bw < 4 || bh < 4) return;
-  // digambar di kanvas sepertiga lalu diperbesar: tepi bibir jadi lembut
-  const r = Math.min(1, 1 / (g.s * 0.006));
-  const w2 = Math.max(4, Math.ceil(bw * r)), h2 = Math.max(4, Math.ceil(bh * r));
-  const [L, lg] = kanvas('bibir', w2, h2);
-  const [mx, my] = rata(t, [13, 14]);
-  const lebarMulut = Math.hypot(t[291 * 2] - t[61 * 2], t[291 * 2 + 1] - t[61 * 2 + 1]);
-  const tinggiBibir = Math.hypot(t[17 * 2] - t[0], t[17 * 2 + 1] - t[1]);
-  // path dibuat dulu tanpa transformasi; gradasinya lonjong seukuran mulut (pekat di garis mulut,
-  // memudar ke tepi luar bibir dan ke sudut), mengikuti miring kepala
-  lg.beginPath();
-  jalur(lg, poligon(t, BIBIR_LUAR, 1.0), x0, y0, r);
-  jalur(lg, poligon(t, BIBIR_DALAM, 1.04), x0, y0, r);
-  const rx = lebarMulut * 0.56 * r, ry = Math.max(tinggiBibir * 0.62, lebarMulut * 0.16) * r;
-  lg.setTransform(1, 0, 0, 1, 0, 0);
-  lg.translate((mx - x0) * r, (my - y0) * r);
-  lg.rotate(g.sudut);
-  lg.scale(1, ry / rx);
-  const gr = lg.createRadialGradient(0, 0, 0, 0, 0, rx);
-  gr.addColorStop(0, 'rgba(226, 80, 96, 1)');
-  gr.addColorStop(0.45, 'rgba(230, 96, 106, 0.8)');
-  gr.addColorStop(0.8, 'rgba(236, 130, 132, 0.35)');
-  gr.addColorStop(1, 'rgba(240, 150, 150, 0.12)');
-  lg.fillStyle = gr;
-  lg.fill('evenodd');
-  lg.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.globalAlpha = Math.min(1, 0.5 * kuat);
-  ctx.drawImage(L, 0, 0, w2, h2, x0, y0, bw, bh);
-  ctx.globalCompositeOperation = 'soft-light';
-  ctx.globalAlpha = Math.min(1, 0.55 * kuat);
-  ctx.drawImage(L, 0, 0, w2, h2, x0, y0, bw, bh);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
-}
-
-// ---------- taburan: kilau dan bintik, menempel di segitiga jaring wajah ----------
+// ---------- kilau: titik dan bintang kecil yang menempel di segitiga jaring wajah ----------
 
 function acakBenih(benih) {
   let a = benih >>> 0;
@@ -303,24 +71,315 @@ const sifatKilau = (skala) => (acak) => ({
   laju: 2 + acak() * 3,
 });
 
-const KILAU = {
-  jenis: 'kilau',
-  titik: [
-    ...buatTaburan(SEGITIGA_PIPI, 34, 11, sifatKilau(1)),
-    ...buatTaburan(SEGITIGA_HIDUNG, 9, 23, sifatKilau(0.85)),
-  ],
+const KILAU = [
+  ...buatTaburan(SEGITIGA_PIPI, 34, 11, sifatKilau(1)),
+  ...buatTaburan(SEGITIGA_HIDUNG, 9, 23, sifatKilau(0.85)),
+];
+const KILAU_ANJING = buatTaburan(SEGITIGA_PIPI, 16, 37, sifatKilau(0.9));
+
+// ---------- resep ----------
+
+/** Rias WebGL pada kekuatan 100 (nilai yang tidak disebut = netral, lihat RIAS_NETRAL di rias.js). */
+const RIAS_HALUS = {
+  halus: 1, angkat: 0.6, angkatKulit: 0.15, hitam: 0.02, kontras: 0.97, cahaya: 0.18, satKulit: 0.93,
+  kali: [1, 0.995, 1.025],
 };
-const KILAU_ANJING = { jenis: 'kilau', titik: buatTaburan(SEGITIGA_PIPI, 16, 37, sifatKilau(0.9)) };
-const sifatBintik = (acak) => ({
-  ukuran: 0.006 + acak() * acak() * 0.009,
-  pekat: 0.3 + acak() * 0.7,
-  lonjong: 0.7 + acak() * 0.3,
-  putar: acak() * Math.PI,
-});
-const BINTIK = {
-  jenis: 'bintik',
-  titik: [...buatTaburan(SEGITIGA_BINTIK, 36, 5, sifatBintik), ...buatTaburan(SEGITIGA_HIDUNG, 12, 17, sifatBintik)],
+const RIAS_MERONA = {
+  halus: 1, angkat: 0.55, angkatKulit: 0.12, hitam: 0.025, kontras: 0.96, cahaya: 0.24, sat: 1.04, satKulit: 0.95,
+  kali: [1, 0.975, 0.995], bayang: [0.02, 0, 0.012], terang: [0.045, 0, 0.022],
 };
+const RIAS_SEJUK = {
+  halus: 1, angkat: 0.65, angkatKulit: 0.12, hitam: 0.035, kontras: 0.95, cahaya: 0.28, sat: 1.06, satKulit: 0.8, ungu: 1,
+  kali: [0.95, 0.98, 1.06], bayang: [0.025, 0, 0.05], terang: [0.015, 0, 0.025],
+};
+
+/**
+ * Satu baris per efek. rias: bagian WebGL, kuatRias: pengali kekuatannya; bulu: bulu mata dan garis mata;
+ * perona dan bibir: { warna, kuat }; kilau: { titik, dasar } (dasar = terlihat walau kekuatan 0); anjing: stiker.
+ * Geser kekuatan (0..100, bawaan 60) mengalikan semuanya.
+ */
+export const RESEP = {
+  asli: {},
+  halus: { rias: RIAS_HALUS },
+  lentik: {
+    rias: RIAS_HALUS, bulu: 1,
+    perona: { warna: PERONA_TIPIS, kuat: 0.35 },
+    bibir: { warna: BIBIR_ALAMI, kuat: 0.6 },
+  },
+  merona: {
+    rias: RIAS_MERONA, bulu: 0.85,
+    perona: { warna: PERONA_MERONA, kuat: 0.85 },
+    bibir: { warna: BIBIR_MERONA, kuat: 0.8 },
+  },
+  sejuk: {
+    rias: RIAS_SEJUK, bulu: 0.85,
+    perona: { warna: PERONA_TIPIS, kuat: 0.3 },
+    bibir: { warna: BIBIR_MERAH, kuat: 0.8 },
+  },
+  kilau: {
+    rias: RIAS_MERONA, kuatRias: 0.6, bulu: 0.6,
+    perona: { warna: PERONA_MERONA, kuat: 0.6 },
+    bibir: { warna: BIBIR_MERONA, kuat: 0.5 },
+    kilau: { titik: KILAU, dasar: 0.45 },
+  },
+  anjing: { rias: RIAS_HALUS, kuatRias: 0.4, kilau: { titik: KILAU_ANJING, dasar: 0.4 }, anjing: true },
+};
+
+/** Nilai rias WebGL untuk efek dan kekuatan ini (0..1), atau null kalau efek ini tanpa rias. */
+export function riasUntuk(efek, kekuatan) {
+  const r = RESEP[efek];
+  if (!r?.rias) return null;
+  const k = jepit(kekuatan) * (r.kuatRias ?? 1);
+  const hasil = {};
+  for (const [kunci, netral] of Object.entries(RIAS_NETRAL)) {
+    const mau = r.rias[kunci] ?? netral;
+    hasil[kunci] = Array.isArray(netral) ? netral.map((v, i) => v + (mau[i] - v) * k) : netral + (mau - netral) * k;
+  }
+  return hasil;
+}
+
+// ---------- hiasan 2D ----------
+
+/**
+ * Gambar hiasan untuk semua wajah (warna seluruh layar dan kulit halus sudah dari rias.js).
+ * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen }], kekuatan: 0..1, waktu: detik (kelip),
+ * opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi).
+ */
+export function gambarEfek(ctx, wajah, efek, kekuatan, waktu, opsi = {}) {
+  const r = RESEP[efek];
+  if (!r || !wajah.length) return;
+  const k = jepit(kekuatan);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  for (const w of wajah) {
+    const t = w.t, g = ukurWajah(t);
+    if (g.s < 24) continue; // terlalu kecil untuk dihias
+    if (r.perona) perona(ctx, t, g, r.perona.warna, r.perona.kuat * k);
+    if (r.bibir) bibir(ctx, t, g, r.bibir.warna, r.bibir.kuat * k);
+    if (r.bulu) buluMata(ctx, t, g, r.bulu * k);
+    if (r.kilau) taburan(ctx, t, g, r.kilau.titik, r.kilau.dasar + (1 - r.kilau.dasar) * k, waktu);
+    if (r.anjing) gambarAnjing(ctx, g, t, lidahDari(w, waktu, opsi.beku));
+  }
+  ctx.restore();
+}
+
+// ---------- kanvas kerja (dipakai ulang, hanya membesar) ----------
+
+const kerja = {};
+function kanvas(nama, w, h) {
+  let c = kerja[nama];
+  if (!c) c = kerja[nama] = document.createElement('canvas');
+  if (c.width < w || c.height < h) {
+    c.width = Math.max(c.width, Math.ceil(w / 32) * 32);
+    c.height = Math.max(c.height, Math.ceil(h / 32) * 32);
+  }
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, c.width, c.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  return [c, g];
+}
+
+/** Kotak pembatas beberapa titik, diperlebar `pinggir` piksel, dijepit ke kanvas. */
+function kotak(t, daftar, pinggir, W, H) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const i of daftar) {
+    const x = t[i * 2], y = t[i * 2 + 1];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  x0 = Math.max(0, Math.floor(x0 - pinggir)); y0 = Math.max(0, Math.floor(y0 - pinggir));
+  x1 = Math.min(W, Math.ceil(x1 + pinggir)); y1 = Math.min(H, Math.ceil(y1 + pinggir));
+  return [x0, y0, x1 - x0, y1 - y0];
+}
+
+const rgba = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+
+// ---------- perona pipi ----------
+
+/**
+ * Perona di tulang pipi, diukur dari mata di sisi itu: pusat di bawah mata agak ke luar, lonjong, sumbu panjangnya
+ * condong naik ke pelipis. Lebarnya mengikuti lebar mata (menyempit di pipi yang menjauh), tingginya lebar wajah.
+ * 'color' memberi rona merah muda tanpa menggelapkan kulit (di cahaya redup multiply membuatnya kusam).
+ */
+function perona(ctx, t, g, warna, kuat) {
+  if (kuat <= 0.01) return;
+  const naik = 0.3; // radian ke arah pelipis
+  for (const sisi of PIPI) {
+    const [ax, ay] = xy(t, sisi.mata[0]), [bx, by] = xy(t, sisi.mata[1]);
+    const ew = Math.hypot(bx - ax, by - ay) || 1;
+    const lx = (ax - bx) / ew, ly = (ay - by) / ew; // ke luar (dari sudut dalam ke sudut luar)
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const cx = mx + g.ey[0] * 0.19 * g.s + lx * 0.28 * ew, cy = my + g.ey[1] * 0.19 * g.s + ly * 0.28 * ew;
+    const dx = lx * Math.cos(naik) - g.ey[0] * Math.sin(naik), dy = ly * Math.cos(naik) - g.ey[1] * Math.sin(naik);
+    const rx = 0.95 * ew * warna.ukuran, ry = 0.115 * g.s * warna.ukuran;
+    for (const [mode, w, a] of [['color', warna.rona, 0.2], ['soft-light', warna.lunak, 0.32]]) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.scale(1, ry / rx);
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      gr.addColorStop(0, rgba(w, a * kuat));
+      gr.addColorStop(0.45, rgba(w, a * kuat * 0.62));
+      gr.addColorStop(1, rgba(w, 0));
+      ctx.globalCompositeOperation = mode;
+      ctx.fillStyle = gr;
+      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+      ctx.restore();
+    }
+  }
+}
+
+// ---------- bibir ----------
+
+/**
+ * Warna bibir: topeng bibir (luar dikurangi mulut) digambar kecil lalu diperbesar, jadi tepinya memudar tanpa garis;
+ * warnanya lebih pekat di tengah. 'color' mengganti rona bibir tanpa menggelapkannya, soft-light menambah segar.
+ */
+function bibir(ctx, t, g, warna, kuat) {
+  if (kuat <= 0.01) return;
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const [x0, y0, bw, bh] = kotak(t, BIBIR_LUAR, g.s * 0.04, W, H);
+  if (bw < 4 || bh < 4) return;
+  const r = Math.min(1, 1 / (g.s * 0.022)); // tepi memudar sekitar 2% lebar wajah
+  const w2 = Math.max(4, Math.ceil(bw * r)), h2 = Math.max(4, Math.ceil(bh * r));
+  const [M, mg] = kanvas('bibir-topeng', w2, h2);
+  mg.fillStyle = '#fff';
+  mg.beginPath();
+  jalur(mg, poligon(t, BIBIR_LUAR, 1.0), x0, y0, r);
+  jalur(mg, poligon(t, BIBIR_DALAM, 1.05), x0, y0, r);
+  mg.fill('evenodd');
+
+  const [mx, my] = rata(t, [13, 14]);
+  const lebarMulut = Math.hypot(t[291 * 2] - t[61 * 2], t[291 * 2 + 1] - t[61 * 2 + 1]);
+  const tinggiBibir = Math.hypot(t[17 * 2] - t[0], t[17 * 2 + 1] - t[1]);
+  const rx = lebarMulut * 0.6, ry = Math.max(tinggiBibir * 0.7, lebarMulut * 0.2);
+  // satu lapis per mode: topeng yang sama diisi gradasi lonjong (pekat di tengah mulut, memudar ke tepi)
+  for (const [nama, mode, w, a] of [['bibir-rona', 'color', warna.rona, 0.34], ['bibir-lunak', 'soft-light', warna.lunak, 0.42]]) {
+    const [L, lg] = kanvas(nama, bw, bh);
+    lg.drawImage(M, 0, 0, w2, h2, 0, 0, bw, bh);
+    lg.globalCompositeOperation = 'source-in';
+    lg.translate(mx - x0, my - y0);
+    lg.rotate(g.sudut);
+    lg.scale(1, ry / rx);
+    const gr = lg.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, rgba(w, 1));
+    gr.addColorStop(0.5, rgba(w, 0.75));
+    gr.addColorStop(1, rgba(w, 0.15));
+    lg.fillStyle = gr;
+    lg.fillRect(-rx, -rx, rx * 2, rx * 2);
+    ctx.globalCompositeOperation = mode;
+    ctx.globalAlpha = jepit(a * kuat);
+    ctx.drawImage(L, 0, 0, bw, bh, x0, y0, bw, bh);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+// ---------- bulu mata dan garis mata ----------
+
+const JUMLAH_BULU = 16; // per mata, di dua pertiga luar kelopak
+const ACAK_BULU = (() => {
+  const a = acakBenih(71);
+  return Array.from({ length: JUMLAH_BULU }, () => [a(), a(), a()]);
+})();
+
+/** Titik di garis kelopak pada u (0 = sudut luar, 1 = sudut dalam), dengan arah ke luar sepanjang garis. */
+function diKelopak(p, panjang, u) {
+  const s = u * panjang[panjang.length - 1];
+  let j = 1;
+  while (j < panjang.length - 1 && panjang[j] < s) j++;
+  const a = p[j - 1], b = p[j], f = (s - panjang[j - 1]) / (panjang[j] - panjang[j - 1] || 1);
+  const dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1;
+  return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, lx: dx / d, ly: dy / d };
+}
+
+/**
+ * Garis bulu mata: tipis dan lembut sepanjang kelopak atas, menebal ke sudut luar dengan ujung kecil melewatinya.
+ * Bulu mata: goresan pendek melengkung dan meruncing di dua pertiga luar, mengarah ke atas dan ke luar, makin panjang
+ * ke sudut luar, coklat kehitaman agak tembus. Semua ukuran dari lebar mata itu sendiri (menyempit kalau menoleh).
+ */
+function buluMata(ctx, t, g, kuat) {
+  if (kuat <= 0.01) return;
+  const ax = -g.ey[0], ay = -g.ey[1]; // atas wajah
+  for (const daftar of KELOPAK) {
+    const p = daftar.map(i => [t[i * 2], t[i * 2 + 1]]);
+    const ew = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]);
+    if (ew < 10) continue;
+    const panjang = [0];
+    for (let i = 1; i < p.length; i++) panjang.push(panjang[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+    // tegak lurus garis kelopak, ke arah atas wajah
+    const normal = q => {
+      let nx = -q.ly, ny = q.lx;
+      if (nx * ax + ny * ay < 0) { nx = -nx; ny = -ny; }
+      return [nx, ny];
+    };
+
+    // garis bulu mata
+    const atas = [], bawah = [];
+    for (let i = 0; i <= 12; i++) {
+      const u = 0.9 * (1 - i / 12); // dari dekat sudut dalam ke sudut luar
+      const q = diKelopak(p, panjang, u), [nx, ny] = normal(q);
+      const tb = ew * (0.005 + (0.016 + 0.008 * kuat) * Math.pow(1 - u / 0.9, 1.3));
+      atas.push([q.x + nx * tb, q.y + ny * tb]);
+      bawah.push([q.x - nx * ew * 0.003, q.y - ny * ew * 0.003]);
+    }
+    const ujung = diKelopak(p, panjang, 0), sayap = ew * (0.05 + 0.04 * kuat);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgba(28, 18, 16, ${0.3 + 0.35 * kuat})`;
+    ctx.shadowColor = `rgba(28, 18, 16, ${0.3 * kuat})`;
+    ctx.shadowBlur = Math.max(1, ew * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(...atas[0]);
+    for (const q of atas.slice(1)) ctx.lineTo(...q);
+    ctx.lineTo(ujung.x + (ujung.lx * 0.9 + ax * 0.45) * sayap, ujung.y + (ujung.ly * 0.9 + ay * 0.45) * sayap);
+    for (const q of bawah.reverse()) ctx.lineTo(...q);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // bulu mata
+    const akar = Math.max(0.8, ew * 0.022);
+    ctx.beginPath();
+    for (let i = 0; i < JUMLAH_BULU; i++) {
+      const [r1, r2, r3] = ACAK_BULU[i];
+      const u = 0.02 + 0.74 * (i + 0.15 + 0.7 * r1) / JUMLAH_BULU;
+      const luar = 1 - u / 0.76; // 1 di sudut luar, 0 di ujung dalam bulu
+      const q = diKelopak(p, panjang, u), [nx, ny] = normal(q);
+      const L = ew * (0.035 + 0.085 * Math.pow(luar, 1.4)) * (0.75 + 0.5 * r2) * (0.85 + 0.15 * kuat);
+      const condong = 0.15 + 0.85 * Math.pow(luar, 1.2) + (r3 - 0.5) * 0.2;
+      let d0x = nx + q.lx * condong, d0y = ny + q.ly * condong;
+      const d0 = Math.hypot(d0x, d0y) || 1;
+      d0x /= d0; d0y /= d0;
+      // ujung melengkung ke atas
+      let d1x = d0x + ax * 0.6 + q.lx * 0.1 * luar, d1y = d0y + ay * 0.6 + q.ly * 0.1 * luar;
+      const d1 = Math.hypot(d1x, d1y) || 1;
+      d1x /= d1; d1y /= d1;
+      const x0 = q.x, y0 = q.y;
+      const kx = x0 + d0x * L * 0.55, ky = y0 + d0y * L * 0.55;
+      const ux = kx + d1x * L * 0.5, uy = ky + d1y * L * 0.5;
+      const sx = -d0y * akar * 0.5, sy = d0x * akar * 0.5;
+      ctx.moveTo(x0 + sx, y0 + sy);
+      ctx.quadraticCurveTo(kx + sx * 0.4, ky + sy * 0.4, ux, uy);
+      ctx.quadraticCurveTo(kx - sx * 0.4, ky - sy * 0.4, x0 - sx, y0 - sy);
+      ctx.closePath();
+    }
+    // sedikit kabur supaya terbaca sebagai bulu, bukan garis gambar
+    ctx.save();
+    ctx.shadowColor = `rgba(22, 14, 12, ${0.25 + 0.3 * kuat})`;
+    ctx.shadowBlur = Math.max(0.8, ew * 0.012);
+    ctx.fillStyle = `rgba(22, 14, 12, ${0.22 + 0.33 * kuat})`;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ---------- kilau ----------
 
 /** Sprite kecil (dibuat sekali): titik lembut dan bintang empat sudut per warna. */
 const sprite = {};
@@ -330,16 +389,8 @@ function ambilSprite(jenis, warna) {
   const n = 64, c = document.createElement('canvas');
   c.width = c.height = n;
   const g = c.getContext('2d');
-  const h = n / 2;
-  if (jenis === 'bintik') {
-    const gr = g.createRadialGradient(h, h, 0, h, h, h);
-    gr.addColorStop(0, 'rgba(138, 84, 54, 1)');
-    gr.addColorStop(0.45, 'rgba(146, 90, 60, 0.75)');
-    gr.addColorStop(1, 'rgba(150, 94, 64, 0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, n, n);
-  } else if (jenis === 'titik') {
-    const w = WARNA_KILAU[warna];
+  const h = n / 2, w = WARNA_KILAU[warna];
+  if (jenis === 'titik') {
     const gr = g.createRadialGradient(h, h, 0, h, h, h);
     gr.addColorStop(0, 'rgba(255, 255, 255, 1)');
     gr.addColorStop(0.35, rgba(w, 1));
@@ -348,7 +399,6 @@ function ambilSprite(jenis, warna) {
     g.fillStyle = gr;
     g.fillRect(0, 0, n, n);
   } else {
-    const w = WARNA_KILAU[warna];
     g.translate(h, h);
     g.beginPath();
     const R = h * 0.98, q = h * 0.1;
@@ -370,38 +420,27 @@ function ambilSprite(jenis, warna) {
   return c;
 }
 
-function taburan(ctx, t, g, set, kuat, waktu) {
-  if (kuat <= 0.01 || !set.titik.length) return;
+function taburan(ctx, t, g, titik, kuat, waktu) {
+  if (kuat <= 0.01 || !titik.length) return;
   // arah jaring: segitiga yang membelakangi kamera (pipi yang menjauh saat menoleh) disembunyikan
   const ref = Math.sign((t[526] - t[66]) * (t[305] - t[67]) - (t[527] - t[67]) * (t[304] - t[66])) || 1;
   const s2 = g.s * g.s;
   ctx.save();
-  for (const p of set.titik) {
+  for (const p of titik) {
     const ax = t[p.a * 2], ay = t[p.a * 2 + 1], bx = t[p.b * 2], by = t[p.b * 2 + 1], cx = t[p.c * 2], cy = t[p.c * 2 + 1];
     const luas = ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
     if (Math.sign(luas) * ref !== p.arah) continue;
     const tampak = Math.min(1, Math.max(0, (Math.abs(luas) / s2 / p.luas) * 1.6 - 0.3));
     if (tampak <= 0.02) continue;
     const x = ax * p.w + bx * p.u + cx * p.v, y = ay * p.w + by * p.u + cy * p.v;
-    if (set.jenis === 'bintik') {
-      const r = p.ukuran * g.s;
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = Math.min(1, kuat * p.pekat * 0.5 * tampak);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.translate(x, y);
-      ctx.rotate(g.sudut + p.putar);
-      ctx.scale(1, p.lonjong);
-      ctx.drawImage(ambilSprite('bintik', 0), -r, -r, r * 2, r * 2);
-    } else {
-      const kelip = 0.5 + 0.5 * Math.sin(waktu * p.laju + p.fase);
-      const r = p.ukuran * g.s * (p.bintang ? 1.7 + 0.6 * kelip : 0.8 + 0.25 * kelip);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = Math.min(1, kuat * (0.4 + 0.6 * kelip) * tampak);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.translate(x, y);
-      ctx.rotate(g.sudut + p.putar);
-      ctx.drawImage(ambilSprite(p.bintang ? 'bintang' : 'titik', p.warna), -r, -r, r * 2, r * 2);
-    }
+    const kelip = 0.5 + 0.5 * Math.sin(waktu * p.laju + p.fase);
+    const r = p.ukuran * g.s * (p.bintang ? 1.7 + 0.6 * kelip : 0.8 + 0.25 * kelip);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = Math.min(1, kuat * (0.4 + 0.6 * kelip) * tampak);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.translate(x, y);
+    ctx.rotate(g.sudut + p.putar);
+    ctx.drawImage(ambilSprite(p.bintang ? 'bintang' : 'titik', p.warna), -r, -r, r * 2, r * 2);
   }
   ctx.restore();
 }

@@ -1,17 +1,11 @@
 // Nomor titik wajah MediaPipe Face Landmarker (478 titik: 468 jaring + 10 iris) dan ukuran wajah
 // yang dipakai semua efek. Sisi "33" = mata kanan orangnya (di layar kiri kalau tidak dicermin).
 
-/** Garis luar wajah, urut melingkar mulai dari dahi atas (10). */
-export const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
-  152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-
-/** Cincin di sekeliling mata (sedikit di luar bulu mata), urut melingkar. */
-export const MATA_33 = [130, 247, 30, 29, 27, 28, 56, 190, 243, 112, 26, 22, 23, 24, 110, 25];
-export const MATA_263 = [359, 467, 260, 259, 257, 258, 286, 414, 463, 341, 256, 252, 253, 254, 339, 255];
-
-/** Alis: tepi atas lalu tepi bawah dibalik, jadi satu poligon. */
-export const ALIS_33 = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46];
-export const ALIS_263 = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
+/** Tepi kelopak atas (garis tumbuh bulu mata), dari sudut luar ke sudut dalam, per mata. */
+export const KELOPAK = [
+  [33, 246, 161, 160, 159, 158, 157, 173, 133],
+  [263, 466, 388, 387, 386, 385, 384, 398, 362],
+];
 
 /** Bibir: tepi luar dan tepi dalam (mulut), masing-masing urut melingkar. */
 export const BIBIR_LUAR = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];

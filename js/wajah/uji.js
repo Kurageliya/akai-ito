@@ -2,11 +2,13 @@
 // Untuk mengecek di HP sungguhan apakah pelacakan lancar dan efek mana yang disukai. Belum ditautkan dari aplikasi.
 // ?titik=1,10,152 menggambar titik jaring wajah (dan nomor titik yang disebut) untuk menyetel letak.
 // ?efek=kilau memilih efek awal.
+// Efek: rias seluruh layar lewat WebGL (rias.js), lalu hiasan 2D di atasnya (efek.js). Tanpa WebGL hanya hiasan 2D.
 
 import { bisaKamera, bukaKamera, tutupKamera } from '../kamera.js';
 import { simpanGambar } from '../simpan.js';
 import { muatPelacak, Penghalus, petaCover, gambarBingkai, keKanvas, nilaiBentuk } from './lacak.js';
-import { EFEK, gambarEfek, gambarTitik, bukaMulut } from './efek.js';
+import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut } from './efek.js';
+import { buatRias } from './rias.js';
 import { siapkanAnjing, jumlahGambarAnjing } from './anjing.js';
 
 const $ = id => document.getElementById(id);
@@ -18,7 +20,7 @@ const BATAS_LAMBAT = 35; // ms rata-rata; di atas ini deteksi tiap dua bingkai
 const DELEGASI = param.get('delegasi')?.toUpperCase() === 'CPU' ? ['CPU'] : ['GPU', 'CPU'];
 
 const k = {
-  efek: EFEK.some(e => e.id === param.get('efek')) ? param.get('efek') : 'cerah',
+  efek: EFEK.some(e => e.id === param.get('efek')) ? param.get('efek') : 'halus',
   kekuatan: 0.6,
   pelacak: null,
   memuat: false,
@@ -37,8 +39,12 @@ const k = {
   foto: null,
   memotret: false,
   mulut: 0,
+  msRias: 0,     // biaya rias WebGL per bingkai (diukur tiap 30 bingkai, termasuk menunggu GPU)
 };
 if (TITIK) window.__uji = k; // untuk alat uji
+
+const rias = buatRias();
+akar.dataset.rias = rias ? 'webgl' : 'tidak';
 
 // ---------- pilihan efek dan kekuatan ----------
 
@@ -103,6 +109,8 @@ function perbaruiStatistik() {
   else if (akar.dataset.pelacak === 'gagal') atas.push('pelacak gagal');
   if (video.videoWidth) bawah.push(`${angka(k.fps)} fps`, `${video.videoWidth}×${video.videoHeight}`);
   if (p) bawah.push(`${k.wajah.length} wajah`);
+  if (!rias) bawah.push('tanpa WebGL');
+  else if (k.msRias) bawah.push(`rias ${angka(k.msRias, 1)} ms`);
   if (k.efek === 'anjing' && k.wajah.length) bawah.push(`mulut ${angka(k.mulut, 2)}`);
   if (k.efek === 'anjing') bawah.push(`stiker ${jumlahGambarAnjing()}/4`);
   $('stat-atas').textContent = atas.join(' · ') || ' ';
@@ -254,13 +262,21 @@ function langkah() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  gambarBingkai(ctx, video, peta);
   const wajah = k.wajah.map(w => {
     let t = k.kanvasTitik.get(w.id);
     if (!t) { t = new Float32Array(478 * 2); k.kanvasTitik.set(w.id, t); }
     return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t) };
   });
   if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
+  // biaya rias diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
+  const ukur = k.bingkai % 30 === 0, t0 = performance.now();
+  const lewatGl = lukisBingkai(ctx, video, peta, wajah);
+  if (ukur) {
+    if (lewatGl) rias.tunggu();
+    k.msRias = lewatGl ? performance.now() - t0 : 0;
+    akar.dataset.msRias = k.msRias.toFixed(1);
+    if (lewatGl) akar.dataset.rias = 'webgl';
+  }
   k.mulut = wajah[0] ? bukaMulut(wajah[0]) : 0;
   gambarEfek(ctx, wajah, k.efek, k.kekuatan, ms / 1000);
   if (TITIK) gambarTitik(ctx, wajah, TITIK);
@@ -282,6 +298,28 @@ function langkah() {
   }
   akar.dataset.wajah = k.wajah.length;
   perbaruiRana();
+}
+
+/**
+ * Bingkai video ke kanvas c (peta = potongan untuk kanvas itu): lewat rias WebGL kalau efeknya memakai rias,
+ * kalau tidak (atau WebGL tidak ada) video apa adanya. Rias digambar seukuran potongan video, tidak lebih besar dari
+ * kanvas, jadi biayanya mengikuti kamera, bukan layar; foto memakai jalur yang sama di ukuran penuh.
+ * Hasil: true kalau lewat WebGL.
+ */
+function lukisBingkai(c, sumber, peta, wajah) {
+  const r = riasUntuk(k.efek, k.kekuatan);
+  if (rias && r) {
+    const gw = Math.max(1, Math.min(peta.lebar, Math.round(peta.sw)));
+    const gh = Math.max(1, Math.round((gw * peta.tinggi) / peta.lebar));
+    const pg = petaCover(peta.vw, peta.vh, gw, gh, peta.cermin);
+    if (rias.gambar(sumber, pg, wajah, gw / peta.lebar, r)) {
+      c.drawImage(rias.canvas, 0, 0, gw, gh, 0, 0, peta.lebar, peta.tinggi);
+      return true;
+    }
+    akar.dataset.rias = 'hilang';
+  }
+  gambarBingkai(c, sumber, peta);
+  return false;
 }
 
 // ---------- jepret: bingkai yang sama, resolusi penuh ----------
@@ -324,8 +362,8 @@ async function buatFoto(p) {
   foto.height = tinggi;
   const fctx = foto.getContext('2d');
   const peta = petaCover(vw, vh, lebar, tinggi, true);
-  gambarBingkai(fctx, mentah, peta);
   const wajah = h.faceLandmarks.map((lm, i) => ({ id: `foto-${i}`, jawOpen: nilaiBentuk(h, i, 'jawOpen'), t: keKanvas(lm, peta) }));
+  lukisBingkai(fctx, mentah, peta, wajah);
   await siapkanAnjing();
   gambarEfek(fctx, wajah, k.efek, k.kekuatan, waktu, { beku: true });
 
