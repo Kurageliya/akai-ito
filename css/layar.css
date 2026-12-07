@@ -186,13 +186,15 @@
 .tab button { flex: 1; min-height: 46px; margin-bottom: -2px; border-bottom: 3px solid transparent; font: 400 var(--t3)/1 var(--jua); color: var(--redup); }
 .tab button[aria-selected="true"] { color: var(--garis); border-bottom-color: var(--garis); }
 .baki-wadah { min-height: 132px; }
-.baki { display: flex; gap: 12px; padding: 14px 4px 6px; overflow-x: auto; scrollbar-width: none; }
+/* padding kiri kanan 6 px: cincin pilihan (3 + 2,5 px di luar gambar kecil) tidak terpotong di ujung geseran */
+.baki { display: flex; gap: 12px; padding: 14px 6px 6px; overflow-x: auto; scrollbar-width: none; }
 .baki::-webkit-scrollbar { display: none; }
 /* lebih dari 4 pilihan: digeser; pinggir kanan memudar selama masih ada pilihan di kanan */
 .baki.geser:not(.ujung) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-.baki button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 2px 2px; border-radius: 6px; font: 700 var(--t5)/1.25 var(--badan); color: var(--redup); }
-.baki button span { max-width: var(--label, 92px); text-align: center; }
-.baki button canvas { outline: 2px solid var(--tipis); outline-offset: 0; border-radius: 3px; }
+/* semua pilihan selebar --sel (diatur app.js), jadi jarak antar gambar kecil rata; nama paling banyak dua baris */
+.baki button { flex: none; width: var(--sel, 72px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 2px; border-radius: 6px; font: 700 var(--t5)/1.25 var(--badan); color: var(--redup); }
+.baki button span { align-self: stretch; text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.baki button canvas { flex: none; outline: 2px solid var(--tipis); outline-offset: 0; border-radius: 3px; }
 .baki button[aria-checked="true"] { color: var(--garis); }
 .baki button[aria-checked="true"] canvas { outline: var(--tebal) solid var(--garis); outline-offset: 3px; }
 .tulisan { padding: 14px 0 4px; display: grid; gap: 10px; }
@@ -296,7 +298,9 @@
   .layar.hias .atas { grid-column: 1 / -1; }
   .layar.hias .pratinjau { grid-column: 1; grid-row: 2; padding: 8px 0 28px; }
   .layar.hias .hias-alat { grid-column: 2; grid-row: 2; align-self: center; }
-  .layar.hias .baki { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  /* di laptop baki jadi kisi rata: kolom sama lebar, paling sempit --sel */
+  .layar.hias .baki { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--sel, 72px), 1fr)); overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .layar.hias .baki button { width: auto; }
   .layar.hias .kaki { position: static; }
 
   .layar.hasil { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr auto auto 1fr; column-gap: 56px; padding: 0 32px; }

@@ -1114,12 +1114,16 @@ function gambarBaki() {
     ? cocokUntuk(sesi.bentuk).map(x => ({ label: x.nama, aktif: x.id === sesi.tema, s: { ...sesi, filter: x.foto?.filter || 'asli' }, t: x, pilih: () => pilihTemplate(x.id) }))
     : [...new Set([...FILTER_PILIHAN, t.foto?.filter || 'asli'])].map(f => ({ label: NAMA_FILTER[f] || f, aktif: f === sesi.filter, s: { ...sesi, filter: f }, t,
       pilih: () => { sesi.filter = f; ubahRuangSegera({ filter: f }); hiasBerubah(); gambarPratinjau(); gambarBaki(); } }));
-  // Sampai 4 pilihan: gambar kecil dikecilkan supaya semuanya muat. Lebih dari itu: digeser, dengan
-  // pinggir kanan memudar selama masih ada yang tersembunyi.
+  // Semua pilihan selebar sama (--sel): 72 px, atau selebar gambar kecilnya kalau lebih lebar. Jadi jarak antar gambar
+  // kecil rata walaupun panjang namanya beda; nama yang panjang turun ke baris kedua. Sampai 4 pilihan: dikecilkan
+  // supaya semuanya muat. Lebih dari itu: digeser, dengan pinggir kanan memudar selama masih ada yang tersembunyi.
+  const [W, H] = b.kanvas;
   const muat = isiBaki.length <= 4;
-  const ruang = wadah.clientWidth - 24 - 12 * (isiBaki.length - 1);
-  const lebarMaks = muat && ruang > 0 ? Math.min(92, ruang / isiBaki.length) : 92;
-  wadah.style.setProperty('--label', `${Math.floor(lebarMaks)}px`); // label dibungkus selebar gambar kecilnya
+  const ruang = wadah.clientWidth - 12 - 12 * (isiBaki.length - 1); // padding baki 6 + 6, jarak 12
+  let sel = Math.max(72, Math.min(92, (96 * W) / H));
+  if (muat && ruang > 0) sel = Math.min(sel, ruang / isiBaki.length);
+  sel = Math.floor(sel);
+  wadah.style.setProperty('--sel', `${sel}px`);
   let tombolAktif = null;
   for (const p of isiBaki) {
     const btn = document.createElement('button');
@@ -1132,7 +1136,7 @@ function gambarBaki() {
     btn.append(c, label);
     btn.addEventListener('click', p.pilih);
     wadah.append(btn);
-    gambarKecil(c, b, p.t, p.s, 96, lebarMaks);
+    gambarKecil(c, b, p.t, p.s, 96, sel);
     if (p.aktif) tombolAktif = btn;
   }
   if (fokusBaki) { fokusBaki = false; tombolAktif?.focus({ preventScroll: true }); }
