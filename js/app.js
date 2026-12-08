@@ -1041,6 +1041,8 @@ let tabHias = 'tema';
 let tataHias = null;
 let antreGambar = 0;
 let fokusBaki = false;
+let lebarBaki = 0;       // lebar baki waktu terakhir digambar; berubah (HP diputar): pilihan dihitung ulang
+const SEL_MIN = 60;      // pilihan baki paling sempit; labelnya boleh 3 px ke celah, jadi "Scrapbook" (61 px) tetap utuh
 
 async function keHias() {
   tutupKamera(video);
@@ -1114,16 +1116,25 @@ function gambarBaki() {
     ? cocokUntuk(sesi.bentuk).map(x => ({ label: x.nama, aktif: x.id === sesi.tema, s: { ...sesi, filter: x.foto?.filter || 'asli' }, t: x, pilih: () => pilihTemplate(x.id) }))
     : [...new Set([...FILTER_PILIHAN, t.foto?.filter || 'asli'])].map(f => ({ label: NAMA_FILTER[f] || f, aktif: f === sesi.filter, s: { ...sesi, filter: f }, t,
       pilih: () => { sesi.filter = f; ubahRuangSegera({ filter: f }); hiasBerubah(); gambarPratinjau(); gambarBaki(); } }));
-  // Semua pilihan selebar sama (--sel): 72 px, atau selebar gambar kecilnya kalau lebih lebar. Jadi jarak antar gambar
-  // kecil rata walaupun panjang namanya beda; nama yang panjang turun ke baris kedua. Sampai 4 pilihan: dikecilkan
-  // supaya semuanya muat. Lebih dari itu: digeser, dengan pinggir kanan memudar selama masih ada yang tersembunyi.
+  // Semua pilihan selebar sama (--sel), jadi jarak antar gambar kecil rata walaupun panjang namanya beda; nama yang
+  // panjang turun ke baris kedua. Sampai 4 pilihan: 72 px (atau selebar gambar kecilnya), dikecilkan supaya semuanya
+  // muat. Lebih dari itu di HP: digeser, dan lebarnya dihitung dari lebar baki supaya kira-kira 4,5 pilihan kelihatan;
+  // pilihan kelima mengintip separuh, jadi jelas barisnya bisa digeser. Paling sempit selebar gambar kecilnya atau
+  // SEL_MIN. Pinggir kanan memudar selama masih ada yang tersembunyi.
   const [W, H] = b.kanvas;
+  const lebarGambar = Math.min(92, (96 * W) / H);
   const muat = isiBaki.length <= 4;
-  const ruang = wadah.clientWidth - 12 - 12 * (isiBaki.length - 1); // padding baki 6 + 6, jarak 12
-  let sel = Math.max(72, Math.min(92, (96 * W) / H));
-  if (muat && ruang > 0) sel = Math.min(sel, ruang / isiBaki.length);
+  let sel = Math.max(72, lebarGambar);
+  if (muat) {
+    const ruang = wadah.clientWidth - 12 - 12 * (isiBaki.length - 1); // padding baki 6 + 6, jarak 12
+    if (ruang > 0) sel = Math.min(sel, ruang / isiBaki.length);
+  } else if (!laptop.matches && wadah.clientWidth > 0) {
+    const pas = (wadah.clientWidth - 6 - 4 * 12) / 4.5; // padding kiri 6, 4 pilihan + 4 jarak + separuh pilihan
+    sel = Math.min(92, Math.max(SEL_MIN, lebarGambar, pas));
+  }
   sel = Math.floor(sel);
   wadah.style.setProperty('--sel', `${sel}px`);
+  lebarBaki = baki.clientWidth;
   let tombolAktif = null;
   for (const p of isiBaki) {
     const btn = document.createElement('button');
@@ -1257,6 +1268,11 @@ $('hias-ulang').addEventListener('click', async () => {
 });
 $('hias-simpan').addEventListener('click', keHasil);
 amati($('hias-ruang'), 'hias', gambarPratinjau);
+// lebar pilihan baki dihitung dari lebar baki: HP diputar atau jendela diubah, bakinya digambar ulang
+amati($('hias-baki'), 'hias', () => {
+  const w = $('hias-baki').clientWidth;
+  if (sesi && tabHias !== 'tulisan' && w && w !== lebarBaki) gambarBaki();
+});
 
 /* ================= Hasil ================= */
 
