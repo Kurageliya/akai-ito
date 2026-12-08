@@ -415,12 +415,8 @@ export function gambarKacamata3d(ctx, daftar, jenis, peta) {
   });
   for (let i = daftar.length; i < st.wajah.length; i++) st.wajah[i].visible = false;
   renderer.render(st.adegan, kamera);
-  // biaya termasuk GPU diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
-  if (++st.hitung % 30 === 1) {
-    const gl = renderer.getContext();
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, st.piksel);
-    st.msSinkron = performance.now() - t0;
-  }
+  // biaya diukur sesekali, tanpa menunggu GPU (menunggu GPU membuat gambar tersendat tiap detik)
+  if (++st.hitung % 30 === 1) st.msSinkron = performance.now() - t0;
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';

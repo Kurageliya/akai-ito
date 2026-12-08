@@ -305,11 +305,10 @@ function langkah() {
     return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t), pose: w.pose };
   });
   if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
-  // biaya rias diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
+  // biaya rias diukur sesekali, tanpa menunggu GPU (menunggu GPU membuat gambar tersendat tiap detik)
   const ukur = k.bingkai % 30 === 0, t0 = performance.now();
   const lewatGl = lukisBingkai(ctx, video, peta, wajah, ms / 1000);
   if (ukur) {
-    if (lewatGl) rias.tunggu();
     k.msRias = lewatGl ? performance.now() - t0 : 0;
     akar.dataset.msRias = k.msRias.toFixed(1);
     if (lewatGl) akar.dataset.rias = 'webgl';
