@@ -41,6 +41,7 @@ let sesiTersimpan = null; // sesi yang belum jadi strip, bisa dilanjutkan dari B
 
 function tampil(nama) {
   layar = nama;
+  if (nama !== 'kamera') efekKamera?.berhenti();
   // isian yang masih fokus di layar lama membuat keyboard HP tetap terbuka di layar baru (misalnya kamera)
   if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
   $$('[data-layar]').forEach(el => { el.hidden = el.dataset.layar !== nama; });
@@ -535,6 +536,26 @@ const sekarang = () => bilik.antrean[bilik.i];
 const cerminAktif = () => atur.cermin && atur.kamera === 'user';
 const layarKamera = layarEl('kamera');
 
+// efek wajah (wajah/kamera-efek.js): modulnya dimuat saat layar kamera pertama kali dibuka; pelacak wajahnya baru
+// dimuat saat efek selain Asli dipilih. Asli = video biasa, tanpa kanvas dan tanpa putaran.
+let efekKamera = null, efekJanji = null;
+function siapkanEfek() {
+  efekJanji ||= import('./wajah/kamera-efek.js')
+    .then(m => {
+      efekKamera = m.pasangEfekKamera({
+        baki: $('kam-efek'), sel: $('kam-langsung'), video, cermin: cerminAktif,
+        // pemuatan yang menahan halaman beberapa detik tidak boleh jatuh di tengah hitung mundur
+        bolehBerat: () => layar !== 'kamera' || bilik.status !== 'hitung',
+      });
+      if (layar === 'kamera' && kameraNyala()) efekKamera.mulai();
+    })
+    .catch(e => {
+      console.warn('Efek wajah tidak tersedia:', e?.message || e);
+      $('kam-efek').hidden = true;
+    });
+  return efekJanji;
+}
+
 /** Foto semua pose dari awal: berdua, orang kiri dulu lalu gantian. */
 function mulaiFoto() {
   siapkanElemen(cariTemplate(sesi.tema), sesi); // dimuat selagi foto, supaya Hias tidak menunggu
@@ -554,6 +575,7 @@ async function keKamera(antrean, lanjut, batal, serentak = false) {
   }
   aturLayarKamera();
   tampil('kamera');
+  siapkanEfek();
   perbaruiKamera();
   if (!kameraNyala()) {
     try {
@@ -570,6 +592,7 @@ async function keKamera(antrean, lanjut, batal, serentak = false) {
   sesi.tanpaKamera = false;
   video.classList.toggle('cermin', cerminAktif());
   aturBidik();
+  efekKamera?.mulai();
   siapkanPose();
 }
 
@@ -755,11 +778,18 @@ async function jepret() {
   bilik.id++;
   bilik.status = 'jepret';
   $('kam-hitung').textContent = '';
-  const foto = ambilBingkai(video, $('kam-langsung'), cerminAktif());
+  // efek wajah: bingkai ini dibekukan sekarang, efeknya digambar sesudah kilat mulai (kilat tidak menunggu)
+  const beku = efekKamera?.bekukan();
+  let foto = beku ? null : ambilBingkai(video, $('kam-langsung'), cerminAktif());
   const kilat = $('kam-kilat');
   kilat.classList.remove('nyala');
   void kilat.offsetWidth;
   kilat.classList.add('nyala');
+  const jeda = tunggu(450); // dihitung dari kilat: foto efek dibuat di dalam jeda ini, pose berikutnya tidak mundur
+  if (beku) {
+    foto = await efekKamera.jadikan(beku, $('kam-langsung'));
+    if (!sesi) return; // sesi dihentikan selagi foto dibuat
+  }
   sesi.orang[s.orang].foto[s.idx] = foto;
   sesi.waktu ||= new Date();
   sesi.tersimpan = false;
@@ -767,7 +797,7 @@ async function jepret() {
   ingatSesi();
   bilik.i++;
   perbaruiKamera(); // simpul untuk foto ini langsung terikat
-  await tunggu(450);
+  await jeda;
   if (layar !== 'kamera') return;
   if (bilik.serentak) { bilik.status = 'diam'; langkahSerentak(); }
   else if (bilik.i >= bilik.antrean.length) bilik.lanjut();
@@ -848,6 +878,8 @@ async function balikKamera() {
   }
   simpanAtur(atur);
   video.classList.toggle('cermin', cerminAktif());
+  efekKamera?.berhenti(); // aliran kamera baru: putaran efek mulai lagi di video yang baru
+  efekKamera?.mulai();
   siapkanPose(false);
 }
 $('kam-balik').addEventListener('click', balikKamera);

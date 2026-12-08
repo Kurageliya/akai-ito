@@ -34,13 +34,17 @@ async function unduhModel() {
 
 /**
  * Muat pelacak. Coba GPU dulu, kalau gagal dibuat pakai CPU.
+ * tunggu: fungsi opsional (hasil janji) yang ditunggu sebelum dua bagian yang menahan halaman: membuat pelacak
+ * (wasm dan grafik) dan deteksi pemanasan. Kamera aplikasi menundanya sampai tidak ada hitung mundur, supaya jepret
+ * tidak terlambat; berkas wasm-nya diunduh dulu ke cache, jadi sesudah menunggu tinggal kerja lokal.
  * Hasil: Pelacak dengan .delegasi ('GPU' | 'CPU') dan .msMuat.
  */
-export async function muatPelacak({ jumlahWajah = 2, delegasi = ['GPU', 'CPU'] } = {}) {
+export async function muatPelacak({ jumlahWajah = 2, delegasi = ['GPU', 'CPU'], tunggu = null } = {}) {
   const t0 = performance.now();
   saringLogRutin();
   const [mp, model] = await Promise.all([import(`${DASAR}/vision_bundle.mjs`), unduhModel()]);
   const berkas = await mp.FilesetResolver.forVisionTasks(`${DASAR}/wasm`);
+  if (tunggu) await Promise.all([berkas.wasmLoaderPath, berkas.wasmBinaryPath].map(u => fetch(u).then(r => r.arrayBuffer())));
   const buat = d => mp.FaceLandmarker.createFromOptions(berkas, {
     baseOptions: { modelAssetBuffer: model.slice(), delegate: d },
     runningMode: 'VIDEO',
@@ -60,7 +64,9 @@ export async function muatPelacak({ jumlahWajah = 2, delegasi = ['GPU', 'CPU'] }
   for (const d of delegasi) {
     let fl = null;
     try {
+      if (tunggu) await tunggu();
       fl = await buat(d);
+      if (tunggu) await tunggu();
       fl.detectForVideo(kosong, 1);
       const p = new Pelacak(fl, d, performance.now() - t0, d === 'GPU' ? () => buat('CPU') : null);
       p.msTerakhir = 1;

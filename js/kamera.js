@@ -38,6 +38,22 @@ export function tutupKamera(video) {
  * supaya foto sama dengan yang dilihat.
  */
 export function ambilBingkai(video, kotak, cermin) {
+  const { sx, sy, sw, sh, lebar, tinggi } = potongBidik(video, kotak, cermin);
+  const c = document.createElement('canvas');
+  c.width = lebar;
+  c.height = tinggi;
+  const g = c.getContext('2d');
+  if (cermin) { g.translate(c.width, 0); g.scale(-1, 1); }
+  g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+
+/**
+ * Bagian video (piksel video, belum dicermin: sx, sy, sw, sh) yang terlihat di dalam `kotak`, dan ukuran fotonya
+ * (lebar x tinggi, paling lebar 1400 px). Dipakai ambilBingkai dan foto dengan efek wajah (wajah/kamera-efek.js),
+ * jadi potongannya selalu sama.
+ */
+export function potongBidik(video, kotak, cermin) {
   const vw = video.videoWidth, vh = video.videoHeight;
   const rv = video.getBoundingClientRect(), rk = kotak.getBoundingClientRect();
   const k = Math.max(rv.width / vw, rv.height / vh);
@@ -48,13 +64,7 @@ export function ambilBingkai(video, kotak, cermin) {
   sx = Math.max(0, Math.min(vw - sw, sx));
   sy = Math.max(0, Math.min(vh - sh, sy));
   const skala = Math.min(1, 1400 / sw);
-  const c = document.createElement('canvas');
-  c.width = Math.round(sw * skala);
-  c.height = Math.round(sh * skala);
-  const g = c.getContext('2d');
-  if (cermin) { g.translate(c.width, 0); g.scale(-1, 1); }
-  g.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
-  return c;
+  return { sx, sy, sw, sh, lebar: Math.round(sw * skala), tinggi: Math.round(sh * skala) };
 }
 
 /** Foto dari galeri, dipotong di tengah sesuai rasio kotak foto. */

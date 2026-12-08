@@ -126,6 +126,26 @@
 .kilat.nyala { animation: kilat .38s ease-out; }
 @keyframes kilat { from { opacity: 1; } to { opacity: 0; } }
 
+/* ---------- efek wajah: kanvas pratinjau di atas video; baki di bawah jendela bidik, di atas rana ---------- */
+.sel .efek-kanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.efek-baki { flex: none; margin: 8px -16px 0; }
+.efek-baki[hidden] { display: none; }
+.efek-baris { display: flex; gap: 8px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; }
+.efek-baris::-webkit-scrollbar { display: none; }
+.efek-baris button, .efek-varian button { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--garis); border-radius: 999px; background: var(--kertas); font: 800 13px/1.2 var(--badan); color: var(--garis); white-space: nowrap; }
+.efek-baris button { min-height: 40px; padding: 0 14px; }
+.efek-baris button[aria-checked="true"], .efek-varian button[aria-checked="true"] { background: var(--pilih); box-shadow: inset 0 0 0 1px var(--garis); }
+.efek-baris button:active, .efek-varian button:active { transform: translateY(1px); }
+/* pelacak wajah sedang dimuat untuk efek ini: cincin kecil di samping namanya */
+.efek-baris button.memuat::after { content: ""; width: 10px; height: 10px; border: 2px solid var(--tipis); border-top-color: var(--garis); border-radius: 50%; animation: putar .8s linear infinite; }
+@keyframes putar { to { transform: rotate(1turn); } }
+.efek-varian { display: flex; justify-content: center; gap: 6px; padding: 6px 16px 0; }
+.efek-varian[hidden] { display: none; }
+.efek-varian button { min-height: 34px; padding: 0 11px 0 4px; font-size: 12px; }
+.efek-varian .contoh { width: 22px; height: 22px; border-radius: 50%; background: var(--warna); box-shadow: inset 0 0 0 1.5px rgba(90, 42, 39, .22); }
+.efek-pesan { padding: 6px 16px 0; text-align: center; font: 700 13px/1.4 var(--badan); color: var(--redup); }
+.efek-pesan[hidden] { display: none; }
+
 /* ---------- serah HP ---------- */
 .judul-besar { margin-top: 18px; font: 400 var(--t1)/1.1 var(--jua); color: var(--garis); overflow-wrap: anywhere; }
 .sub { margin-top: 6px; font: 700 var(--t4)/1.4 var(--badan); color: var(--redup); }
@@ -258,14 +278,18 @@
   .depan-kanan > .balon .ekor { left: -24px; top: calc(50% - 12px); transform: rotate(-90deg); }
 
   /* kolom kanan: kepala di atas, ide pose sampai rana di tengah, sejajar jendela bidik */
-  .kamera-layar { max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr auto auto auto auto 1fr; column-gap: 44px; padding: 0 32px; }
+  .kamera-layar { max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr auto auto auto auto auto 1fr; column-gap: 44px; padding: 0 32px; }
   .kamera-tengah { display: contents; }
   .kamera-layar .atas { grid-column: 2; grid-row: 1; margin-top: 16px; }
   #kam-pose { grid-column: 2; grid-row: 3; margin: 0 0 30px; }
   .bidik { grid-column: 1; grid-row: 1 / -1; display: grid; align-items: center; padding: 28px 0; }
   .kamera-layar .maju { grid-column: 2; grid-row: 4; }
   .kamera-layar .ket { grid-column: 2; grid-row: 5; }
-  .kontrol { grid-column: 2; grid-row: 6; padding-top: 24px; }
+  .efek-baki { grid-column: 2; grid-row: 6; margin: 22px 0 0; }
+  .efek-baris { flex-wrap: wrap; overflow: visible; padding: 0; }
+  .efek-varian { justify-content: flex-start; padding: 10px 0 0; }
+  .efek-pesan { padding: 8px 0 0; text-align: left; }
+  .kontrol { grid-column: 2; grid-row: 7; padding-top: 24px; }
   .kilat { grid-column: 1 / -1; grid-row: 1 / -1; }
 
   .layar.hias { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); column-gap: 56px; padding: 0 32px; }
