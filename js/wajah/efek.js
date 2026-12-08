@@ -142,6 +142,14 @@ function putih(rias, tingkat) {
   };
 }
 
+/**
+ * Ubah bentuk dan retus untuk gaya kecantikan (nilai pada kekuatan 100; kekuatan bawaan 60 = 0,6 kalinya): mata
+ * membesar 11% di tengah (6,6% pada 60), rahang ditarik 5,5% lebar wajah (3,3%), gigi dan putih mata diputihkan,
+ * mata dipertajam, cahaya wajah lembut. Hanya gaya kecantikan; efek lucu (anjing, totol, kacamata) tetap wajah asli.
+ */
+const RETUS = { mataBesar: 0.11, tirus: 0.055, gigi: 1, mataPutih: 1, mataTajam: 1, cahayaWajah: 1 };
+const cantik = rias => ({ ...rias, ...RETUS });
+
 // bulu mata hanya di Lentik, Merona, dan Lipstik (Softlens tanpa bulu mata: lensa saja lebih bersih)
 const BULU_ALAMI = { jenis: 'natural', kuat: 0.5 };
 
@@ -154,16 +162,16 @@ const BULU_ALAMI = { jenis: 'natural', kuat: 0.5 };
  */
 export const RESEP = {
   asli: {},
-  halus: { rias: RIAS_HALUS },
+  halus: { rias: cantik(RIAS_HALUS) },
   lentik: {
-    rias: putih(RIAS_HALUS, 0.9),
+    rias: cantik(putih(RIAS_HALUS, 0.9)),
     bulu: { jenis: 'natural', kuat: 1 },
     perona: { warna: PERONA_TIPIS, kuat: 0.3 },
     bibir: { warna: BIBIR_ALAMI, kuat: 0.6 },
     varian: { natural: {}, tebal: { bulu: { jenis: 'tebal', kuat: 1 } } },
   },
   merona: {
-    rias: RIAS_MERONA, bulu: BULU_ALAMI,
+    rias: cantik(RIAS_MERONA), bulu: BULU_ALAMI,
     perona: { warna: PERONA_MERONA, kuat: 0.85 },
     bibir: { warna: BIBIR_MERONA, kuat: 0.8 },
     varian: {
@@ -172,7 +180,7 @@ export const RESEP = {
     },
   },
   lipstik: {
-    rias: putih(RIAS_HALUS, 0.75), bulu: BULU_ALAMI,
+    rias: cantik(putih(RIAS_HALUS, 0.75)), bulu: BULU_ALAMI,
     perona: { warna: PERONA_TIPIS, kuat: 0.25 },
     bibir: { warna: LIPSTIK_MAWAR, kuat: 1 },
     varian: {
@@ -182,18 +190,18 @@ export const RESEP = {
     },
   },
   softlens: {
-    rias: putih(RIAS_HALUS, 0.45),
+    rias: cantik(putih(RIAS_HALUS, 0.45)),
     bibir: { warna: BIBIR_ALAMI, kuat: 0.4 },
     lensa: { jenis: 'cokelat', kuat: 1 },
     varian: { cokelat: {}, abu: { lensa: { jenis: 'abu', kuat: 1 } }, hitam: { lensa: { jenis: 'hitam', kuat: 1 } } },
   },
   sejuk: {
-    rias: putih(RIAS_SEJUK, 0.6),
+    rias: cantik(putih(RIAS_SEJUK, 0.6)),
     perona: { warna: PERONA_TIPIS, kuat: 0.3 },
     bibir: { warna: BIBIR_MERAH, kuat: 0.8 },
   },
   kilau: {
-    rias: RIAS_MERONA, kuatRias: 0.6,
+    rias: cantik(RIAS_MERONA), kuatRias: 0.6,
     perona: { warna: PERONA_MERONA, kuat: 0.6 },
     bibir: { warna: BIBIR_MERONA, kuat: 0.5 },
     kilau: { titik: KILAU, dasar: 0.45 },
@@ -263,7 +271,8 @@ export function statusGambar(efek) {
  * kekuatan: 0..1, waktu: detik (kelip), opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi),
  * opsi.peta: potongan video untuk kanvas ini (lacak.js petaCover; kacamata 3D, kilap lipstik, softlens), opsi.sumber:
  * bingkai videonya (kilap lipstik, softlens). Mutu tampilan langsung (uji.js MUTU): opsi.irisan (bulu mata),
- * opsi.selangBaca (baca video untuk lensa dan kilap tiap sekian bingkai), opsi.skala3d (kacamata 3D).
+ * opsi.selangBaca (baca video untuk lensa dan kilap tiap sekian bingkai), opsi.skala3d (kacamata 3D). opsi.balik:
+ * piksel kanvas yang tampil ke piksel sebelum ubah bentuk (bentuk.js), untuk membaca video di tempat yang benar.
  */
 export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {}) {
   const r = resepUntuk(efek, varian);
@@ -472,7 +481,10 @@ function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
           const e = du * du + dv * dv;
           if (e < 9) w = Math.max(w, q.w * Math.exp(-e));
         }
-        a = m * w * (tk ? tk.v[baris + Math.min(tk.gw - 1, Math.floor((i * tk.gw) / gw))] : 0.45);
+        const v = tk ? tk.v[baris + Math.min(tk.gw - 1, Math.floor((i * tk.gw) / gw))] : 0.45;
+        a = m * w * v;
+        // titik kilau kecil yang tajam di guratan paling terang, hanya di bagian sorot yang kuat (bibir bawah)
+        if (v > 0.9 && w > 0.55) a = Math.max(a, m * Math.min(1, (v - 0.9) * 10) * w * 1.15);
       }
       d[o * 4] = cr; d[o * 4 + 1] = cg; d[o * 4 + 2] = cb;
       d[o * 4 + 3] = Math.round(jepit(a * kuat) * 255);

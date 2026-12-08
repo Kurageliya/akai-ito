@@ -17,6 +17,8 @@ import {
 } from './lacak.js';
 import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut, siapkanGambar, statusGambar } from './efek.js';
 import { buatRias } from './rias.js';
+import { hitungBentuk, ubahTitik, geserBentuk } from './bentuk.js';
+import { ukurWajah } from './titik.js';
 import { titik3d } from './kacamata3d.js';
 import { aktifkanProfil, catat, jam, selesaiBingkai, ringkasProfil } from './profil.js';
 
@@ -59,6 +61,7 @@ const k = {
   penghalus: new Penghalus(),
   wajah: [],
   kanvasTitik: new Map(),
+  titikUbah: new Map(),  // titik sesudah ubah bentuk per wajah (larik tetap, supaya simpanan lensa dan kilap terpakai)
   jalan: false,
   bingkai: 0,
   tanpaWajahSejak: 0,
@@ -388,7 +391,8 @@ function langkah(_, meta) {
     if (!t) { t = new Float32Array(478 * 2); k.kanvasTitik.set(w.id, t); }
     return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t, geserRamalan(w, ms)), pose: w.pose };
   });
-  if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
+  if (k.kanvasTitik.size > 6) { k.kanvasTitik.clear(); k.titikUbah.clear(); }
+  const balik = ubahBentuk(wajah, riasUntuk(k.efek, varianDari(k.efek), k.kekuatan), k.titikUbah);
   const mutu = MUTU[k.mutu];
   // biaya rias termasuk GPU diukur sesekali, hanya di ?prof=1: menunggu GPU menahan bingkai itu, jadi di tampilan
   // biasa gambar tersendat tiap detik
@@ -403,7 +407,7 @@ function langkah(_, meta) {
   k.mulut = wajah[0] ? bukaMulut(wajah[0]) : 0;
   const t1 = performance.now();
   gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000, {
-    peta, sumber: video, irisan: mutu.irisan, selangBaca: mutu.selangBaca, skala3d: mutu.skala3d,
+    peta, sumber: video, balik, irisan: mutu.irisan, selangBaca: mutu.selangBaca, skala3d: mutu.skala3d,
   });
   catat('hias', performance.now() - t1);
   if (ukur) akar.dataset.msHias = (performance.now() - t1).toFixed(1);
@@ -474,6 +478,29 @@ function aturMutu(meta) {
     k.mutu--;
     k.berat = k.ringan = 0;
   }
+}
+
+/**
+ * Ubah bentuk (bentuk.js) untuk nilai rias r: tiap wajah diberi medan gesernya (w.bentuk, dipakai rias.js), lalu
+ * titiknya dipindah ke tempatnya di gambar yang sudah diubah (larik per wajah dari simpan, atau baru), supaya hiasan
+ * tetap tepat di mata yang membesar dan rahang yang menyempit. Tanpa WebGL atau tanpa ubah bentuk: tidak berubah.
+ * Hasil: fungsi balik (piksel kanvas yang tampil -> piksel sebelum diubah) untuk membaca video, atau null.
+ */
+function ubahBentuk(wajah, r, simpan = null) {
+  if (!rias || !r || !(r.mataBesar > 0 || r.tirus > 0)) return null;
+  const daftar = wajah.map(w => hitungBentuk(w.t, ukurWajah(w.t), r.mataBesar, r.tirus));
+  if (!daftar.some(Boolean)) return null;
+  wajah.forEach((w, i) => {
+    w.bentuk = daftar[i];
+    let t = simpan?.get(w.id);
+    if (!t) { t = new Float32Array(w.t.length); simpan?.set(w.id, t); }
+    w.t = ubahTitik(w.t, daftar, t);
+  });
+  const d = [0, 0];
+  return (x, y) => {
+    geserBentuk(daftar, x, y, d);
+    return [x + d[0], y + d[1]];
+  };
 }
 
 /**
@@ -549,10 +576,11 @@ async function buatFoto(p) {
     id: `foto-${i}`, jawOpen: h.jaw[i], t: keKanvas(titikWajah(h, i), peta),
     pose: h.adaPose[i] ? h.pose.subarray(i * 16, i * 16 + 16) : null,
   }));
+  const varian = varianDari(k.efek);
+  const balik = ubahBentuk(wajah, riasUntuk(k.efek, varian, k.kekuatan));
   lukisBingkai(fctx, mentah, peta, wajah, waktu);
   await siapkanGambar(k.efek);
-  const varian = varianDari(k.efek);
-  gambarEfek(fctx, wajah, k.efek, varian, k.kekuatan, waktu, { beku: true, peta, sumber: mentah });
+  gambarEfek(fctx, wajah, k.efek, varian, k.kekuatan, waktu, { beku: true, peta, sumber: mentah, balik });
 
   const blob = await new Promise(r => foto.toBlob(r, 'image/jpeg', 0.92));
   berhenti();

@@ -16,6 +16,12 @@ export const KELOPAK_BAWAH = [
 /** Pusat iris; empat titik sesudahnya adalah tepi iris itu (468: 469-472, 473: 474-477). */
 export const IRIS = [468, 473];
 
+/** Pusat iris (468 atau 473) yang terdekat ke titik (x, y), misalnya tengah sudut-sudut satu mata. */
+export function irisTerdekat(t, x, y) {
+  const [a, b] = IRIS;
+  return Math.hypot(t[b * 2] - x, t[b * 2 + 1] - y) < Math.hypot(t[a * 2] - x, t[a * 2 + 1] - y) ? b : a;
+}
+
 /** Bibir: tepi luar dan tepi dalam (mulut), masing-masing urut melingkar. */
 export const BIBIR_LUAR = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];
 export const BIBIR_DALAM = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];

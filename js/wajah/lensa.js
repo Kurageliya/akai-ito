@@ -377,19 +377,47 @@ function kanvasLapis(t, baru, nama, w, h) {
 
 /**
  * Terang (Y, 0..1) dan kejenuhan warna (S, 0..1) bingkai video di kisi wajah (MW x MH sel, satu sel = f piksel kanvas,
- * mulai X0, Y0), dicermin dan dipotong seperti kanvas. Dipanggil hanya saat lensa dihitung ulang.
+ * mulai X0, Y0), dicermin dan dipotong seperti kanvas. Dipanggil hanya saat lensa dihitung ulang. Kalau wajah diubah
+ * bentuknya (opsi.balik), tiap sel membaca video di tempat asalnya (mata yang membesar diambil dari mata yang lebih
+ * kecil di video).
  */
 function terangVideo(X0, Y0, f, MW, MH, opsi) {
   const t0 = jam();
-  const p = opsi.peta, bw = MW * f, bh = MH * f;
-  const [, vg] = kanvasBaca('lensa-video', MW, MH);
-  const vx = (p.cermin ? p.lebar - (X0 + bw) : X0) / p.k + p.sx, vy = Y0 / p.k + p.sy;
-  vg.setTransform(p.cermin ? -1 : 1, 0, 0, 1, p.cermin ? MW : 0, 0);
-  vg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, MW, MH);
-  const v = vg.getImageData(0, 0, MW, MH).data;
+  const p = opsi.peta, balik = opsi.balik;
+  // daerah yang dibaca: kisi itu sendiri, atau kotak semua tempat asal sel-selnya
+  let bx = X0, by = Y0, asal = null;
+  let RW = MW, RH = MH;
+  if (balik) {
+    asal = new Float32Array(MW * MH * 2);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let j = 0, i = 0; j < MH; j++) {
+      for (let c = 0; c < MW; c++, i++) {
+        const [sx, sy] = balik(X0 + (c + 0.5) * f, Y0 + (j + 0.5) * f);
+        asal[i * 2] = sx;
+        asal[i * 2 + 1] = sy;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+    }
+    bx = x0 - f;
+    by = y0 - f;
+    RW = Math.ceil((x1 + f - bx) / f) + 1;
+    RH = Math.ceil((y1 + f - by) / f) + 1;
+  }
+  const bw = RW * f, bh = RH * f;
+  const [, vg] = kanvasBaca('lensa-video', RW, RH);
+  const vx = (p.cermin ? p.lebar - (bx + bw) : bx) / p.k + p.sx, vy = by / p.k + p.sy;
+  vg.setTransform(p.cermin ? -1 : 1, 0, 0, 1, p.cermin ? RW : 0, 0);
+  vg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, RW, RH);
+  const v = vg.getImageData(0, 0, RW, RH).data;
   const Y = new Float32Array(MW * MH), S = new Float32Array(MW * MH);
   for (let i = 0; i < MW * MH; i++) {
-    const r = v[i * 4], g = v[i * 4 + 1], b = v[i * 4 + 2], hi = Math.max(r, g, b);
+    let o = i;
+    if (asal) {
+      const c = Math.min(RW - 1, Math.max(0, Math.floor((asal[i * 2] - bx) / f)));
+      const r = Math.min(RH - 1, Math.max(0, Math.floor((asal[i * 2 + 1] - by) / f)));
+      o = r * RW + c;
+    }
+    const r = v[o * 4], g = v[o * 4 + 1], b = v[o * 4 + 2], hi = Math.max(r, g, b);
     Y[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     S[i] = hi ? (hi - Math.min(r, g, b)) / hi : 0;
   }
