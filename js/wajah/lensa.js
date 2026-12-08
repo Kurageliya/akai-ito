@@ -20,6 +20,7 @@
 
 import { KELOPAK, KELOPAK_BAWAH, IRIS } from './titik.js';
 import { acakBenih, kanvasBaca, kanvasBaru, kanvasKerja, pilihTingkat, rgba, jepit } from './bantu.js';
+import { catat, jam } from './profil.js';
 
 /**
  * Semua jari-jari dalam pecahan jari-jari lensa (besar x iris asli). warna/terang/gelap: warna dasar dan guratan lapis
@@ -149,18 +150,19 @@ function buatTekstur(jenis) {
 }
 
 /**
- * Tampilan langsung: terang video di sekitar mata dibaca ulang tiap sekian bingkai. Membaca bingkai video ke memori
- * biasa adalah bagian termahal (sekitar 3 ms per baca di laptop uji); di antaranya yang lama dipakai lagi di kotak
- * mata yang sekarang. Foto selalu membaca ulang.
+ * Tampilan langsung: lensa (topeng, bayang, dan kedua lapisnya) dihitung ulang tiap sekian bingkai; di antaranya
+ * lapis yang sudah jadi digambar lagi, digeser mengikuti pusat iris. Menghitung ulang (membaca bingkai video ke memori
+ * biasa, topeng di CPU, beberapa kanvas kerja) jauh lebih mahal daripada menempel dua lapis, terutama di HP lambat.
+ * Dihitung ulang juga kalau mata bergerak jauh, mengecil atau membesar, atau membuka-menutup. Foto selalu menghitung.
  */
-const TERANG_SEGAR = 3;
-const terangLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wajah yang sama di tampilan langsung)
+const SELANG_LENSA = 3;
+const lensaLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wajah yang sama di tampilan langsung)
 
 /**
  * Lensa di kedua mata satu wajah. kuat 0..1 (sudah dikali geser kekuatan). opsi.peta, opsi.sumber: potongan dan
  * bingkai video kanvas ini (lacak.js petaCover), untuk melihat bagian iris yang benar-benar tampak; tanpa itu hanya
- * garis kelopak.
- * opsi.beku: foto (video selalu dibaca ulang).
+ * garis kelopak. opsi.beku: foto (selalu dihitung); opsi.selangBaca: hitung ulang tiap sekian bingkai (bawaan
+ * SELANG_LENSA).
  */
 export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
   if (kuat <= 0.01 || !LENSA[jenis]) return;
@@ -196,9 +198,19 @@ export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
     }
     // arah sepanjang garis mata dan ke bawah tegak lurus garis mata
     const ux = (dx - sx) / ew, uy = (dy - sy) / ew;
-    mata.push({ m, atas, cx, cy, R, pts, kotak, ux, uy, vx: -uy, vy: ux });
+    mata.push({ m, atas, cx, cy, R, buka: buka / ew, pts, kotak, ux, uy, vx: -uy, vy: ux });
   }
-  if (!mata.length) return;
+
+  // lapis yang sudah jadi masih bisa dipakai: tempel lagi, digeser mengikuti pusat iris
+  const lalu = opsi.beku ? null : lensaLalu.get(t);
+  if (lalu && lalu.jenis === jenis && ++lalu.umur < (opsi.selangBaca || SELANG_LENSA) && masihCocok(lalu, mata)) {
+    for (const e of mata) {
+      const c = lalu.mata.find(x => x.m === e.m);
+      for (const l of c.lapis) tempel(ctx, l, e.cx - c.lcx, e.cy - c.lcy, alfa * c.pudar);
+    }
+    return;
+  }
+  if (!mata.length) { lensaLalu.delete(t); return; }
 
   // satu kisi kecil untuk wajah ini: satu sel = f piksel kanvas = lebar tepi lembut saat diperbesar
   const f = Math.min(4, Math.max(0.8, (mata.reduce((s, e) => s + e.R, 0) / mata.length) * 0.11));
@@ -206,8 +218,9 @@ export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
   const Y0 = Math.floor(Math.min(...mata.map(e => e.kotak[1])) - 3 * f);
   const MW = Math.ceil((Math.max(...mata.map(e => e.kotak[2])) + 3 * f - X0) / f) + 1;
   const MH = Math.ceil((Math.max(...mata.map(e => e.kotak[3])) + 3 * f - Y0) / f) + 1;
-  const terang = opsi.peta && opsi.sumber ? terangVideo(t, X0, Y0, f, MW, MH, opsi) : null;
+  const terang = opsi.peta && opsi.sumber ? terangVideo(X0, Y0, f, MW, MH, opsi) : null;
 
+  const simpan = { jenis, umur: 0, mata: [] };
   for (const e of mata) {
     const { atas, ux, uy, vx, vy } = e;
     let { cx, cy, R } = e;
@@ -267,6 +280,8 @@ export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
     }
     let pudar = luas ? jepit((tampak / luas - 0.22) / 0.2) : 0;
     if (gelap && pudar > 0.01) pudar = Math.min(pudar, adaSklera(kelopak, gelap, terang.S, MW, i0, j0, mw, mh));
+    const isian = { m: e.m, lcx: e.cx, lcy: e.cy, R: e.R, buka: e.buka, pudar, lapis: [] };
+    simpan.mata.push(isian);
     if (pudar <= 0.01) continue;
     const inti = kanvasTopeng(`lensa-inti-${e.m}`, kelopak, gelap && lebarkan(gelap, mw, mh, 1, 1.5), mw, mh);
     const tepi = kanvasTopeng(`lensa-tepi-${e.m}`, kelopak, gelap && lebarkan(gelap, mw, mh, 2, 2.2), mw, mh);
@@ -295,9 +310,9 @@ export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
     sg.setTransform(1, 0, 0, 1, 0, 0);
     sg.drawImage(inti, 0, 0);
 
-    // satu lapis: tekstur lensa (ditambah bayang) di kanvas kerja, dipotong topeng, lalu dicampur ke ctx
-    const lapis = (nama, sumber, mode, bayang, topeng) => {
-      const [W, wg] = kanvasKerja(nama, bw, bh);
+    // satu lapis: tekstur lensa (ditambah bayang) di kanvas lapis mata ini, dipotong topeng, lalu dicampur ke ctx
+    const lapis = (sumber, mode, bayang, topeng) => {
+      const W = kanvasLapis(t, opsi.beku, `${e.m}-${isian.lapis.length}`, bw, bh), wg = W.getContext('2d');
       if (sumber) {
         const lv = pilihTingkat(sumber, 2 * Rl);
         const k = 2 / lv.w;
@@ -308,52 +323,77 @@ export function gambarLensa(ctx, t, g, jenis, kuat, opsi = {}) {
       if (bayang) wg.drawImage(S, 0, 0, mw, mh, 0, 0, mw * f, mh * f);
       wg.globalCompositeOperation = 'destination-in';
       wg.drawImage(topeng, 0, 0, mw, mh, 0, 0, mw * f, mh * f);
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = mode;
-      ctx.globalAlpha = alfa * pudar;
-      ctx.drawImage(W, 0, 0, bw, bh, x0, y0, bw, bh);
-      ctx.restore();
+      wg.globalCompositeOperation = 'source-over';
+      const l = { c: W, mode, x0, y0, bw, bh };
+      isian.lapis.push(l);
+      tempel(ctx, l, 0, 0, alfa * pudar);
     };
-    if (tx.warna) lapis('lensa-isi', tx.warna, 'screen', false, inti);
-    else lapis('lensa-isi', tx.gelap, 'soft-light', false, inti);
-    lapis('lensa-cincin', tx.cincin, 'multiply', true, tepi);
+    if (tx.warna) lapis(tx.warna, 'screen', false, inti);
+    else lapis(tx.gelap, 'soft-light', false, inti);
+    lapis(tx.cincin, 'multiply', true, tepi);
   }
+  if (!opsi.beku) lensaLalu.set(t, simpan);
+}
+
+/** Lapis yang tersimpan masih cocok: mata yang sama, tidak bergeser jauh, ukuran dan bukaan hampir sama. */
+function masihCocok(lalu, mata) {
+  if (lalu.mata.length !== mata.length) return false;
+  return mata.every(e => {
+    const c = lalu.mata.find(x => x.m === e.m);
+    return c && Math.hypot(e.cx - c.lcx, e.cy - c.lcy) < 0.5 * e.R && Math.abs(e.R - c.R) < 0.08 * c.R
+      && Math.abs(e.buka - c.buka) < 0.06;
+  });
+}
+
+/** Tempel satu lapis lensa (l: kanvas, mode campur, letak) ke ctx, digeser dx, dy. */
+function tempel(ctx, l, dx, dy, alfa) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = l.mode;
+  ctx.globalAlpha = alfa;
+  ctx.drawImage(l.c, 0, 0, l.bw, l.bh, l.x0 + dx, l.y0 + dy, l.bw, l.bh);
+  ctx.restore();
+}
+
+const kanvasPerWajah = new WeakMap();
+
+/**
+ * Kanvas lapis bernama milik wajah ini (disimpan antar bingkai untuk ditempel lagi), tepat w x h dan kosong. Foto
+ * memakai kanvas baru, jadi tidak mengganggu simpanan tampilan langsung.
+ */
+function kanvasLapis(t, baru, nama, w, h) {
+  if (baru) return kanvasBaru(w, h)[0];
+  let semua = kanvasPerWajah.get(t);
+  if (!semua) kanvasPerWajah.set(t, (semua = {}));
+  let c = semua[nama];
+  if (!c) c = semua[nama] = kanvasBaru(w, h)[0];
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else c.getContext('2d').clearRect(0, 0, w, h);
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  return c;
 }
 
 /**
  * Terang (Y, 0..1) dan kejenuhan warna (S, 0..1) bingkai video di kisi wajah (MW x MH sel, satu sel = f piksel kanvas,
- * mulai X0, Y0), dicermin dan dipotong seperti kanvas. Tampilan langsung memakai bacaan lama sampai TERANG_SEGAR
- * bingkai (ukuran kisinya diubah kalau perlu), foto selalu membaca ulang.
+ * mulai X0, Y0), dicermin dan dipotong seperti kanvas. Dipanggil hanya saat lensa dihitung ulang.
  */
-function terangVideo(t, X0, Y0, f, MW, MH, opsi) {
-  let c = terangLalu.get(t);
-  if (opsi.beku || !c || ++c.umur >= TERANG_SEGAR || Math.abs(c.MW - MW) > 2 || Math.abs(c.MH - MH) > 2) {
-    const p = opsi.peta, bw = MW * f, bh = MH * f;
-    const [, vg] = kanvasBaca('lensa-video', MW, MH);
-    const vx = (p.cermin ? p.lebar - (X0 + bw) : X0) / p.k + p.sx, vy = Y0 / p.k + p.sy;
-    vg.setTransform(p.cermin ? -1 : 1, 0, 0, 1, p.cermin ? MW : 0, 0);
-    vg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, MW, MH);
-    const v = vg.getImageData(0, 0, MW, MH).data;
-    const Y = new Float32Array(MW * MH), S = new Float32Array(MW * MH);
-    for (let i = 0; i < MW * MH; i++) {
-      const r = v[i * 4], g = v[i * 4 + 1], b = v[i * 4 + 2], hi = Math.max(r, g, b);
-      Y[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      S[i] = hi ? (hi - Math.min(r, g, b)) / hi : 0;
-    }
-    c = { Y, S, MW, MH, umur: 0 };
-    if (!opsi.beku) terangLalu.set(t, c);
-  }
-  if (c.MW === MW && c.MH === MH) return c;
+function terangVideo(X0, Y0, f, MW, MH, opsi) {
+  const t0 = jam();
+  const p = opsi.peta, bw = MW * f, bh = MH * f;
+  const [, vg] = kanvasBaca('lensa-video', MW, MH);
+  const vx = (p.cermin ? p.lebar - (X0 + bw) : X0) / p.k + p.sx, vy = Y0 / p.k + p.sy;
+  vg.setTransform(p.cermin ? -1 : 1, 0, 0, 1, p.cermin ? MW : 0, 0);
+  vg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, MW, MH);
+  const v = vg.getImageData(0, 0, MW, MH).data;
   const Y = new Float32Array(MW * MH), S = new Float32Array(MW * MH);
-  for (let j = 0; j < MH; j++) {
-    const baris = Math.min(c.MH - 1, Math.floor((j * c.MH) / MH)) * c.MW;
-    for (let i = 0; i < MW; i++) {
-      const o = baris + Math.min(c.MW - 1, Math.floor((i * c.MW) / MW));
-      Y[j * MW + i] = c.Y[o];
-      S[j * MW + i] = c.S[o];
-    }
+  for (let i = 0; i < MW * MH; i++) {
+    const r = v[i * 4], g = v[i * 4 + 1], b = v[i * 4 + 2], hi = Math.max(r, g, b);
+    Y[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    S[i] = hi ? (hi - Math.min(r, g, b)) / hi : 0;
   }
+  catat('baca', jam() - t0);
   return { Y, S };
 }
 

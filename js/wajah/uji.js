@@ -2,15 +2,23 @@
 // Untuk mengecek di HP sungguhan apakah pelacakan lancar dan efek mana yang disukai. Belum ditautkan dari aplikasi.
 // ?titik=1,10,152 menggambar titik jaring wajah (dan nomor titik yang disebut) untuk menyetel letak; ?titik=3d juga
 // menggambar proyeksi model wajah kanonik lewat matriks pose (cek kamera kacamata 3D), galatnya di data-galat3d.
-// ?efek=kilau memilih efek awal, ?varian=tebal pilihan awalnya.
+// ?efek=kilau memilih efek awal, ?varian=tebal pilihan awalnya. ?prof=1 menambah baris biaya per tahap (median ms,
+// profil.js) di statistik dan di data-prof. ?pekerja=0 memaksa deteksi di utas utama (untuk membandingkan).
+// ?mutu=0..3 mengunci mutu tampilan (MUTU); tanpa itu mutu turun-naik sendiri mengikuti beban.
 // Efek: rias seluruh layar lewat WebGL (rias.js), lalu hiasan 2D di atasnya (efek.js). Tanpa WebGL hanya hiasan 2D.
+// Deteksi wajah jalan di Web Worker (pekerja.js): gambar digambar tiap bingkai video dengan titik terakhir (diramal
+// sedikit ke depan), jadi deteksi yang lambat tidak membuat kamera tersendat. Statistik memisahkan fps gambar dan
+// deteksi per detik.
 
 import { bisaKamera, bukaKamera, tutupKamera } from '../kamera.js';
 import { simpanGambar } from '../simpan.js';
-import { muatPelacak, Penghalus, petaCover, gambarBingkai, keKanvas, nilaiBentuk } from './lacak.js';
+import {
+  muatPelacak, muatPelacakPekerja, Penghalus, petaCover, gambarBingkai, keKanvas, geserRamalan, titikWajah,
+} from './lacak.js';
 import { EFEK, riasUntuk, gambarEfek, gambarTitik, bukaMulut, siapkanGambar, statusGambar } from './efek.js';
 import { buatRias } from './rias.js';
 import { titik3d } from './kacamata3d.js';
+import { aktifkanProfil, catat, jam, selesaiBingkai, ringkasProfil } from './profil.js';
 
 const $ = id => document.getElementById(id);
 const akar = $('uji'), video = $('video'), kanvas = $('kanvas'), ctx = kanvas.getContext('2d');
@@ -20,6 +28,26 @@ const TITIK3D = !!param.get('titik')?.split(',').includes('3d');
 const BATAS_LAMBAT = 35; // ms rata-rata; di atas ini deteksi tiap dua bingkai
 // ?delegasi=CPU memaksa CPU (untuk membandingkan dengan GPU)
 const DELEGASI = param.get('delegasi')?.toUpperCase() === 'CPU' ? ['CPU'] : ['GPU', 'CPU'];
+const PROF = param.get('prof') === '1';
+const PEKERJA = param.get('pekerja') !== '0';
+
+/**
+ * Mutu tampilan langsung, dari penuh (0) sampai paling ringan (3, untuk HP kelas Helio/Mali). Foto selalu MUTU[0].
+ * skala: ukuran rias terhadap kanvas; ambil, halus, cahaya: kulit halus dan cahaya (rias.js); irisan: bulu mata;
+ * selangBaca: baca video untuk lensa dan kilap tiap sekian bingkai; skala3d: kacamata 3D.
+ */
+const MUTU = [
+  { skala: 1, ambil: 16, halus: 1, cahaya: true, irisan: 20, selangBaca: 3, skala3d: 1 },
+  { skala: 0.85, ambil: 12, halus: 1, cahaya: true, irisan: 16, selangBaca: 4, skala3d: 0.85 },
+  { skala: 0.7, ambil: 10, halus: 0.5, cahaya: true, irisan: 12, selangBaca: 6, skala3d: 0.7 },
+  { skala: 0.55, ambil: 8, halus: 0.5, cahaya: false, irisan: 10, selangBaca: 8, skala3d: 0.55 },
+];
+const MUTU_KUNCI = param.has('mutu')
+  ? Math.max(0, Math.min(MUTU.length - 1, Math.round(+param.get('mutu')) || 0))
+  : null;
+/** Batas beban utas utama (median ms per bingkai, satu detik) dan bingkai yang terlewat, untuk mengatur mutu. */
+const BEBAN_BERAT = 18, BEBAN_RINGAN = 9, HILANG_BERAT = 0.15, HILANG_RINGAN = 0.08;
+aktifkanProfil(PROF);
 
 const k = {
   efek: EFEK.some(e => e.id === param.get('efek')) ? param.get('efek') : 'halus',
@@ -43,6 +71,16 @@ const k = {
   memotret: false,
   mulut: 0,
   msRias: 0,     // biaya rias WebGL per bingkai (diukur tiap 30 bingkai, termasuk menunggu GPU)
+  deteksiHitung: 0, // deteksi sejak hitungan fps terakhir
+  fpsDeteksi: 0,
+  mutu: MUTU_KUNCI ?? 0,
+  beban: [],    // ms utas utama per bingkai (satu detik terakhir)
+  berat: 0,     // detik berturut-turut yang terlalu berat / ringan
+  ringan: 0,
+  sajian: 0,    // presentedFrames video di hitungan terakhir (requestVideoFrameCallback)
+  fpsPuncak: 0,
+  hilang: 0,
+  bebanMedian: 0,
 };
 if (TITIK || TITIK3D) window.__uji = k; // untuk alat uji
 
@@ -139,17 +177,31 @@ function perbaruiStatistik() {
   // dua baris tetap (pelacak, lalu video), supaya jendela bidik tidak berubah ukuran saat angkanya berganti
   const p = k.pelacak, atas = [], bawah = [];
   if (p) {
-    atas.push(p.delegasi, `muat ${angka(p.msMuat / 1000, 1)} dtk`, `deteksi ${angka(p.rataMs)} ms`);
-    if (p.rataMs > BATAS_LAMBAT) atas.push('tiap 2 bingkai');
+    atas.push(`${p.delegasi}${p.pekerja ? ' pekerja' : ''}`, `muat ${angka(p.msMuat / 1000, 1)} dtk`);
+    atas.push(`deteksi ${angka(p.rataMs)} ms`);
+    if (p.pekerja) atas.push(`${angka(k.fpsDeteksi)}/dtk`);
+    else if (p.rataMs > BATAS_LAMBAT) atas.push('tiap 2 bingkai');
   } else if (k.memuat) atas.push('memuat pelacak');
   else if (akar.dataset.pelacak === 'gagal') atas.push('pelacak gagal');
   if (video.videoWidth) bawah.push(`${angka(k.fps)} fps`, `${video.videoWidth}×${video.videoHeight}`);
   if (p) bawah.push(`${k.wajah.length} wajah`);
+  if (video.videoWidth) bawah.push(`mutu ${k.mutu}${MUTU_KUNCI != null ? ' terkunci' : ''}`);
   if (!rias) bawah.push('tanpa WebGL');
   else if (k.msRias) bawah.push(`rias ${angka(k.msRias, 1)} ms`);
   if (k.efek === 'anjing' && k.wajah.length) bawah.push(`mulut ${angka(k.mulut, 2)}`);
   const gambar = statusGambar(k.efek);
   if (gambar) bawah.push(gambar);
+  if (PROF) {
+    const r = ringkasProfil();
+    const tahap = Object.entries(r).map(([n, [m]]) => `${n} ${angka(m, 1)}`);
+    const isi = [`prof ${angka(k.fpsDeteksi)} det/dtk`, ...tahap].join(' · ');
+    let baris = $('stat-prof');
+    if (!baris) { baris = document.createElement('span'); baris.id = 'stat-prof'; $('statistik').append(baris); }
+    baris.textContent = isi;
+    akar.dataset.prof = JSON.stringify({
+      fps: k.fps, fpsDeteksi: k.fpsDeteksi, mutu: k.mutu, hilang: k.hilang, beban: k.bebanMedian, ...r,
+    });
+  }
   $('stat-atas').textContent = atas.join(' · ') || ' ';
   $('stat-bawah').textContent = bawah.join(' · ') || ' ';
   akar.dataset.fps = Math.round(k.fps);
@@ -210,7 +262,7 @@ async function muat() {
   const jam = setInterval(() => status(`Menyiapkan pelacak wajah... ${Math.floor((performance.now() - k.muatSejak) / 1000)} dtk`), 250);
   status('Menyiapkan pelacak wajah... 0 dtk');
   try {
-    const [p] = await Promise.all([muatPelacak({ jumlahWajah: 2, delegasi: DELEGASI }), siapkanGambar()]);
+    const [p] = await Promise.all([pilihPelacak(), siapkanGambar()]);
     k.pelacak = p;
     akar.dataset.pelacak = 'siap';
     akar.dataset.delegasi = p.delegasi;
@@ -228,6 +280,19 @@ async function muat() {
   }
 }
 
+/** Pelacak di pekerja kalau bisa (deteksi tidak menahan gambar), kalau tidak di utas utama. */
+async function pilihPelacak() {
+  const pilihan = { jumlahWajah: 2, delegasi: DELEGASI };
+  if (PEKERJA) {
+    try {
+      return await muatPelacakPekerja(pilihan);
+    } catch (e) {
+      console.warn('Pelacak di pekerja tidak bisa dipakai, pakai utas utama:', e?.message || e);
+    }
+  }
+  return muatPelacak(pilihan);
+}
+
 /** GPU kadang baru gagal saat deteksi pertama (bukan saat dibuat); pindah ke CPU sekali. */
 async function gagalDeteksi(e) {
   const p = k.pelacak;
@@ -238,9 +303,14 @@ async function gagalDeteksi(e) {
     akar.dataset.delegasi = p.delegasi;
     k.gantiCpu = false;
   } catch (e2) {
-    akar.dataset.pelacak = 'gagal';
-    pesan('Pelacak wajah berhenti', String(e2?.message || e2), null);
+    pelacakBerhenti(e2?.message || e2);
   }
+}
+
+function pelacakBerhenti(galat) {
+  if (akar.dataset.pelacak === 'gagal') return;
+  akar.dataset.pelacak = 'gagal';
+  pesan('Pelacak wajah berhenti', String(galat), null);
 }
 
 // ---------- putaran: tiap bingkai video baru ----------
@@ -276,24 +346,38 @@ function ukurKanvas() {
   if (kanvas.width !== w || kanvas.height !== h) { kanvas.width = w; kanvas.height = h; }
 }
 
-function langkah() {
+function langkah(_, meta) {
   if (!k.jalan) return;
   jadwal();
   if (!video.videoWidth || !k.ukuran.w) return;
   const ms = performance.now();
   ukurKanvas();
   const p = k.pelacak;
-  if (p && !k.gantiCpu && akar.dataset.pelacak === 'siap') {
+  const tDeteksi = jam();
+  const rasio = video.videoHeight / video.videoWidth;
+  if (p?.pekerja && akar.dataset.pelacak === 'siap') {
+    // pekerja: bingkai ini dikirim kalau pekerja sedang kosong (tidak diantrekan), hasilnya dipakai begitu datang;
+    // gambar tetap jalan tiap bingkai dengan titik terakhir
+    if (!p.sibuk) {
+      p.deteksi(video, ms).then(h => {
+        if (p.galat) pelacakBerhenti(p.galat);
+        k.wajah = k.penghalus.perbarui(h, ms, rasio);
+        k.deteksiHitung++;
+      }).catch(e => console.warn('Deteksi gagal:', e?.message || e));
+    }
+  } else if (p && !k.gantiCpu && akar.dataset.pelacak === 'siap') {
     const lewati = p.rataMs > BATAS_LAMBAT && k.bingkai % 2 === 1;
     if (!lewati) {
       try {
         const h = p.deteksi(video, ms);
-        k.wajah = k.penghalus.perbarui(h, ms, video.videoHeight / video.videoWidth);
+        k.wajah = k.penghalus.perbarui(h, ms, rasio);
+        k.deteksiHitung++;
       } catch (e) {
         gagalDeteksi(e);
       }
     }
   }
+  catat('deteksi', jam() - tDeteksi);
   k.bingkai++;
   const peta = petaCover(video.videoWidth, video.videoHeight, kanvas.width, kanvas.height, true);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -302,12 +386,14 @@ function langkah() {
   const wajah = k.wajah.map(w => {
     let t = k.kanvasTitik.get(w.id);
     if (!t) { t = new Float32Array(478 * 2); k.kanvasTitik.set(w.id, t); }
-    return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t), pose: w.pose };
+    return { id: w.id, jawOpen: w.jawOpen, t: keKanvas(w.n, peta, t, geserRamalan(w, ms)), pose: w.pose };
   });
   if (k.kanvasTitik.size > 6) k.kanvasTitik.clear();
-  // biaya rias diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
-  const ukur = k.bingkai % 30 === 0, t0 = performance.now();
-  const lewatGl = lukisBingkai(ctx, video, peta, wajah, ms / 1000);
+  const mutu = MUTU[k.mutu];
+  // biaya rias termasuk GPU diukur sesekali, hanya di ?prof=1: menunggu GPU menahan bingkai itu, jadi di tampilan
+  // biasa gambar tersendat tiap detik
+  const ukur = PROF && k.bingkai % 30 === 0, t0 = performance.now();
+  const lewatGl = lukisBingkai(ctx, video, peta, wajah, ms / 1000, mutu);
   if (ukur) {
     if (lewatGl) rias.tunggu();
     k.msRias = lewatGl ? performance.now() - t0 : 0;
@@ -316,7 +402,10 @@ function langkah() {
   }
   k.mulut = wajah[0] ? bukaMulut(wajah[0]) : 0;
   const t1 = performance.now();
-  gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000, { peta, sumber: video });
+  gambarEfek(ctx, wajah, k.efek, varianDari(k.efek), k.kekuatan, ms / 1000, {
+    peta, sumber: video, irisan: mutu.irisan, selangBaca: mutu.selangBaca, skala3d: mutu.skala3d,
+  });
+  catat('hias', performance.now() - t1);
   if (ukur) akar.dataset.msHias = (performance.now() - t1).toFixed(1);
   if (TITIK) gambarTitik(ctx, wajah, TITIK);
   if (TITIK3D) {
@@ -331,7 +420,10 @@ function langkah() {
   k.hitung++;
   if (ms - k.awalFps >= 1000) {
     k.fps = (k.hitung * 1000) / (ms - k.awalFps);
+    k.fpsDeteksi = (k.deteksiHitung * 1000) / (ms - k.awalFps);
+    aturMutu(meta);
     k.hitung = 0;
+    k.deteksiHitung = 0;
     k.awalFps = ms;
   }
   if (p && !k.memuat) {
@@ -345,27 +437,71 @@ function langkah() {
   }
   akar.dataset.wajah = k.wajah.length;
   perbaruiRana();
+  const beban = performance.now() - ms;
+  k.beban.push(beban);
+  if (k.beban.length > 60) k.beban.shift();
+  catat('bingkai', beban);
+  selesaiBingkai();
+}
+
+/**
+ * Mutu turun satu tingkat kalau dua detik berturut-turut terlalu berat (utas utama lebih dari BEBAN_BERAT ms per
+ * bingkai, atau lebih dari HILANG_BERAT bingkai video terlewat), naik satu tingkat kalau enam detik berturut-turut
+ * ringan. Turun cepat dan naik pelan, jadi tidak bolak-balik. Bingkai terlewat: dari presentedFrames
+ * (requestVideoFrameCallback), atau fps dibanding fps tertinggi yang pernah terlihat (kamera).
+ */
+function aturMutu(meta) {
+  const urut = [...k.beban].sort((a, b) => a - b), beban = urut[urut.length >> 1] || 0;
+  k.beban.length = 0;
+  let hilang = 0;
+  if (meta?.presentedFrames != null) {
+    const disajikan = meta.presentedFrames - k.sajian;
+    if (k.sajian && disajikan > 0) hilang = Math.max(0, 1 - k.hitung / disajikan);
+    k.sajian = meta.presentedFrames;
+  } else {
+    k.fpsPuncak = Math.max(k.fpsPuncak, k.fps);
+    if (k.fpsPuncak > 0) hilang = Math.max(0, 1 - k.fps / k.fpsPuncak);
+  }
+  k.bebanMedian = beban;
+  k.hilang = hilang;
+  if (MUTU_KUNCI != null || !k.wajah.length) return;
+  k.berat = beban > BEBAN_BERAT || hilang > HILANG_BERAT ? k.berat + 1 : 0;
+  k.ringan = beban < BEBAN_RINGAN && hilang < HILANG_RINGAN ? k.ringan + 1 : 0;
+  if (k.berat >= 2 && k.mutu < MUTU.length - 1) {
+    k.mutu++;
+    k.berat = k.ringan = 0;
+  } else if (k.ringan >= 6 && k.mutu > 0) {
+    k.mutu--;
+    k.berat = k.ringan = 0;
+  }
 }
 
 /**
  * Bingkai video ke kanvas c (peta = potongan untuk kanvas itu): lewat rias WebGL kalau efeknya memakai rias,
  * kalau tidak (atau WebGL tidak ada) video apa adanya. Rias digambar seukuran potongan video, tidak lebih besar dari
- * kanvas, jadi biayanya mengikuti kamera, bukan layar; foto memakai jalur yang sama di ukuran penuh.
+ * kanvas (kali mutu.skala saat HP lambat), jadi biayanya tidak ikut membesar dengan kamera; foto memakai jalur yang
+ * sama di ukuran penuh dengan MUTU[0].
  * Hasil: true kalau lewat WebGL.
  */
-function lukisBingkai(c, sumber, peta, wajah, waktu) {
+function lukisBingkai(c, sumber, peta, wajah, waktu, mutu = MUTU[0]) {
   const r = riasUntuk(k.efek, varianDari(k.efek), k.kekuatan);
   if (rias && r) {
-    const gw = Math.max(1, Math.min(peta.lebar, Math.round(peta.sw)));
+    const gw = Math.max(1, Math.round(Math.min(peta.lebar, peta.sw) * mutu.skala));
     const gh = Math.max(1, Math.round((gw * peta.tinggi) / peta.lebar));
     const pg = petaCover(peta.vw, peta.vh, gw, gh, peta.cermin);
-    if (rias.gambar(sumber, pg, wajah, gw / peta.lebar, r, waktu)) {
+    const t0 = jam();
+    if (rias.gambar(sumber, pg, wajah, gw / peta.lebar, r, waktu, mutu)) {
+      const t1 = jam();
       c.drawImage(rias.canvas, 0, 0, gw, gh, 0, 0, peta.lebar, peta.tinggi);
+      catat('rias', t1 - t0);
+      catat('tempel', jam() - t1);
       return true;
     }
     akar.dataset.rias = 'hilang';
   }
+  const t0 = jam();
   gambarBingkai(c, sumber, peta);
+  catat('tempel', jam() - t0);
   return false;
 }
 
@@ -398,8 +534,8 @@ async function buatFoto(p) {
   mentah.height = vh;
   mentah.getContext('2d').drawImage(video, 0, 0, vw, vh);
   const waktu = performance.now() / 1000;
-  let h = { faceLandmarks: [], faceBlendshapes: [] };
-  try { h = p.deteksi(mentah, performance.now()); } catch (e) { console.warn('Deteksi foto gagal:', e); }
+  let h = { jumlah: 0 };
+  try { h = await p.deteksiSekali(mentah); } catch (e) { console.warn('Deteksi foto gagal:', e); }
 
   // potongan video yang sama dengan yang terlihat di layar, ukuran asli video
   const layar = petaCover(vw, vh, kanvas.width, kanvas.height, true);
@@ -409,9 +545,9 @@ async function buatFoto(p) {
   foto.height = tinggi;
   const fctx = foto.getContext('2d');
   const peta = petaCover(vw, vh, lebar, tinggi, true);
-  const wajah = h.faceLandmarks.map((lm, i) => ({
-    id: `foto-${i}`, jawOpen: nilaiBentuk(h, i, 'jawOpen'), t: keKanvas(lm, peta),
-    pose: h.facialTransformationMatrixes?.[i]?.data || null,
+  const wajah = Array.from({ length: h.jumlah }, (_, i) => ({
+    id: `foto-${i}`, jawOpen: h.jaw[i], t: keKanvas(titikWajah(h, i), peta),
+    pose: h.adaPose[i] ? h.pose.subarray(i * 16, i * 16 + 16) : null,
   }));
   lukisBingkai(fctx, mentah, peta, wajah, waktu);
   await siapkanGambar(k.efek);

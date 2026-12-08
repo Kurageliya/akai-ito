@@ -15,6 +15,7 @@ import { gambarKacamata3d, muatTiga, siap3d, status3d } from './kacamata3d.js';
 import { gambarBulu, siapkanBulu, jumlahGambarBulu } from './bulu.js';
 import { gambarLensa } from './lensa.js';
 import { RIAS_NETRAL } from './rias.js';
+import { catat, jam } from './profil.js';
 
 /** Daftar efek berurutan. varian: pilihan kecil di atas baris efek (yang pertama = bawaan); warna: bulatan contohnya. */
 export const EFEK = [
@@ -261,7 +262,8 @@ export function statusGambar(efek) {
  * wajah: [{ id, t: Float32Array [x0, y0, ...] piksel kanvas, jawOpen, pose: matriks pose kepala atau null }],
  * kekuatan: 0..1, waktu: detik (kelip), opsi.beku: true untuk foto (lidah langsung mengikuti mulut, tanpa animasi),
  * opsi.peta: potongan video untuk kanvas ini (lacak.js petaCover; kacamata 3D, kilap lipstik, softlens), opsi.sumber:
- * bingkai videonya (kilap lipstik, softlens).
+ * bingkai videonya (kilap lipstik, softlens). Mutu tampilan langsung (uji.js MUTU): opsi.irisan (bulu mata),
+ * opsi.selangBaca (baca video untuk lensa dan kilap tiap sekian bingkai), opsi.skala3d (kacamata 3D).
  */
 export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {}) {
   const r = resepUntuk(efek, varian);
@@ -280,7 +282,7 @@ export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {})
     if (r.perona) perona(ctx, t, g, r.perona.warna, r.perona.kuat * k);
     if (r.bibir) bibir(ctx, t, g, r.bibir.warna, r.bibir.kuat * k, opsi);
     if (r.lensa) gambarLensa(ctx, t, g, r.lensa.jenis, r.lensa.kuat * k, opsi);
-    if (r.bulu) gambarBulu(ctx, t, g, r.bulu.jenis, r.bulu.kuat * k);
+    if (r.bulu) gambarBulu(ctx, t, g, r.bulu.jenis, r.bulu.kuat * k, opsi.irisan);
     if (r.kilau) taburan(ctx, t, g, r.kilau.titik, r.kilau.dasar + (1 - r.kilau.dasar) * k, waktu);
     if (r.anjing) gambarAnjing(ctx, g, t, lidahDari(w, waktu, opsi.beku));
     if (r.totol) gambarTotol(ctx, g, t);
@@ -290,7 +292,10 @@ export function gambarEfek(ctx, wajah, efek, varian, kekuatan, waktu, opsi = {})
     }
   }
   // semua wajah dalam satu gambar 3D (kacamata tetap lapis terakhir)
-  if (kaca3d.length && !gambarKacamata3d(ctx, kaca3d, r.kacamata, opsi.peta)) {
+  const t3d = jam();
+  const ada3d = kaca3d.length && gambarKacamata3d(ctx, kaca3d, r.kacamata, opsi.peta, opsi.skala3d);
+  catat('3d', jam() - t3d);
+  if (kaca3d.length && !ada3d) {
     for (const w of kaca3d) gambarKacamata(ctx, w.t, w.g, r.kacamata);
   }
   ctx.restore();
@@ -395,12 +400,14 @@ function bibir(ctx, t, g, warna, kuat, opsi) {
 /** Lebar gambar kerja kilap bibir (piksel): cukup untuk garis-garis bibir di layar HP, tetap murah dihitung per bingkai. */
 const KILAP_LEBAR = 120;
 /**
- * Tampilan langsung: tekstur kilap dibaca ulang dari video tiap sekian bingkai. Membaca bingkai video ke memori biasa
- * adalah bagian termahal (sekitar 3 ms per baca di laptop uji); di antaranya tekstur lama dipakai lagi di kotak bibir
- * yang sekarang (garis bibir hampir tidak berubah dalam sepersepuluh detik). Foto selalu membaca ulang.
+ * Tampilan langsung: gambar kilap dihitung ulang (tekstur dari video, topeng, sorot) tiap sekian bingkai; di antaranya
+ * gambar yang sudah jadi ditempel lagi di kotak bibir yang sekarang (garis bibir hampir tidak berubah dalam
+ * sepersepuluh detik). Membaca bingkai video ke memori biasa dan hitungan per piksel jauh lebih mahal daripada
+ * menempel, terutama di HP lambat. Dihitung ulang juga kalau kotak bibir berubah banyak (bicara, tertawa). Foto
+ * selalu menghitung.
  */
 const KILAP_SEGAR = 3;
-const teksturLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wajah yang sama di tampilan langsung)
+const kilapLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wajah yang sama di tampilan langsung)
 
 /**
  * Kilap lipstik basah: sorot putih lembut (sedikit warna lipstik) yang mengikuti tekstur bibir sungguhan, ditambahkan
@@ -413,6 +420,14 @@ const teksturLalu = new WeakMap(); // per larik titik wajah (tetap sama untuk wa
  */
 function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
   if (kuat <= 0.01) return;
+  const lalu = opsi.beku ? null : kilapLalu.get(t);
+  if (lalu && ++lalu.umur < (opsi.selangBaca || KILAP_SEGAR) && Math.abs(bw - lalu.bw) < lalu.bw * 0.08
+    && Math.abs(bh - lalu.bh) < lalu.bh * 0.12 && Math.abs(kuat - lalu.kuat) < 0.01) {
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(lalu.c, 0, 0, lalu.gw, lalu.gh, x0, y0, bw, bh);
+    return;
+  }
   const gw = Math.max(8, Math.min(KILAP_LEBAR, Math.round(bw))), s = gw / bw, gh = Math.max(4, Math.round(bh * s));
   const [K, kg] = kanvasBaca('bibir-kilap', gw, gh);
 
@@ -425,15 +440,8 @@ function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
   const gambar = kg.getImageData(0, 0, gw, gh);
   const d = gambar.data;
 
-  // tekstur: baca ulang kalau sudah KILAP_SEGAR bingkai atau kotak bibir berubah banyak, selain itu pakai yang lama
-  let tk = null;
-  if (opsi.peta && opsi.sumber) {
-    tk = teksturLalu.get(t);
-    if (opsi.beku || !tk || ++tk.umur >= KILAP_SEGAR || tk.gw !== gw || Math.abs(tk.gh - gh) > gh * 0.15) {
-      tk = { v: teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi), gw, gh, umur: 0 };
-      if (!opsi.beku) teksturLalu.set(t, tk);
-    }
-  }
+  // tekstur bibir dari bingkai video
+  const tk = opsi.peta && opsi.sumber ? { v: teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi), gw, gh } : null;
 
   // letak sorot (piksel kanvas): sepanjang mulut (61 -> 291) dan tegak lurusnya
   const ux = t[582] - t[122], uy = t[583] - t[123], lm = Math.hypot(ux, uy) || 1;
@@ -474,6 +482,13 @@ function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = 1;
   ctx.drawImage(K, 0, 0, gw, gh, x0, y0, bw, bh);
+  if (opsi.beku) return;
+  // simpan salinannya untuk ditempel di bingkai berikutnya
+  const c = lalu?.c || document.createElement('canvas');
+  c.width = gw;
+  c.height = gh;
+  c.getContext('2d').drawImage(K, 0, 0);
+  kilapLalu.set(t, { c, gw, gh, bw, bh, kuat, umur: 0 });
 }
 
 /**
@@ -483,6 +498,7 @@ function kilapBibir(ctx, t, x0, y0, bw, bh, warna, kuat, opsi) {
  * bintik derau) dan bagian yang lebih terang dari rata-rata bibir (d: topeng bibir) menangkap cahaya.
  */
 function teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi) {
+  const t0 = jam();
   const p = opsi.peta, n = gw * gh;
   const vx = (p.cermin ? p.lebar - (x0 + bw) : x0) / p.k + p.sx, vy = y0 / p.k + p.sy;
   kg.clearRect(0, 0, gw, gh);
@@ -490,6 +506,7 @@ function teksturBibir(kg, d, gw, gh, x0, y0, bw, bh, opsi) {
   kg.drawImage(opsi.sumber, vx, vy, bw / p.k, bh / p.k, 0, 0, gw, gh);
   kg.setTransform(1, 0, 0, 1, 0, 0);
   const v = kg.getImageData(0, 0, gw, gh).data;
+  catat('baca', jam() - t0);
   const terang = new Float32Array(n);
   for (let i = 0; i < n; i++) terang[i] = (0.299 * v[i * 4] + 0.587 * v[i * 4 + 1] + 0.114 * v[i * 4 + 2]) / 255;
   const buram = buramKotak(terang, gw, gh, Math.max(1, Math.round(gw / 30)));
