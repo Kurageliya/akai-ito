@@ -83,7 +83,7 @@ export async function gabung(kode, orang) {
     const dipakai = Object.values(anggota);
     if (dipakai.length >= 2) return { status: 'penuh' };
     const sisi = dipakai.includes('kiri') ? 'kanan' : 'kiri';
-    const isi = { nama: orang.nama, kota: orang.kota, siap: true };
+    const isi = { nama: orang.nama, kota: orang.kota, siap: true, muat: !!orang.muat };
     tx.update(ref, { [`anggota.${uid}`]: sisi, [`orang.${sisi}`]: isi });
     return { status: 'anggota', sisi, data: { ...d, anggota: { ...anggota, [uid]: sisi }, orang: { ...d.orang, [sisi]: isi } } };
   }));
@@ -111,6 +111,13 @@ export async function pantau(kode, padaRuang, padaFoto) {
   return () => henti.forEach(f => f());
 }
 
+/** Isi ruang langsung dari server (bukan salinan lokal). null kalau ruangnya sudah tidak ada. */
+export async function ambilRuang(kode) {
+  const { fs, ref } = await rujukan(kode);
+  const s = await batasWaktu(fs.getDocFromServer(ref));
+  return s.exists() ? s.data() : null;
+}
+
 /** Ubah isi ruang (anggota saja). Kunci bertitik boleh: { 'teks.judul': '...' }. */
 export async function ubahRuang(kode, perubahan) {
   const { fs, ref } = await rujukan(kode);
@@ -123,20 +130,37 @@ export async function ubahRuang(kode, perubahan) {
  * Hasil: { selisih, pp } (pp = lama bolak-balik, galat paling banyak setengahnya).
  */
 export async function ukurJam(kode, sisi) {
-  const { fs, db, ref } = await rujukan(kode);
+  const { fs, ref } = await rujukan(kode);
   let terbaik = null;
   for (let i = 0; i < 3; i++) {
+    const tanda = Math.random().toString(36).slice(2);
     const t0 = Date.now();
-    await fs.updateDoc(ref, { [`jam.${sisi}`]: fs.serverTimestamp() });
+    await fs.updateDoc(ref, { [`jam.${sisi}`]: { t: fs.serverTimestamp(), tanda } });
     const t1 = Date.now();
-    // dibaca lewat transaksi: langsung dari server. getDoc bisa menjawab dari salinan lokal,
-    // yang serverTimestamp-nya masih kosong sampai kabar dari server menyusul.
-    const s = (await fs.runTransaction(db, tx => tx.get(ref))).get(`jam.${sisi}`)?.toMillis();
+    const s = await jamTertulis(fs, ref, sisi, tanda);
     if (s == null) continue;
     const hasil = { selisih: Math.round(s - (t0 + t1) / 2), pp: t1 - t0 };
     if (!terbaik || hasil.pp < terbaik.pp) terbaik = hasil;
   }
   return terbaik;
+}
+
+/**
+ * Jam server dari tulisan bertanda `tanda`, lewat pendengar sementara: menunggu salinan yang sudah diakui server
+ * (serverTimestamp-nya terisi) dan memuat tanda itu, bukan salinan lama. Tidak lewat transaksi: transaksi yang hanya
+ * membaca tetap dikirim dengan syarat "belum berubah", jadi gagal (400) kalau HP pasangan menulis ruang di saat yang
+ * sama. Hasil ms, atau null kalau tidak terbaca dalam 5 detik.
+ */
+function jamTertulis(fs, ref, sisi, tanda) {
+  return new Promise(ok => {
+    let henti = null;
+    const selesai = v => { clearTimeout(waktu); henti?.(); ok(v); };
+    const waktu = setTimeout(() => selesai(null), 5000);
+    henti = fs.onSnapshot(ref, s => {
+      const j = s.get(`jam.${sisi}`);
+      if (j?.tanda === tanda && j.t && !s.metadata.hasPendingWrites) selesai(j.t.toMillis());
+    }, () => selesai(null));
+  });
 }
 
 /** Serentak dimulai: baris pertama dijepret pada `mulaiMs` (jam server). */
@@ -146,18 +170,12 @@ export async function mulaiSerentak(kode, mulaiMs) {
 }
 
 /**
- * Minta jadwal jepret serentak untuk `baris`. Dua HP boleh meminta bersamaan: transaksi memastikan
- * hanya satu jadwal yang dipakai, dan jadwal yang masih berlaku tidak ditimpa.
+ * Jadwal jepret serentak untuk `baris` pada `mulaiMs` (jam server). Yang menulis hanya satu HP (app.js
+ * langkahSerentak), jadi cukup tulisan biasa: tanpa transaksi, dua HP tidak bisa bertabrakan menulis jadwal.
  */
-export async function mintaJadwal(kode, baris, jamServer, jeda) {
-  const { fs, db, ref } = await rujukan(kode);
-  await fs.runTransaction(db, async tx => {
-    const d = (await tx.get(ref)).data();
-    if (!d) return;
-    const lama = d.mulaiPada?.toMillis?.() ?? 0;
-    if (d.mulaiBaris === baris && lama > jamServer() - 1500) return;
-    tx.update(ref, { mulaiBaris: baris, mulaiPada: fs.Timestamp.fromMillis(jamServer() + jeda) });
-  });
+export async function mintaJadwal(kode, baris, mulaiMs) {
+  const { fs, ref } = await rujukan(kode);
+  return fs.updateDoc(ref, { mulaiBaris: baris, mulaiPada: fs.Timestamp.fromMillis(mulaiMs) });
 }
 
 /* ---------- foto ---------- */

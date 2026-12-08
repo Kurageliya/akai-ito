@@ -427,7 +427,14 @@ $('depan-lanjut-buang').addEventListener('click', async () => {
   lupakanSesi();
   gambarDepan();
 });
+let mulaiDitekan = false;
 $('depan-mulai').addEventListener('click', async () => {
+  if (mulaiDitekan) return;
+  siapkanEfek(); // efek wajah yang diingat mulai dimuat sekarang, supaya siap sebelum hitung mundur pertama
+  mulaiDitekan = true;
+  await sesiTerbaca; // halaman baru dibuka: strip yang belum jadi dibaca dulu (biasanya sudah), supaya tidak tertimpa
+  mulaiDitekan = false;
+  if (layar !== AKAR) return;
   if (adaFoto(sesiTersimpan)) {
     const p = await tanyaLembar({
       judul: 'Strip tadi belum jadi',
@@ -531,13 +538,16 @@ $('siapa-mulai').addEventListener('click', () => {
 /* ================= Kamera ================= */
 
 // serentak (beda HP): jepretnya mengikuti jadwal bersama di ruang, bukan hitung mundur HP ini
-const bilik = { antrean: [], i: 0, lanjut: null, batal: null, id: 0, status: 'diam', ide: '', serentak: false, target: 0, pesan: '', minta: null, sisi: 'kiri' };
+const bilik = { antrean: [], i: 0, lanjut: null, batal: null, id: 0, status: 'diam', ide: '', serentak: false, target: 0, pesan: '', minta: null, sisi: 'kiri', menunggu: false };
 const sekarang = () => bilik.antrean[bilik.i];
 const cerminAktif = () => atur.cermin && atur.kamera === 'user';
 const layarKamera = layarEl('kamera');
 
-// efek wajah (wajah/kamera-efek.js): modulnya dimuat saat layar kamera pertama kali dibuka; pelacak wajahnya baru
-// dimuat saat efek selain Asli dipilih. Asli = video biasa, tanpa kanvas dan tanpa putaran.
+// efek wajah (wajah/kamera-efek.js): modulnya dimuat saat Mulai foto ditekan, ruang beda HP dibuka, atau kamera
+// dibuka, dan efek yang diingat langsung mulai dimuat, supaya biasanya sudah siap sebelum hitung mundur pertama.
+// Belum siap: hitung mundur ditahan ("Menyiapkan efek..."), paling lama BATAS_EFEK, lalu Asli. Asli = video biasa,
+// pelacak tidak dimuat, tanpa kanvas dan tanpa putaran.
+const BATAS_EFEK = 20000;
 let efekKamera = null, efekJanji = null;
 function siapkanEfek() {
   efekJanji ||= import('./wajah/kamera-efek.js')
@@ -546,7 +556,9 @@ function siapkanEfek() {
         baki: $('kam-efek'), sel: $('kam-langsung'), video, cermin: cerminAktif,
         // pemuatan yang menahan halaman beberapa detik tidak boleh jatuh di tengah hitung mundur
         bolehBerat: () => layar !== 'kamera' || bilik.status !== 'hitung',
+        padaMuat: efekBerubah,
       });
+      efekKamera.siapkan();
       if (layar === 'kamera' && kameraNyala()) efekKamera.mulai();
     })
     .catch(e => {
@@ -554,6 +566,27 @@ function siapkanEfek() {
       $('kam-efek').hidden = true;
     });
   return efekJanji;
+}
+
+/** Efek mulai atau selesai dimuat: kabari ruang (beda HP) dan perbarui layar yang menunggunya. */
+function efekBerubah() {
+  kabarkanMuat();
+  if (!sesi) return;
+  if (layar === 'ruang' && ruang) gambarRuang();
+  else if (layar === 'kamera') { if (bilik.serentak) langkahSerentak(); else perbaruiKamera(); }
+}
+
+/** Sebelum hitung mundur: efek yang dipilih belum siap? Tahan dulu. Hasil false kalau sementara itu pose berganti. */
+async function tungguEfek(id) {
+  if (!efekKamera) await siapkanEfek(); // baru saja Mulai: modulnya belum termuat
+  if (efekKamera?.memuat()) {
+    bilik.menunggu = true;
+    perbaruiKamera();
+    await efekKamera.tungguSiap(BATAS_EFEK);
+    bilik.menunggu = false;
+    if (layar === 'kamera' && sesi) perbaruiKamera();
+  }
+  return id === bilik.id && layar === 'kamera' && !lembarTerbuka();
 }
 
 /** Foto semua pose dari awal: berdua, orang kiri dulu lalu gantian. */
@@ -566,7 +599,7 @@ function mulaiFoto() {
 
 /** batal: dipanggil Berhenti kalau tidak ada foto yang hilang (ulang satu foto, beda HP). null: Berhenti bertanya dulu. */
 async function keKamera(antrean, lanjut, batal, serentak = false) {
-  Object.assign(bilik, { antrean, i: 0, lanjut, batal, status: 'diam', serentak, target: 0, pesan: '' });
+  Object.assign(bilik, { antrean, i: 0, lanjut, batal, status: 'diam', serentak, target: 0, pesan: '', menunggu: false });
   bilik.id++;
   $('kam-rana').disabled = serentak;
   if (!bisaKamera()) {
@@ -738,6 +771,7 @@ function gambarMaju(s, n) {
 }
 
 function teksKamera(s, n) {
+  if (bilik.menunggu) return 'Menyiapkan efek...';
   if (bilik.serentak) return bilik.pesan;
   const tombol = atur.otomatis ? 'Jepret otomatis, atau tekan tombol merah.' : 'Tekan tombol merah untuk mulai hitung mundur.';
   if (sesi.mode !== 'berdua' || !s) return tombol;
@@ -757,7 +791,9 @@ function siapkanPose(ideBaru = true) {
   perbaruiKamera();
   if (atur.otomatis) {
     const jeda = bilik.i === 0 ? 1200 : atur.jedaAntarPose * 1000;
-    setTimeout(() => { if (id === bilik.id && layar === 'kamera' && !lembarTerbuka()) hitungMundur(); }, jeda);
+    setTimeout(async () => {
+      if (id === bilik.id && layar === 'kamera' && !lembarTerbuka() && await tungguEfek(id)) hitungMundur();
+    }, jeda);
   }
 }
 
@@ -854,8 +890,11 @@ function berhentiSesi() {
   tampil('depan');
 }
 
-$('kam-rana').addEventListener('click', () => {
-  if (bilik.serentak || bilik.status === 'jepret' || !kameraNyala()) return;
+$('kam-rana').addEventListener('click', async () => {
+  if (bilik.serentak || bilik.status === 'jepret' || bilik.menunggu || !kameraNyala()) return;
+  // efek yang dipilih belum siap: tahan dulu (hitung mundur otomatis yang sedang ditunggu ikut batal), lalu lanjut.
+  // Hitung mundur yang sudah jalan tidak ditahan: fotonya pakai efek kalau sudah siap, kalau belum foto biasa.
+  if (bilik.status !== 'hitung' && (!efekKamera || efekKamera.memuat()) && !(await tungguEfek(++bilik.id))) return;
   if (bilik.status === 'hitung' || atur.otomatis) jepret();
   else hitungMundur();
 });
@@ -1578,6 +1617,8 @@ async function buatRuangBaru() {
     kanan: { nama: namaKanan(), kota: atur.kotaKanan.trim(), siap: sisi === 'kanan' },
   };
   try {
+    await siapkanEfek();
+    orang[sisi].muat = efekMemuat(); // pasangan tidak bisa mulai serentak selagi efek HP ini dimuat
     const { kode, data } = await R.buatRuang({
       sisi, orang, bentuk: bentukId, tema: t.id, filter: t.foto?.filter || 'asli',
       pose: acakPoseBerdua(posePerOrang(BENTUK[bentukId])), hitung: atur.hitung, cara: 'serentak',
@@ -1598,6 +1639,9 @@ async function masukKeRuang(kode, sisi, data) {
   const r = { kode, sisi, data, selisih: 0, pp: null, henti: null, tunda: new Map(), waktuTunda: 0, versi: {}, diambil: {} };
   ruang = r;
   sesi = sesiDariRuang(kode, data, sisi);
+  // efek wajah yang diingat dimuat selagi di ruang; tanda "masih memuat" di ruang dibetulkan (bisa sisa kunjungan lalu)
+  muatTertulis = !!data.orang?.[sisi]?.muat;
+  siapkanEfek().then(kabarkanMuat);
   simpanKodeRuang(kode);
   history.replaceState(history.state, '', `${location.pathname}${location.search}#ruang=${kode}`);
   r.jamSiap = R.ukurJam(kode, sisi).then(h => {
@@ -1611,6 +1655,16 @@ async function masukKeRuang(kode, sisi, data) {
   r.henti = henti;
   keRuang();
 }
+
+// HP bangun dari tidur atau tersambung lagi: ruang dibaca langsung dari server, supaya layar ruang atau kamera tidak
+// tertahan menunggu pendengar Firestore menyusul
+function segarkanRuang() {
+  const r = ruang;
+  if (!r || document.hidden || !navigator.onLine || !bedaHp()) return;
+  R.ambilRuang(r.kode).then(d => padaRuang(r, d)).catch(e => console.warn('segarkan ruang:', e?.code || e));
+}
+window.addEventListener('online', segarkanRuang);
+document.addEventListener('visibilitychange', segarkanRuang);
 
 function lepasRuang() {
   if (ruang) {
@@ -1726,6 +1780,20 @@ function kirimTunda(r) {
   R.ubahRuang(r.kode, perubahan).catch(e => console.warn('ubah ruang:', e));
 }
 
+/**
+ * Tanda efek wajah HP ini masih dimuat (orang.<sisi>.muat), supaya serentak tidak dimulai atau dijadwalkan selagi
+ * salah satu HP akan tertahan beberapa detik karena memuat efek.
+ */
+let muatTertulis = false;
+const efekMemuat = () => !!efekKamera?.memuat(false);
+function kabarkanMuat() {
+  if (!bedaHp()) return;
+  const m = efekMemuat();
+  if (m === muatTertulis) return;
+  muatTertulis = m;
+  ubahRuangSegera({ [`orang.${ruang.sisi}.muat`]: m });
+}
+
 /** Foto kolomku dikirim ke ruang (dikompres JPEG). Firestore mengulang sendiri kalau internet putus sebentar. */
 function kirimFotoku(idx, foto) {
   if (!bedaHp()) return;
@@ -1782,8 +1850,12 @@ function gambarRuang() {
   const namaDia = sesi.orang[1 - sesi.saya].nama || 'pasanganmu';
   $('ruang-tanya').textContent = hadir.size < 2 ? `Kirim kodenya ke ${namaDia}` : d.dimulai ? 'Lanjut fotonya, yuk' : 'Mau jepret gimana?';
   const adaFotoku = sesi.orang[sesi.saya].foto.some(Boolean);
+  // serentak: belum bisa mulai selagi efek wajah salah satu HP dimuat (bekunya harus sebelum hitung mundur bersama)
+  const muatKu = serentak && efekMemuat(), muatDia = serentak && !!d.orang?.[R.lawan(ruang.sisi)]?.muat;
   const catatan = hadir.size < 2 ? `Tunggu ${namaDia} masuk dulu`
-    : penuh(sesi.saya) ? `Kolommu sudah penuh. Tunggu ${namaDia} selesai foto.` : '';
+    : penuh(sesi.saya) ? `Kolommu sudah penuh. Tunggu ${namaDia} selesai foto.`
+    : muatKu ? 'Menyiapkan efek wajahmu...' : muatDia ? `${namaDia} masih menyiapkan efek wajah.` : '';
+  if (muatKu && hadir.size === 2) efekKamera.tungguSiap(BATAS_EFEK); // lewat batas: Asli, lalu bisa mulai
   const btn = $('ruang-mulai');
   btn.textContent = ruangSibuk ? 'Menyiapkan...'
     : serentak ? (d.dimulai ? 'Lanjut foto bareng' : 'Mulai bareng')
@@ -1905,10 +1977,21 @@ function langkahSerentak() {
     hitungSerentak(target, r);
     return;
   }
+  // efek wajah yang baru dipilih masih dimuat (di HP ini atau HP pasangan): jadwal berikutnya menunggu, supaya
+  // bekunya pemuatan tidak jatuh di tengah hitung mundur bersama
+  const muatKu = !!efekKamera?.memuat(), muatDia = !!d.orang?.[R.lawan(ruang.sisi)]?.muat;
+  if (muatKu || muatDia) {
+    tahan(muatKu ? 'Menyiapkan efek...' : `Tunggu ${namaDia} menyiapkan efek.`);
+    if (muatKu) efekKamera.tungguSiap(BATAS_EFEK);
+    return;
+  }
   tahan('Menyamakan hitung mundur...');
+  // jadwal ditulis satu HP saja, supaya dua HP tidak menulis bersamaan: HP kiri, kecuali HP ini yang tertinggal
+  // (pasangan sudah punya foto baris ini, misalnya HP ini baru kembali ke kamera)
+  if (saya !== 0 && !dia[r]) return;
   if (bilik.minta === r) return;
   bilik.minta = r;
-  R.mintaJadwal(ruang.kode, r, jamServer, jedaSerentak(r))
+  R.mintaJadwal(ruang.kode, r, jamServer() + jedaSerentak(r))
     .catch(e => console.warn('jadwal:', e))
     .finally(() => setTimeout(() => { bilik.minta = null; langkahSerentak(); }, 300));
 }
@@ -1947,6 +2030,7 @@ const masuk = { kode: null, keadaan: 'ketik', galat: '', sibuk: false };
 
 /** galat: langsung tampilkan pesan itu; tanpa kode: ketik kode dulu. */
 function keMasuk(kode, galat) {
+  siapkanEfek(); // efek wajah yang diingat dimuat selagi masuk ruang
   masuk.kode = kode || null;
   tampil('masuk');
   if (galat) aturMasuk('galat', galat);
@@ -2019,7 +2103,8 @@ async function gabungRuang() {
   masuk.sibuk = true;
   gambarTombolMasuk();
   try {
-    const h = await R.gabung(kode, { nama, kota });
+    await siapkanEfek();
+    const h = await R.gabung(kode, { nama, kota, muat: efekMemuat() });
     masuk.sibuk = false;
     if (h.status === 'anggota') await masukKeRuang(kode, h.sisi, h.data);
     else aturMasuk('galat', h.status);
@@ -2089,17 +2174,24 @@ document.addEventListener('keydown', e => {
 
 /* ================= mulai ================= */
 
-async function mulai() {
-  $('daftar-kota').replaceChildren(...KOTA.map(k => new Option(k.nama)));
-  const awal = history.state?.layar;
-  akarDiSini = !awal || awal === AKAR;
-  await Promise.all(TEMPLATE.map(siapkanHuruf));
+// strip yang belum jadi dibaca segera, tanpa menunggu huruf; Mulai foto menunggu ini dulu
+const sesiTerbaca = (async () => {
   try {
     const d = await dariDataSesi(await muatSesi());
     sesiTersimpan = adaFoto(d) ? d : null;
   } catch (e) {
     console.warn('muat sesi:', e); // IndexedDB tidak tersedia (mode privat lama): sesi hanya di memori
   }
+})();
+
+async function mulai() {
+  $('daftar-kota').replaceChildren(...KOTA.map(k => new Option(k.nama)));
+  const awal = history.state?.layar;
+  akarDiSini = !awal || awal === AKAR;
+  await Promise.all([...TEMPLATE.map(siapkanHuruf), sesiTerbaca]);
+  // Beranda sudah bisa dipakai selagi halaman dimuat. Orangnya sudah pindah layar (misalnya langsung menekan Mulai
+  // foto): jangan dipindah lagi ke Beranda, Hias, atau ruang. Beranda tetap digambar untuk nanti.
+  if (layar !== AKAR || sesi || lembarTerbuka()) { gambarDepan(); return; }
   const kode = kodeDariLink();
   if (kode) { gambarDepan(); keMasuk(kode); return; } // link ruang dari WhatsApp
   // dimuat ulang (atau tab dibuang iPhone) di tengah sesi: lanjut di Hias
