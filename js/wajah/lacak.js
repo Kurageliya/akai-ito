@@ -1,8 +1,6 @@
-// Pelacak wajah: MediaPipe Face Landmarker, dimuat malas dari CDN (sekitar 19 MB pertama kali, lalu dari cache).
-// Biasanya di Web Worker (pekerja.js), jadi deteksi tidak menahan gambar kamera; kalau pekerja tidak bisa dipakai, di
-// utas utama. Lalu penghalusan titik (One Euro) supaya stiker tidak bergetar tapi tetap mengejar gerak cepat, ramalan
-// geser untuk menutup jeda deteksi, dan pemetaan titik ke piksel kanvas (dipotong seperti object-fit: cover, bisa
-// dicermin).
+// Pelacak wajah: MediaPipe Face Landmarker, dimuat malas dari CDN (sekitar 19 MB pertama kali, lalu dari cache),
+// deteksi per bingkai video, penghalusan titik (One Euro) supaya stiker tidak bergetar tapi tetap mengejar gerak
+// cepat, dan pemetaan titik ke piksel kanvas (dipotong seperti object-fit: cover, bisa dicermin).
 
 const VERSI = '1.2.3';
 const DASAR = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSI}`;
@@ -82,26 +80,22 @@ export class Pelacak {
     this.delegasi = delegasi;
     this.msMuat = msMuat;
     this.cadanganCpu = cadanganCpu;
-    this.pekerja = false;
-    this.sibuk = false;
     this.msTerakhir = 0;
     this.rataMs = 0;   // rata-rata waktu 30 deteksi terakhir
     this.riwayat = [];
   }
 
-  /** Deteksi satu bingkai (video, kanvas, atau gambar), di utas utama. Hasil: ringkas(). Cap waktu dijaga naik. */
+  /** Deteksi satu bingkai (video, kanvas, atau gambar). Cap waktu harus naik terus, jadi dijaga di sini. */
   deteksi(sumber, ms) {
     if (ms <= this.msTerakhir) ms = this.msTerakhir + 1;
     this.msTerakhir = ms;
     const t0 = performance.now();
     const h = this.fl.detectForVideo(sumber, ms);
-    catatMs(this, performance.now() - t0);
-    return ringkas(h);
-  }
-
-  /** Satu deteksi untuk foto (resolusi penuh). */
-  async deteksiSekali(sumber) {
-    return this.deteksi(sumber, performance.now());
+    const r = this.riwayat;
+    r.push(performance.now() - t0);
+    if (r.length > 30) r.shift();
+    this.rataMs = r.reduce((a, b) => a + b, 0) / r.length;
+    return h;
   }
 
   /** GPU gagal saat deteksi (bukan saat dibuat): ganti ke CPU sekali. Hasil: true kalau berhasil pindah. */
@@ -123,136 +117,7 @@ export class Pelacak {
   }
 }
 
-function catatMs(p, ms) {
-  const r = p.riwayat;
-  r.push(ms);
-  if (r.length > 30) r.shift();
-  p.rataMs = r.reduce((a, b) => a + b, 0) / r.length;
-}
-
-/** Sisi terpanjang gambar yang dikirim ke pekerja untuk tampilan langsung (model wajah sendiri hanya 256 piksel). */
-const KIRIM_MAKS = 640;
-
-/**
- * Muat pelacak di Web Worker (pekerja.js): deteksi jalan di utasnya sendiri, utas utama hanya mengirim bingkai
- * (ImageBitmap, diperkecil) dan menerima titik. Melempar kalau Worker atau createImageBitmap tidak ada atau pelacaknya
- * gagal dibuat di pekerja; pemanggil lalu memakai muatPelacak (utas utama).
- */
-export function muatPelacakPekerja({ jumlahWajah = 2, delegasi = ['GPU', 'CPU'] } = {}) {
-  if (typeof Worker === 'undefined' || typeof createImageBitmap === 'undefined') {
-    return Promise.reject(new Error('Worker atau createImageBitmap tidak ada'));
-  }
-  return new Promise((selesai, gagal) => {
-    let w;
-    try {
-      w = new Worker(new URL('./pekerja.js', import.meta.url));
-    } catch (e) {
-      gagal(e);
-      return;
-    }
-    w.onmessage = ({ data }) => {
-      if (data.jenis === 'siap') selesai(new PelacakPekerja(w, data.delegasi, data.msMuat));
-      else if (data.jenis === 'gagal') { w.terminate(); gagal(new Error(data.pesan)); }
-    };
-    w.onerror = e => { e.preventDefault?.(); w.terminate(); gagal(new Error(e.message || 'pekerja gagal')); };
-    w.postMessage({ jenis: 'muat', dasar: DASAR, model: MODEL, jumlahWajah, delegasi });
-  });
-}
-
-export class PelacakPekerja {
-  constructor(w, delegasi, msMuat) {
-    this.w = w;
-    this.delegasi = delegasi;
-    this.msMuat = msMuat;
-    this.pekerja = true;
-    this.sibuk = false;   // satu bingkai sedang dideteksi; bingkai berikutnya tidak diantrekan
-    this.rataMs = 0;
-    this.riwayat = [];
-    this.galat = null;
-    this.id = 0;
-    this.tunggu = new Map();
-    // pekerja mati (kehabisan memori, galat tak tertangkap): janji yang menunggu diselesaikan kosong
-    w.onerror = e => {
-      this.galat = e.message || 'pekerja berhenti';
-      for (const r of this.tunggu.values()) r(KOSONG);
-      this.tunggu.clear();
-    };
-    w.onmessage = ({ data }) => {
-      if (data.jenis !== 'hasil') return;
-      if (data.msDeteksi) catatMs(this, data.msDeteksi);
-      this.delegasi = data.delegasi || this.delegasi;
-      if (data.galat) this.galat = data.galat;
-      const janji = this.tunggu.get(data.id);
-      this.tunggu.delete(data.id);
-      janji?.(data.jumlah ? data : KOSONG);
-    };
-  }
-
-  /**
-   * Kirim satu bingkai (diperkecil sampai KIRIM_MAKS, atau resolusi penuh kalau penuh) dengan cap waktu ms.
-   * Hasil: janji ringkas(). Selama janji belum selesai, this.sibuk.
-   */
-  async deteksi(sumber, ms, penuh = false) {
-    this.sibuk = true;
-    try {
-      const sw = sumber.videoWidth || sumber.width, sh = sumber.videoHeight || sumber.height;
-      const s = penuh ? 1 : Math.min(1, KIRIM_MAKS / Math.max(sw, sh));
-      const gambar = s < 1
-        ? await createImageBitmap(sumber, {
-          resizeWidth: Math.round(sw * s), resizeHeight: Math.round(sh * s), resizeQuality: 'medium',
-        })
-        : await createImageBitmap(sumber);
-      const id = ++this.id;
-      const hasil = new Promise(r => this.tunggu.set(id, r));
-      this.w.postMessage({ jenis: 'deteksi', id, gambar, ms }, [gambar]);
-      return await hasil;
-    } finally {
-      this.sibuk = false;
-    }
-  }
-
-  /** Satu deteksi untuk foto (resolusi penuh). */
-  deteksiSekali(sumber) {
-    return this.deteksi(sumber, performance.now(), true);
-  }
-
-  tutup() {
-    this.w.terminate();
-  }
-}
-
-const KOSONG = {
-  jumlah: 0, titik: new Float32Array(0), jaw: new Float32Array(0), pose: new Float32Array(0), adaPose: new Uint8Array(0),
-};
-
-/**
- * Hasil deteksi MediaPipe dalam bentuk ringkas (sama dengan kiriman pekerja.js): jumlah wajah, titik Float32Array
- * (jumlah x 478 x [x, y, z] ternormal), jaw (blendshape jawOpen per wajah), pose (16 angka per wajah, kolom-mayor) dan
- * adaPose (1 kalau pose wajah itu ada).
- */
-export function ringkas(h) {
-  const lms = h.faceLandmarks || [], n = lms.length;
-  if (!n) return KOSONG;
-  const titik = new Float32Array(n * JUMLAH_TITIK * 3), jaw = new Float32Array(n);
-  const pose = new Float32Array(n * 16), adaPose = new Uint8Array(n);
-  lms.forEach((lm, i) => {
-    const o = i * JUMLAH_TITIK * 3;
-    for (let k = 0; k < JUMLAH_TITIK; k++) {
-      titik[o + k * 3] = lm[k].x;
-      titik[o + k * 3 + 1] = lm[k].y;
-      titik[o + k * 3 + 2] = lm[k].z;
-    }
-    jaw[i] = nilaiBentuk(h, i, 'jawOpen');
-    const m = h.facialTransformationMatrixes?.[i]?.data;
-    if (m?.length === 16) { pose.set(m, i * 16); adaPose[i] = 1; }
-  });
-  return { jumlah: n, titik, jaw, pose, adaPose };
-}
-
-/** Titik wajah ke-i dari hasil ringkas (Float32Array 478 x 3, tanpa salin). */
-export const titikWajah = (h, i) => h.titik.subarray(i * JUMLAH_TITIK * 3, (i + 1) * JUMLAH_TITIK * 3);
-
-/** Nilai satu blendshape (misalnya 'jawOpen') dari hasil deteksi MediaPipe wajah ke-i. */
+/** Nilai satu blendshape (misalnya 'jawOpen') dari hasil deteksi wajah ke-i. */
 export function nilaiBentuk(hasil, i, nama) {
   const c = hasil.faceBlendshapes?.[i]?.categories;
   if (!c) return 0;
@@ -268,9 +133,6 @@ const alfa = (potong, dt) => 1 / (1 + 1 / (2 * Math.PI * potong * dt));
  * One Euro per titik: diam = sangat halus (potongMin Hz), bergerak cepat = potongan naik sebanding kecepatan
  * (dalam lebar wajah per detik), jadi stiker tidak tertinggal. Wajah dicocokkan antar bingkai lewat posisi
  * hidung supaya dua wajah tidak tertukar.
- * Deteksi di pekerja selesai satu-dua bingkai sesudah bingkainya diambil; supaya efek tidak tertinggal di belakang
- * wajah, kecepatan geser wajah (rata-rata semua titik) ikut dihitung dan dipakai untuk meramal letaknya di bingkai yang
- * sedang digambar (geserRamalan).
  */
 export class Penghalus {
   constructor({ potongMin = 1.4, beta = 6, potongTurunan = 1.2 } = {}) {
@@ -284,66 +146,57 @@ export class Penghalus {
   reset() { this.jejak = []; }
 
   /**
-   * hasil: ringkas() dari deteksi; ms: waktu bingkai yang dideteksi; rasio: tinggi/lebar video (supaya x dan y
-   * sebanding).
+   * hasil: keluaran detectForVideo; ms: waktu bingkai; rasio: tinggi/lebar video (supaya x dan y sebanding).
    * Hasil: [{ id, n: Float32Array(478*3) titik halus ternormal, jawOpen, pose: Float32Array(16) matriks pose halus
-   * (kolom-mayor, model kanonik cm -> ruang kamera) atau null, ms: waktu bingkainya, v: [vx, vy] geser per ms }]
+   * (kolom-mayor, model kanonik cm -> ruang kamera) atau null }]
    */
   perbarui(hasil, ms, rasio) {
-    const T = hasil.titik;
+    const wajahBaru = hasil.faceLandmarks || [];
     const dipakai = new Set();
     const keluar = [];
-    for (let i = 0; i < hasil.jumlah; i++) {
-      const o = i * JUMLAH_TITIK * 3;
-      const hx = T[o + 3], hy = T[o + 4] * rasio;
-      const ka = o + 454 * 3, ki = o + 234 * 3;
-      const lebar = Math.hypot(T[ka] - T[ki], (T[ka + 1] - T[ki + 1]) * rasio) || 0.1;
+    wajahBaru.forEach((lm, i) => {
+      const mat = hasil.facialTransformationMatrixes?.[i]?.data;
+      const hx = lm[1].x, hy = lm[1].y * rasio;
+      const lebar = Math.hypot(lm[454].x - lm[234].x, (lm[454].y - lm[234].y) * rasio) || 0.1;
       let jj = null, jarak = Infinity;
       for (const j of this.jejak) {
         if (dipakai.has(j)) continue;
         const d = Math.hypot(j.n[3] - hx, j.n[4] * rasio - hy);
         if (d < jarak && d < lebar * 0.6) { jarak = d; jj = j; }
       }
-      const jaw = hasil.jaw[i];
+      const jaw = nilaiBentuk(hasil, i, 'jawOpen');
       if (!jj) {
-        jj = {
-          id: this.idBerikut++, n: T.slice(o, o + JUMLAH_TITIK * 3), v: new Float32Array(JUMLAH_TITIK), ms, jawOpen: jaw,
-          geser: [0, 0],
-        };
-        jj.pusat = pusatTitik(jj.n);
+        jj = { id: this.idBerikut++, n: new Float32Array(JUMLAH_TITIK * 3), v: new Float32Array(JUMLAH_TITIK), ms, jawOpen: jaw };
+        for (let k = 0; k < JUMLAH_TITIK; k++) { const p = lm[k]; jj.n[k * 3] = p.x; jj.n[k * 3 + 1] = p.y; jj.n[k * 3 + 2] = p.z; }
         this.jejak.push(jj);
       } else {
-        this.saring(jj, T, o, ms, rasio, lebar);
+        this.saring(jj, lm, ms, rasio, lebar);
         jj.jawOpen += (jaw - jj.jawOpen) * 0.6;
-        // kecepatan geser wajah (per ms), diredam supaya getar kecil tidak ikut diramal
-        const pusat = pusatTitik(jj.n), dt = Math.max(1, ms - jj.ms);
-        for (let k = 0; k < 2; k++) jj.geser[k] += ((pusat[k] - jj.pusat[k]) / dt - jj.geser[k]) * 0.5;
-        jj.pusat = pusat;
       }
-      if (hasil.adaPose[i]) this.saringPose(jj, hasil.pose.subarray(i * 16, i * 16 + 16), ms);
+      if (mat?.length === 16) this.saringPose(jj, mat, ms);
       else jj.pose = null;
       jj.ms = ms;
       dipakai.add(jj);
-      keluar.push({ id: jj.id, n: jj.n, jawOpen: jj.jawOpen, pose: jj.pose ? jj.m : null, ms, v: jj.geser });
-    }
+      keluar.push({ id: jj.id, n: jj.n, jawOpen: jj.jawOpen, pose: jj.pose ? jj.m : null });
+    });
     // wajah yang hilang sebentar (kedip deteksi) disimpan 0,4 detik supaya tidak mulai dari nol
     this.jejak = this.jejak.filter(j => dipakai.has(j) || ms - j.ms < 400);
     return keluar;
   }
 
-  saring(j, T, o, ms, rasio, lebar) {
+  saring(j, lm, ms, rasio, lebar) {
     const dt = Math.max(1, ms - j.ms) / 1000;
     const aD = alfa(this.potongTurunan, dt);
     const n = j.n, v = j.v;
     for (let k = 0; k < JUMLAH_TITIK; k++) {
-      const p = o + k * 3, q = k * 3;
-      const dx = T[p] - n[q], dy = T[p + 1] - n[q + 1];
+      const p = lm[k], o = k * 3;
+      const dx = p.x - n[o], dy = p.y - n[o + 1];
       const laju = Math.hypot(dx, dy * rasio) / dt / lebar;
       v[k] += (laju - v[k]) * aD;
       const a = alfa(this.potongMin + this.beta * v[k], dt);
-      n[q] += dx * a;
-      n[q + 1] += dy * a;
-      n[q + 2] += (T[p + 2] - n[q + 2]) * a;
+      n[o] += dx * a;
+      n[o + 1] += dy * a;
+      n[o + 2] += (p.z - n[o + 2]) * a;
     }
   }
 
@@ -376,23 +229,6 @@ export class Penghalus {
     }
     susun(j.pose, j.m);
   }
-}
-
-/** Rata-rata x, y semua titik (ternormal). */
-function pusatTitik(n) {
-  let x = 0, y = 0;
-  for (let k = 0; k < JUMLAH_TITIK; k++) { x += n[k * 3]; y += n[k * 3 + 1]; }
-  return [x / JUMLAH_TITIK, y / JUMLAH_TITIK];
-}
-
-/**
- * Ramalan geser wajah w (keluaran Penghalus.perbarui) untuk bingkai yang diambil di waktu ms: kecepatan gesernya kali
- * selang sejak bingkai yang dideteksi (paling lama 180 ms, diredam 0,8 supaya tidak kebablasan saat wajah berhenti).
- * Hasil [dx, dy] ternormal, untuk keKanvas.
- */
-export function geserRamalan(w, ms) {
-  const h = Math.min(180, Math.max(0, ms - w.ms)) * 0.8;
-  return [w.v[0] * h, w.v[1] * h];
 }
 
 // ---------- pose: matriks 4x4 kolom-mayor <-> posisi, kuaternion, skala ----------
@@ -453,16 +289,12 @@ export function gambarBingkai(ctx, sumber, peta) {
   ctx.restore();
 }
 
-/**
- * Titik ternormal (Float32Array x,y,z atau larik {x,y,z}) ke piksel kanvas: Float32Array [x0, y0, x1, y1, ...].
- * geser: [dx, dy] ternormal yang ditambahkan ke semua titik (geserRamalan), atau null.
- */
-export function keKanvas(titik, peta, keluar = new Float32Array(JUMLAH_TITIK * 2), geser = null) {
+/** Titik ternormal (Float32Array x,y,z atau larik {x,y,z}) ke piksel kanvas: Float32Array [x0, y0, x1, y1, ...]. */
+export function keKanvas(titik, peta, keluar = new Float32Array(JUMLAH_TITIK * 2)) {
   const { vw, vh, k, sx, sy, sw, cermin } = peta;
   const datar = !(titik instanceof Float32Array);
-  const gx = geser ? geser[0] : 0, gy = geser ? geser[1] : 0;
   for (let i = 0; i < JUMLAH_TITIK; i++) {
-    const x = (datar ? titik[i].x : titik[i * 3]) + gx, y = (datar ? titik[i].y : titik[i * 3 + 1]) + gy;
+    const x = datar ? titik[i].x : titik[i * 3], y = datar ? titik[i].y : titik[i * 3 + 1];
     const px = (x * vw - sx) * k;
     keluar[i * 2] = cermin ? (sw * k - px) : px;
     keluar[i * 2 + 1] = (y * vh - sy) * k;

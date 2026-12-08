@@ -4,14 +4,11 @@
 //
 // Tiap bingkai:
 //  1. video (atau kanvas foto) jadi tekstur; dipotong seperti object-fit: cover dan dicermin saat diambil.
-//  2. salinan setengah ukuran, dan seperdelapan ukuran yang dikaburkan (bahan cahaya).
-//  3. kulit halus bilateral di ukuran kecil (setengah, atau seperempat saat HP lambat): 8-16 ambilan dalam cakram,
-//     jari-jari ikut ukuran wajah, hanya di wilayah wajah. Warna yang jauh berbeda (mata, alis, bibir, rambut) tidak
-//     ikut dirata-rata, jadi tetap tajam tanpa perlu dilubangi. Dulu dihitung di tiap piksel layar penuh; di ukuran
-//     kecil biayanya seperempat atau kurang, dan hasilnya memang lembut, jadi tidak ada yang hilang.
-//  4. layar penuh: hasil halus dicampur ke warna asli, ditimbang peluang warna kulit (YCbCr, ambang lebar dan lembut)
-//     kali wilayah lonjong besar di sekitar wajah yang memudar sangat pelan, jadi tidak ada tepi topeng dan dinding,
-//     kasur, atau baju tidak ikut halus.
+//  2. salinan setengah ukuran (bahan kulit halus), dan seperdelapan ukuran yang dikaburkan (bahan cahaya).
+//  3. layar penuh: kulit halus bilateral (16 ambilan dalam cakram, jari-jari ikut ukuran wajah). Warna yang jauh
+//     berbeda (mata, alis, bibir, rambut) tidak ikut dirata-rata, jadi tetap tajam tanpa perlu dilubangi. Kuatnya
+//     ditimbang peluang warna kulit (YCbCr, ambang lebar dan lembut) kali wilayah lonjong besar di sekitar wajah yang
+//     memudar sangat pelan, jadi tidak ada tepi topeng dan dinding, kasur, atau baju tidak ikut halus.
 //     Kulit putih memakai bobot yang sama (bibir dikecualikan lewat lonjong lembut di mulut, supaya tidak pucat).
 //     Lalu warna dan cahaya untuk seluruh layar, dan masker kilau (efek Totol): titik halus berkelip yang menempel
 //     di wajah, ditimbang peluang kulit dan lonjong wajah yang memudar, tidak di mata, alis, dan bibir.
@@ -67,63 +64,20 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-// wilayah wajah: lonjong besar di sekitar tiap wajah (dipakai kulit halus dan layar)
-const WILAYAH = `
+const FS_LAYAR = PRESISI + AMBIL + `
+uniform sampler2D uKecil;
+uniform sampler2D uCahaya;
 uniform vec2 uUkuran;
 uniform float uJumlah;
 uniform vec4 uWajah[2];   // pusat x, y (piksel, dari atas), 1/sumbu lebar, 1/sumbu tinggi
 uniform vec3 uArah[2];    // cos, sin miring kepala, jari-jari halus (piksel)
-float wilayah(vec2 p, out float jari) {
-  float wil = 0.0;
-  jari = 0.0;
-  for (int i = 0; i < 2; i++) {
-    if (float(i) >= uJumlah) break;
-    vec2 ca = uArah[i].xy;
-    vec2 d = p - uWajah[i].xy;
-    vec2 q = vec2(d.x * ca.x + d.y * ca.y, d.y * ca.x - d.x * ca.y) * uWajah[i].zw;
-    float w = 1.0 - smoothstep(0.55, 1.2, length(q));
-    if (w > wil) { wil = w; jari = uArah[i].z; }
-  }
-  return wil;
-}
-`;
-
-// kulit halus bilateral di ukuran kecil: uAmbil ambilan (paling banyak 16) dalam cakram
-const FS_HALUS = PRESISI + WILAYAH + `
-uniform sampler2D uKecil;
-uniform float uRentang;   // 1 / (2 sigma^2) untuk beda warna
-uniform float uAmbil;
-void main() {
-  vec3 c = texture2D(uKecil, vUv).rgb;
-  float jari;
-  float wil = wilayah(vec2(vUv.x, 1.0 - vUv.y) * uUkuran, jari);
-  if (wil < 0.004) { gl_FragColor = vec4(c, 1.0); return; }
-  vec2 skala = jari / uUkuran;
-  vec3 jumlah = c;
-  float bobot = 1.0;
-  for (int i = 0; i < 16; i++) {
-    float fi = float(i);
-    if (fi >= uAmbil) break;
-    float r = sqrt((fi + 0.5) / uAmbil);
-    float a = fi * 2.3999632;
-    vec3 s = texture2D(uKecil, vUv + vec2(cos(a), sin(a)) * r * skala).rgb;
-    vec3 dc = s - c;
-    float w = exp(-dot(dc, dc) * uRentang) * (1.0 - 0.5 * r * r);
-    jumlah += s * w;
-    bobot += w;
-  }
-  gl_FragColor = vec4(jumlah / bobot, 1.0);
-}`;
-
-const FS_LAYAR = PRESISI + AMBIL + WILAYAH + `
-uniform sampler2D uLembut;
-uniform sampler2D uCahaya;
 uniform vec4 uBibir[2];   // lonjong bibir: pusat x, y, 1/sumbu lebar, 1/sumbu tinggi (searah miring kepala)
 uniform vec4 uTopeng[2];  // lonjong masker kilau: pusat x, y, 1/sumbu lebar, 1/sumbu tinggi
 uniform float uPutih;     // kulit putih 0..1
 uniform float uMasker;    // masker kilau 0..1
 uniform float uWaktu;     // detik, untuk kelip
 uniform float uHalus;
+uniform float uRentang;   // 1 / (2 sigma^2) untuk beda warna
 uniform float uAngkat;
 uniform float uAngkatKulit;
 uniform float uHitam;
@@ -201,8 +155,8 @@ vec3 warnai(vec3 x, float angkat, float pk) {
 void main() {
   vec3 c = ambil(vUv);
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uUkuran;
-  float jari;
-  float wil = wilayah(p, jari);
+  float wil = 0.0;
+  float jari = 0.0;
   float bib = 0.0;
   float top = 0.0;
   vec2 lok = vec2(0.0);
@@ -210,6 +164,10 @@ void main() {
   for (int i = 0; i < 2; i++) {
     if (float(i) >= uJumlah) break;
     vec2 ca = uArah[i].xy;
+    vec2 d = p - uWajah[i].xy;
+    vec2 q = vec2(d.x * ca.x + d.y * ca.y, d.y * ca.x - d.x * ca.y) * uWajah[i].zw;
+    float w = 1.0 - smoothstep(0.55, 1.2, length(q));
+    if (w > wil) { wil = w; jari = uArah[i].z; }
     vec2 db = p - uBibir[i].xy;
     vec2 qb = vec2(db.x * ca.x + db.y * ca.y, db.y * ca.x - db.x * ca.y) * uBibir[i].zw;
     bib = max(bib, 1.0 - smoothstep(0.75, 1.25, length(qb)));
@@ -222,8 +180,23 @@ void main() {
   }
   float pk = peluangKulit(c);
   float wk = wil * pk;
-  // kulit halus (dari tahap kecil); sebagian tekstur asli disisakan (tidak licin seperti plastik)
-  if (wk > 0.004 && uHalus > 0.0) c = mix(c, texture2D(uLembut, vUv).rgb, min(0.85, wk * uHalus));
+  if (wk > 0.004 && uHalus > 0.0) {
+    vec2 skala = jari / uUkuran;
+    vec3 jumlah = texture2D(uKecil, vUv).rgb;
+    float bobot = 1.0;
+    for (int i = 0; i < 16; i++) {
+      float fi = float(i);
+      float r = sqrt((fi + 0.5) / 16.0);
+      float a = fi * 2.3999632;
+      vec3 s = texture2D(uKecil, vUv + vec2(cos(a), sin(a)) * r * skala).rgb;
+      vec3 dc = s - c;
+      float w = exp(-dot(dc, dc) * uRentang) * (1.0 - 0.5 * r * r);
+      jumlah += s * w;
+      bobot += w;
+    }
+    // sebagian tekstur asli disisakan (tidak licin seperti plastik)
+    c = mix(c, jumlah / bobot, min(0.85, wk * uHalus));
+  }
   // bibir hanya ikut sedikit: tetap berwarna, tidak gelap sendiri di kulit yang memutih
   if (uPutih > 0.0) c = putihkan(c, uPutih * wk * (1.0 - 0.65 * bib));
   vec3 x = warnai(c, uAngkat + uAngkatKulit * wk, pk);
@@ -270,7 +243,6 @@ export class Rias {
       salin: program(gl, FS_SALIN),
       turun: program(gl, FS_TURUN),
       kabur: program(gl, FS_KABUR),
-      halus: program(gl, FS_HALUS),
       layar: program(gl, FS_LAYAR),
     };
     this.buf = gl.createBuffer();
@@ -281,20 +253,19 @@ export class Rias {
     this.ukuranFbo = '';
   }
 
-  /** Siapkan bingkai antara (setengah, kulit halus, seperdelapan) untuk ukuran keluaran w x h. */
-  aturUkuran(w, h, skalaHalus) {
+  /** Siapkan bingkai antara (setengah, seperdelapan) untuk ukuran keluaran w x h. */
+  aturUkuran(w, h) {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
     }
-    const kunci = `${w}x${h}x${skalaHalus}`;
+    const kunci = `${w}x${h}`;
     if (kunci === this.ukuranFbo) return;
     const gl = this.gl;
     if (this.fbo) for (const f of Object.values(this.fbo)) { gl.deleteTexture(f.tex); gl.deleteFramebuffer(f.fb); }
     const w2 = Math.max(1, Math.ceil(w / 2)), h2 = Math.max(1, Math.ceil(h / 2));
     const w8 = Math.max(1, Math.ceil(w / 8)), h8 = Math.max(1, Math.ceil(h / 8));
-    const wh = Math.max(1, Math.round(w2 * skalaHalus)), hh = Math.max(1, Math.round(h2 * skalaHalus));
-    this.fbo = { kecil: fbo(gl, w2, h2), lembut: fbo(gl, wh, hh), c1: fbo(gl, w8, h8), c2: fbo(gl, w8, h8) };
+    this.fbo = { kecil: fbo(gl, w2, h2), c1: fbo(gl, w8, h8), c2: fbo(gl, w8, h8) };
     this.ukuranFbo = kunci;
   }
 
@@ -302,21 +273,20 @@ export class Rias {
    * Gambar satu bingkai ke this.canvas (ukuran peta.lebar x peta.tinggi).
    * sumber: video atau kanvas; peta: petaCover untuk ukuran keluaran ini; wajah: [{ t }] titik dalam piksel kanvas
    * tampilan, skala: piksel rias per piksel kanvas tampilan; r: nilai rias (lihat RIAS_NETRAL, ditambah r.masker
-   * untuk masker kilau); waktu: detik, untuk kelip masker; mutu: { ambil: ambilan kulit halus, halus: skala tahap
-   * kulit halus terhadap setengah ukuran, cahaya: false untuk melewati cahaya } (uji.js MUTU).
+   * untuk masker kilau); waktu: detik, untuk kelip masker.
    * Hasil: false kalau tidak bisa (konteks hilang), lalu pemanggil menggambar video biasa.
    */
-  gambar(sumber, peta, wajah, skala, r, waktu = 0, mutu = { ambil: 16, halus: 1, cahaya: true }) {
+  gambar(sumber, peta, wajah, skala, r, waktu = 0) {
     if (this.hilang || this.gl.isContextLost()) return false;
     const gl = this.gl, W = peta.lebar, H = peta.tinggi;
-    this.aturUkuran(W, H, mutu.halus);
+    this.aturUkuran(W, H);
 
     gl.bindTexture(gl.TEXTURE_2D, this.video);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sumber);
     const potong = [peta.sx / peta.vw, peta.sy / peta.vh, peta.sw / peta.vw, peta.sh / peta.vh];
     const cermin = peta.cermin ? 1 : 0;
-    const { kecil, lembut, c1, c2 } = this.fbo;
+    const { kecil, c1, c2 } = this.fbo;
 
     // 1. setengah ukuran
     this.pakai('salin', kecil);
@@ -326,8 +296,7 @@ export class Rias {
     this.lukis();
 
     // 2. cahaya: seperdelapan, lalu gauss mendatar dan tegak
-    const cahaya = r.cahaya > 0 && mutu.cahaya;
-    if (cahaya) {
+    if (r.cahaya > 0) {
       this.pakai('turun', c1);
       this.tekstur('turun', 'uSumber', 0, kecil.tex);
       this.u2('turun', 'uTexel', [1 / kecil.w, 1 / kecil.h]);
@@ -342,6 +311,14 @@ export class Rias {
       this.lukis();
     }
 
+    // 3. layar
+    this.pakai('layar', null, W, H);
+    this.tekstur('layar', 'uVideo', 0, this.video);
+    this.tekstur('layar', 'uKecil', 1, kecil.tex);
+    this.tekstur('layar', 'uCahaya', 2, c1.tex);
+    this.u4('layar', 'uPotong', potong);
+    this.u1('layar', 'uCermin', cermin);
+    this.u2('layar', 'uUkuran', [W, H]);
     const dataWajah = new Float32Array(8), dataArah = new Float32Array(6);
     const dataBibir = new Float32Array(8), dataTopeng = new Float32Array(8);
     let n = 0;
@@ -364,39 +341,17 @@ export class Rias {
       dataTopeng.set([mx * skala, my * skala, 1 / (s * 0.5), 1 / (tinggi * 0.56)], n * 4);
       n++;
     }
-    const wilayah = nama => {
-      const p = this.prog[nama];
-      gl.uniform4fv(p.u('uWajah'), dataWajah);
-      gl.uniform3fv(p.u('uArah'), dataArah);
-      this.u2(nama, 'uUkuran', [W, H]);
-      this.u1(nama, 'uJumlah', n);
-    };
-
-    // 3. kulit halus di ukuran kecil
-    if (r.halus > 0 && n) {
-      this.pakai('halus', lembut);
-      this.tekstur('halus', 'uKecil', 0, kecil.tex);
-      wilayah('halus');
-      this.u1('halus', 'uRentang', 1 / (2 * 0.075 * 0.075));
-      this.u1('halus', 'uAmbil', mutu.ambil);
-      this.lukis();
-    }
-
-    // 4. layar
-    this.pakai('layar', null, W, H);
-    this.tekstur('layar', 'uVideo', 0, this.video);
-    this.tekstur('layar', 'uLembut', 1, lembut.tex);
-    this.tekstur('layar', 'uCahaya', 2, c1.tex);
-    this.u4('layar', 'uPotong', potong);
-    this.u1('layar', 'uCermin', cermin);
-    wilayah('layar');
     const p = this.prog.layar;
+    gl.uniform4fv(p.u('uWajah'), dataWajah);
+    gl.uniform3fv(p.u('uArah'), dataArah);
     gl.uniform4fv(p.u('uBibir'), dataBibir);
     gl.uniform4fv(p.u('uTopeng'), dataTopeng);
+    this.u1('layar', 'uJumlah', n);
     this.u1('layar', 'uPutih', r.putih || 0);
     this.u1('layar', 'uMasker', r.masker || 0);
     this.u1('layar', 'uWaktu', waktu % 1000);
-    this.u1('layar', 'uHalus', n ? r.halus : 0);
+    this.u1('layar', 'uHalus', r.halus);
+    this.u1('layar', 'uRentang', 1 / (2 * 0.075 * 0.075));
     this.u1('layar', 'uAngkat', r.angkat);
     this.u1('layar', 'uAngkatKulit', r.angkatKulit);
     this.u1('layar', 'uHitam', r.hitam);
@@ -404,7 +359,7 @@ export class Rias {
     this.u1('layar', 'uSat', r.sat);
     this.u1('layar', 'uSatKulit', r.satKulit);
     this.u1('layar', 'uUngu', r.ungu);
-    this.u1('layar', 'uCahayaA', cahaya ? r.cahaya : 0);
+    this.u1('layar', 'uCahayaA', r.cahaya);
     gl.uniform3fv(p.u('uKali'), r.kali);
     gl.uniform3fv(p.u('uBayang'), r.bayang);
     gl.uniform3fv(p.u('uTerang'), r.terang);

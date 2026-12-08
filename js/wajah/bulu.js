@@ -103,14 +103,13 @@ function diKelopak(P, busur, u) {
  * Bulu mata kedua mata satu wajah. jenis: 'natural' | 'tebal'; kuat 0..1 (sudah dikali geser kekuatan): menentukan
  * kepekatan (kuat^0,6) dan sedikit panjang helai.
  */
-/** irisan: jumlah irisan rangka per pita (lebih sedikit saat HP lambat, lihat uji.js MUTU). */
-export function gambarBulu(ctx, t, g, jenis, kuat, irisan = IRISAN) {
+export function gambarBulu(ctx, t, g, jenis, kuat) {
   if (kuat <= 0.01) return;
   const tn = ambilTinta(jenis);
-  for (let m = 0; m < 2; m++) pita(ctx, t, g, tn, m, kuat, irisan);
+  for (let m = 0; m < 2; m++) pita(ctx, t, g, tn, m, kuat);
 }
 
-function pita(ctx, t, g, tn, m, kuat, irisan) {
+function pita(ctx, t, g, tn, m, kuat) {
   // garis bukaan mata atas (bukan lipatan kelopak): pangkal pita menempel tepat di atas putih mata
   const P = KELOPAK[m].map(i => [t[i * 2], t[i * 2 + 1]]);
   const busur = [0];
@@ -127,16 +126,16 @@ function pita(ctx, t, g, tn, m, kuat, irisan) {
   // tinggi helai mengikuti lebar mata, bukan panjang pita: helai tidak menjulang ke alis, kelopak tetap terlihat
   const sy = ((tn.panjang * ew) / tn.tinggi) * (0.6 + 0.4 * kedip) * (0.8 + 0.2 * kuat);
 
-  // rangka: di tiap titik garis dasar tinta (irisan + 1 titik) dibuat garis tegak lurus dasar (arah naik helai di
+  // rangka: di tiap titik garis dasar tinta (IRISAN + 1 titik) dibuat garis tegak lurus dasar (arah naik helai di
   // gambar), lalu garis itu dipetakan ke layar: titik dasar ke kelopak, naik tegak lurus kelopak ke atas dan dimiringkan
   // ke arah sudut luar (makin ke luar makin condong, seperti bulu mata yang dilentikkan). Tiap irisan di antara dua garis
   // dibelah dua segitiga; segitiga bersebelahan berbagi titik sudut, jadi gambar menyambung tanpa patah di batas irisan
   // (helai yang melintasi batas tidak terputus-putus jadi titik).
   const naik = tn.h, turun = tn.h * 0.1; // panjang garis di tinta di atas dan di bawah dasar
-  const langkah = tn.w / irisan;
+  const langkah = tn.w / IRISAN;
   const kolom = [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, skala = 0;
-  for (let j = 0; j <= irisan; j++) {
+  for (let j = 0; j <= IRISAN; j++) {
     const D = diDasar(tn, langkah * j), u = D.s / tn.total;
     // arah naik di tinta: tegak lurus garis dasar yang dihaluskan
     const Dp = diDasar(tn, D.x + langkah), Dm = diDasar(tn, D.x - langkah);
@@ -180,7 +179,7 @@ function pita(ctx, t, g, tn, m, kuat, irisan) {
   // tingkat rantai perkecilan yang paling dekat ukuran pita di layar
   const lv = pilihTingkat(tn.c, skala * tn.w);
   const geser = p => [p[0] - x0, p[1] - y0];
-  for (let j = 0; j < irisan; j++) {
+  for (let j = 0; j < IRISAN; j++) {
     const a = kolom[j], b = kolom[j + 1];
     segitiga(kg, lv, [a.tAtas, b.tAtas, b.tBawah], [geser(a.atas), geser(b.atas), geser(b.bawah)]);
     segitiga(kg, lv, [a.tAtas, b.tBawah, a.tBawah], [geser(a.atas), geser(b.bawah), geser(a.bawah)]);

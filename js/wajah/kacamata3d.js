@@ -19,7 +19,6 @@
 import { BINGKAI, sumberBingkai } from './kacamata.js';
 import { KANONIK, SEGITIGA_KANONIK } from './kanonik.js';
 import { ukurWajah } from './titik.js';
-import { profilAktif } from './profil.js';
 
 const URL_THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
@@ -86,9 +85,7 @@ export const siap3d = () => !!st && !mati;
 export function status3d() {
   if (mati) return '2D';
   if (!st) return janji ? '3D memuat' : '2D';
-  const ukuran = `3D ${st.ukuran[0]}×${st.ukuran[1]}`;
-  if (!st.msSinkron) return ukuran;
-  return `${ukuran} ${st.msSinkron.toLocaleString('id-ID', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ms`;
+  return st.msSinkron ? `3D ${st.msSinkron.toLocaleString('id-ID', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ms` : '3D';
 }
 
 function buatAdegan() {
@@ -107,10 +104,7 @@ function buatAdegan() {
   gWajah.setIndex(new T.BufferAttribute(SEGITIGA_KANONIK, 1));
   const gKepala = new T.SphereGeometry(1, 32, 20);
   const halang = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide });
-  st = {
-    renderer, adegan, kamera, gWajah, gKepala, halang, model: {}, wajah: [], ukuran: [0, 0], hitung: 0, msSinkron: 0,
-    piksel: new Uint8Array(4),
-  };
+  st = { renderer, adegan, kamera, gWajah, gKepala, halang, model: {}, wajah: [], ukuran: [0, 0], frustum: '', hitung: 0, msSinkron: 0, piksel: new Uint8Array(4) };
 }
 
 // ---------- model per bingkai ----------
@@ -250,15 +244,7 @@ function buatModel(jenis, sumber) {
   const k = b.gagang.kilap;
   const kilau = warnaLinear(b.gagang.warna.map(v => v + (255 - v) * 0.6), 0.15 + 0.85 * k);
   const bahanGagang = new T.MeshPhongMaterial({ vertexColors: true, specular: kilau, shininess: 12 + 90 * k });
-  // kotak pembungkus bingkai (semua lapis) dan gagang, untuk memotong gambar 3D ke sekitar kacamata
-  const kotak = new T.Box3();
-  for (const g of [gBingkai, ...gGagang]) { g.computeBoundingBox(); kotak.union(g.boundingBox); }
-  kotak.min.z -= JARAK_LAPIS * GELAP_LAPIS.length;
-  const sudut = [];
-  for (const a of [kotak.min.x, kotak.max.x]) {
-    for (const b of [kotak.min.y, kotak.max.y]) for (const c of [kotak.min.z, kotak.max.z]) sudut.push([a, b, c]);
-  }
-  return { sumber, gBingkai, tekstur, lapis, gGagang, bahanGagang, sudut };
+  return { sumber, gBingkai, tekstur, lapis, gGagang, bahanGagang };
 }
 
 function buang(m) {
@@ -397,57 +383,40 @@ function kunciPose(m, t, peta, e) {
 
 // ---------- gambar ----------
 
-/** Ukuran gambar 3D dibulatkan ke atas ke kelipatan ini (piksel), supaya kanvas WebGL jarang perlu diubah ukurannya. */
-const KELIPATAN = 32;
-
 /**
  * Kacamata 3D untuk wajah-wajah ini (tiap wajah { t, pose }) di kanvas ctx, peta = potongan dan cermin kanvas itu.
- * Hanya kotak di sekitar kacamata yang digambar (sudut kotak pembungkus model diproyeksikan), bukan seluruh bingkai
- * kamera: di HP biayanya turun beberapa kali lipat. skala: piksel gambar per piksel kanvas (kurang dari 1 saat HP
- * lambat, uji.js MUTU), tidak lebih tajam dari video. Tidak pernah menunggu GPU, kecuali ?prof=1 (sesekali, untuk
- * mengukur).
  * Hasil: false kalau 3D belum siap (pemanggil memakai 2D).
  */
-export function gambarKacamata3d(ctx, daftar, jenis, peta, skala = 1) {
+export function gambarKacamata3d(ctx, daftar, jenis, peta) {
   if (!siap3d() || !BINGKAI[jenis]) return false;
   const t0 = performance.now();
   const { renderer, kamera } = st;
-  const m = model(jenis);
-  // pose tiap wajah, dan kotak kacamata di kanvas (koordinat kanvas yang tampil, sudah dicermin)
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  daftar.forEach((w, i) => {
-    const grup = grupWajah(i);
-    grup.visible = true;
-    const isi = pasangIsi(grup, m, jenis);
-    const e = kunciPose(w.pose, w.t, peta, grup.matrix.elements);
-    aturGagang(isi, e);
-    grup.matrixWorldNeedsUpdate = true;
-    for (const c of m.sudut) {
-      const [px, py] = keLayar(keKamera(e, c), peta);
-      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-    }
-  });
-  for (let i = daftar.length; i < st.wajah.length; i++) st.wajah[i].visible = false;
-  x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4);
-  x1 = Math.min(peta.lebar, x1 + 4); y1 = Math.min(peta.tinggi, y1 + 4);
-  if (!(x1 > x0 && y1 > y0)) return true;
-  // ukuran gambar: per piksel kanvas tidak lebih tajam dari video, kali skala mutu; dibulatkan ke kelipatan, lalu
-  // kotaknya dilebarkan dari tengah supaya perbandingannya tepat sama
-  const f = Math.min(1, peta.sw / peta.lebar) * skala;
-  const rw = Math.ceil(((x1 - x0) * f) / KELIPATAN) * KELIPATAN;
-  const rh = Math.ceil(((y1 - y0) * f) / KELIPATAN) * KELIPATAN;
-  const bw = rw / f, bh = rh / f, bx = (x0 + x1 - bw) / 2, by = (y0 + y1 - bh) / 2;
+  // ukuran gambar 3D: tidak lebih besar dari kanvas maupun potongan video (seperti lapis rias)
+  const rw = Math.max(1, Math.min(peta.lebar, Math.round(peta.sw)));
+  const rh = Math.max(1, Math.round((rw * peta.tinggi) / peta.lebar));
   if (st.ukuran[0] !== rw || st.ukuran[1] !== rh) {
     renderer.setSize(rw, rh, false);
     st.ukuran = [rw, rh];
   }
-  // kamera hanya melihat kotak itu: potongan bingkai video (tanpa cermin) yang sama
-  const ux = peta.cermin ? peta.lebar - bx - bw : bx;
-  kamera.aspect = peta.vw / peta.vh;
-  kamera.setViewOffset(peta.vw, peta.vh, peta.sx + ux / peta.k, peta.sy + by / peta.k, bw / peta.k, bh / peta.k);
-  kamera.updateProjectionMatrix();
+  const kunci = [peta.vw, peta.vh, peta.sx, peta.sy, peta.sw, peta.sh].join();
+  if (kunci !== st.frustum) {
+    kamera.aspect = peta.vw / peta.vh;
+    kamera.setViewOffset(peta.vw, peta.vh, peta.sx, peta.sy, peta.sw, peta.sh);
+    kamera.updateProjectionMatrix();
+    st.frustum = kunci;
+  }
+  const m = model(jenis);
+  daftar.forEach((w, i) => {
+    const grup = grupWajah(i);
+    grup.visible = true;
+    const isi = pasangIsi(grup, m, jenis);
+    aturGagang(isi, kunciPose(w.pose, w.t, peta, grup.matrix.elements));
+    grup.matrixWorldNeedsUpdate = true;
+  });
+  for (let i = daftar.length; i < st.wajah.length; i++) st.wajah[i].visible = false;
   renderer.render(st.adegan, kamera);
-  if (profilAktif() && ++st.hitung % 30 === 1) {
+  // biaya termasuk GPU diukur sesekali (menunggu GPU selesai memperlambat bingkai itu)
+  if (++st.hitung % 30 === 1) {
     const gl = renderer.getContext();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, st.piksel);
     st.msSinkron = performance.now() - t0;
@@ -456,7 +425,7 @@ export function gambarKacamata3d(ctx, daftar, jenis, peta, skala = 1) {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(peta.cermin ? -1 : 1, 0, 0, 1, peta.cermin ? peta.lebar : 0, 0);
-  ctx.drawImage(renderer.domElement, 0, 0, rw, rh, ux, by, bw, bh);
+  ctx.drawImage(renderer.domElement, 0, 0, rw, rh, 0, 0, peta.lebar, peta.tinggi);
   ctx.restore();
   return true;
 }
